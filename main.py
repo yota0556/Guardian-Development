@@ -52,6 +52,7 @@ def tsp_docs():
 @app.get('/downloads/tsp')
 @limiter.limit('10 per minute')
 def tsp_download():
+
     if 'tsp' not in catalog():
         abort(404)
 
@@ -61,6 +62,19 @@ def tsp_download():
         abort(404)
 
     download_url = public_download_url(release)
+
+    # Increment download counter
+    Release.query.filter_by(id=release.id).update({
+        Release.downloads: Release.downloads + 1
+    })
+
+    db.session.commit()
+
+    # Redirect browser to Cloudflare R2
+    response = redirect(download_url, code=302)
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
 
 @app.route('/about')
 def about():

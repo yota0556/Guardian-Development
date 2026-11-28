@@ -1110,3 +1110,293 @@ footer {
         text-align: center;
     }
 }
+
+/* =========================================
+   TSP DOCUMENTATION
+   ========================================= */
+
+.tsp-docs-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: 48px;
+    padding-bottom: 80px;
+}
+
+
+/* Documentation sidebar */
+
+.tsp-docs-sidebar {
+    position: sticky;
+    top: 100px;
+    max-height: calc(100vh - 125px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 12px;
+}
+
+.tsp-docs-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.tsp-docs-nav > .eyebrow {
+    margin-bottom: 15px;
+}
+
+.tsp-docs-nav-label {
+    margin: 24px 0 8px;
+    padding-left: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.55;
+}
+
+.tsp-docs-nav a {
+    display: block;
+    padding: 9px 12px;
+    border-left: 2px solid transparent;
+    border-radius: 0 6px 6px 0;
+    font-size: 14px;
+    color: inherit;
+    opacity: 0.75;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.tsp-docs-nav a:hover {
+    opacity: 1;
+    color: #c4b5fd;
+    border-left-color: #a78bfa;
+    background: rgba(167, 139, 250, 0.08);
+}
+
+
+/* Documentation content */
+
+.tsp-docs-content {
+    min-width: 0;
+}
+
+.tsp-docs-content > section {
+    padding-bottom: 36px;
+    margin-bottom: 36px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    scroll-margin-top: 110px;
+}
+
+.tsp-docs-content h2 {
+    font-size: clamp(24px, 3vw, 32px);
+    margin: 0 0 20px;
+}
+
+.tsp-docs-content h3 {
+    font-size: 19px;
+    margin: 28px 0 12px;
+}
+
+.tsp-docs-content p {
+    line-height: 1.85;
+    margin-bottom: 16px;
+}
+
+.tsp-docs-content ul,
+.tsp-docs-content ol {
+    padding-left: 24px;
+    margin: 18px 0 24px;
+}
+
+.tsp-docs-content li {
+    line-height: 1.75;
+    margin-bottom: 8px;
+}
+
+.tsp-docs-content .eyebrow {
+    margin-bottom: 12px;
+}
+
+.tsp-docs-content code {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(167, 139, 250, 0.10);
+    color: #c4b5fd;
+    font-size: 0.9em;
+}
+
+.tsp-docs-content .panel {
+    margin: 22px 0;
+    overflow-x: auto;
+}
+
+
+/* Documentation tables */
+
+.tsp-docs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+}
+
+.tsp-docs-table th,
+.tsp-docs-table td {
+    padding: 14px 16px;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    line-height: 1.65;
+}
+
+.tsp-docs-table th {
+    font-weight: 600;
+}
+
+.tsp-docs-table thead th {
+    background: rgba(255, 255, 255, 0.025);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.tsp-docs-table tr:last-child td,
+.tsp-docs-table tbody tr:last-child th {
+    border-bottom: none;
+}
+
+
+/* Documentation notices */
+
+.tsp-docs-notice {
+    padding: 20px 24px;
+    margin: 24px 0;
+    border: 1px solid rgba(167, 139, 250, 0.18);
+    border-left: 3px solid #a78bfa;
+    border-radius: 8px;
+    background: rgba(167, 139, 250, 0.06);
+}
+
+.tsp-docs-notice strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #c4b5fd;
+}
+
+.tsp-docs-notice p:last-child {
+    margin-bottom: 0;
+}
+
+.tsp-docs-notice.warning {
+    border-color: rgba(251, 191, 36, 0.18);
+    border-left-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.05);
+}
+
+.tsp-docs-notice.warning strong {
+    color: #fbbf24;
+}
+
+
+/* Troubleshooting accordion */
+
+.tsp-docs-faq {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.tsp-docs-faq details {
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    overflow: hidden;
+}
+
+.tsp-docs-faq summary {
+    position: relative;
+    padding: 18px 48px 18px 20px;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+}
+
+.tsp-docs-faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.tsp-docs-faq summary::after {
+    content: "+";
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    color: #a78bfa;
+}
+
+.tsp-docs-faq details[open] summary::after {
+    content: "\2212";
+}
+
+.tsp-docs-faq details[open] summary {
+    color: #c4b5fd;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tsp-docs-faq details p {
+    padding: 0 20px;
+    margin: 16px 0;
+}
+
+
+/* Documentation footer */
+
+.tsp-docs-footer {
+    font-size: 13px;
+    opacity: 0.55;
+    padding: 12px 0 30px;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+
+    .tsp-docs-layout {
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 24px;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .tsp-docs-layout {
+        grid-template-columns: 1fr;
+        gap: 32px;
+    }
+
+    .tsp-docs-sidebar {
+        position: static;
+        max-height: none;
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 10px;
+    }
+
+    .tsp-docs-nav a {
+        padding: 7px 12px;
+    }
+
+    .tsp-docs-content > section {
+        scroll-margin-top: 90px;
+    }
+
+    .tsp-docs-table th,
+    .tsp-docs-table td {
+        padding: 10px 12px;
+    }
+
+}
