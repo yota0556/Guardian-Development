@@ -1527,3 +1527,107 @@ footer {
     }
 
 }
+
+/* =========================================
+   PRODUCT CARD BRANDING
+   ========================================= */
+
+.product-art {
+    height: 240px;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.product-logo {
+    display: block;
+    position: relative;
+    z-index: 1;
+    object-fit: contain;
+}
+
+
+/* Texture Surface Painter */
+
+.product-art-tsp {
+    background: radial-gradient(
+        ellipse at center,
+        #343875,
+        #191c30
+    );
+}
+
+.tsp-card-logo {
+    width: 160px;
+    height: 160px;
+    margin-bottom: 15px;
+    filter: drop-shadow(
+        0 12px 24px rgba(0, 0, 0, 0.35)
+    );
+}
+
+
+/* MorMods */
+
+.product-art-mormods {
+    background: #090909;
+}
+
+.mormods-card-logo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+
+/* Product category overlay */
+
+.product-art > .product-category {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    z-index: 3;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: rgba(10, 12, 20, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(8px);
+    color: #e2e2eb;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+
+/* Product card hover effects */
+
+.product-card .product-logo {
+    transition: transform 0.3s ease;
+}
+
+.product-card:hover .tsp-card-logo {
+    transform: scale(1.06);
+}
+
+.product-card:hover .mormods-card-logo {
+    transform: scale(1.03);
+}
+
+
+/* Responsive product artwork */
+
+@media (max-width: 600px) {
+
+    .product-art {
+        height: 210px;
+    }
+
+    .tsp-card-logo {
+        width: 140px;
+        height: 140px;
+    }
+
+}

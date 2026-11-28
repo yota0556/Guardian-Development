@@ -1,1 +1,67 @@
-<div class="product-grid">{% for slug, p in products.items() %}<article class="product-card"><div class="product-art {{ p.accent }}"><div class="product-mark">{{ p.mark }}</div><div class="art-lines"></div><span>{{ p.category }}</span></div><div class="product-body"><span class="status">{{ p.status }}</span><h3>{{ p.name }}</h3><p>{{ p.description }}</p><a class="text-link" href="{{ url_for('product', slug=slug) }}">Explore product <span aria-hidden="true">↗</span></a></div></article>{% endfor %}</div>
+<div class="product-grid">
+
+    {% for slug, p in products.items() %}
+
+    <article class="product-card">
+
+        <div class="product-art {{ p.accent }} product-art-{{ slug }}">
+
+            {% if slug == 'tsp' %}
+
+                <img
+                    src="{{ url_for('static', filename='images/tsp_logo.png') }}"
+                    alt="Texture Surface Painter"
+                    class="product-logo tsp-card-logo"
+                    loading="lazy"
+                >
+
+            {% elif slug == 'mormods' %}
+
+                <img
+                    src="{{ url_for('static', filename='images/mormods_logo.png') }}"
+                    alt="MorMods"
+                    class="product-logo mormods-card-logo"
+                    loading="lazy"
+                >
+
+            {% else %}
+
+                <div class="product-mark">
+                    {{ p.mark }}
+                </div>
+
+                <div class="art-lines"></div>
+
+            {% endif %}
+
+            <span class="product-category">
+                {{ p.category }}
+            </span>
+
+        </div>
+
+        <div class="product-body">
+
+            <span class="status">
+                {{ p.status }}
+            </span>
+
+            <h3>{{ p.name }}</h3>
+
+            <p>{{ p.description }}</p>
+
+            <a class="text-link"
+               href="{{ url_for('product', slug=slug) }}">
+
+                Explore product
+                <span aria-hidden="true">↗</span>
+
+            </a>
+
+        </div>
+
+    </article>
+
+    {% endfor %}
+
+</div>
