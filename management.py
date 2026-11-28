@@ -129,22 +129,170 @@ def edit_product(slug=None):
         p.data=data; p.visible='visible' in request.form; audit('Saved product '+s); db.session.commit(); return redirect(url_for('admin.dashboard'))
     return render_template('admin_product.html',p=p)
 @admin.route('/releases/new',methods=['GET','POST'])
+@admin.route('/releases/new', methods=['GET', 'POST'])
 @login_required
 def new_release():
-    if request.method=='POST':
-        f=request.files.get('package'); p=request.form['product']; v=request.form['version']; c=request.form['channel']
+    if request.method == 'POST':
+        f = request.files.get('package')
+        p = request.form.get('product', '').strip()
+        v = request.form.get('version', '').strip()
+        c = request.form.get('channel', '').strip()
+        notes = request.form.get('notes', '').strip()
+        signature = request.form.get('signature', '').strip()
+
         try:
-            ver=version(v)
-            if str(ver)!=v: raise ValueError('Use canonical version')
-            if not db.session.get(Product,p) or c not in CHANNELS or (c=='stable' and ver.is_prerelease) or not f or not f.filename.lower().endswith('.zip') or Release.query.filter_by(product=p,version=v).first(): raise ValueError('Invalid or duplicate release')
-            digest=hashlib.sha256(); size=0
-            for chunk in iter(lambda:f.stream.read(1024*1024),b''): digest.update(chunk); size+=len(chunk)
-            if not size: raise ValueError('Empty package')
-            r=Release(product=p,version=v,channel=c,notes=request.form['notes'],mandatory='mandatory' in request.form,object_key=f'{p}/{v}/{secrets.token_hex(16)}.zip',sha256=digest.hexdigest(),size=size,signature=request.form['signature'].strip(),status='draft')
-            verify(r); f.stream.seek(0); storage().upload_fileobj(f.stream,bucket(),r.object_key,ExtraArgs={'ContentType':'application/zip'}); db.session.add(r); audit(f'Uploaded {p} {v}'); db.session.commit(); return redirect(url_for('admin.dashboard'))
+            # Validate product
+            if not db.session.get(Product, p):
+                raise ValueError(f"Product '{p}' does not exist.")
+
+            # Validate version
+            ver = version(v)
+
+            if str(ver) != v:
+                raise ValueError(
+                    f"Invalid version format. Use '{ver}' instead."
+                )
+
+            # Validate release channel
+            if c not in CHANNELS:
+                raise ValueError(f"Invalid release channel: '{c}'.")
+
+            if c == 'stable' and ver.is_prerelease:
+                raise ValueError(
+                    "Pre-release versions cannot use the stable channel."
+                )
+
+            # Validate uploaded package
+            if not f or not f.filename:
+                raise ValueError("No release package was uploaded.")
+
+            if not f.filename.lower().endswith('.zip'):
+                raise ValueError(
+                    f"Release package must be a ZIP file. "
+                    f"Received: {f.filename}"
+                )
+
+            # Check for duplicate releases
+            existing = Release.query.filter_by(
+                product=p,
+                version=v
+            ).first()
+
+            if existing:
+                raise ValueError(
+                    f"Version {v} already exists for {p}. "
+                    f"Channel: {existing.channel}. "
+                    f"Status: {existing.status}."
+                )
+
+            # Validate release notes and signature
+            if not notes:
+                raise ValueError("Release notes are required.")
+
+            if not signature:
+                raise ValueError("Release signature is required.")
+
+            # Calculate package hash and size
+            digest = hashlib.sha256()
+            size = 0
+
+            for chunk in iter(
+                lambda: f.stream.read(1024 * 1024), b''
+            ):
+                digest.update(chunk)
+                size += len(chunk)
+
+            if not size:
+                raise ValueError("The uploaded package is empty.")
+
+            # Create release record
+            r = Release(
+                product=p,
+                version=v,
+                channel=c,
+                notes=notes,
+                mandatory='mandatory' in request.form,
+                object_key=f'{p}/{v}/{secrets.token_hex(16)}.zip',
+                sha256=digest.hexdigest(),
+                size=size,
+                signature=signature,
+                status='draft'
+            )
+
+            # Verify release signature
+            try:
+                verify(r)
+            except Exception:
+                current_app.logger.exception(
+                    "Signature verification failed for %s %s", p, v
+                )
+                raise ValueError(
+                    "Release signature verification failed. "
+                    "Ensure the signature was generated for this exact "
+                    "package, product and version using the correct "
+                    "private signing key."
+                )
+
+            # Upload package to Cloudflare R2
+            f.stream.seek(0)
+
+            try:
+                storage().upload_fileobj(
+                    f.stream,
+                    bucket(),
+                    r.object_key,
+                    ExtraArgs={
+                        'ContentType': 'application/zip'
+                    }
+                )
+            except Exception:
+                current_app.logger.exception(
+                    "R2 upload failed for %s %s", p, v
+                )
+                raise ValueError(
+                    "Cloudflare R2 upload failed. "
+                    "Check the storage configuration and permissions."
+                )
+
+            # Save release to database
+            db.session.add(r)
+            audit(f'Uploaded {p} {v}')
+            db.session.commit()
+
+            flash(
+                f"Version {v} uploaded successfully as a draft.",
+                "success"
+            )
+
+            return redirect(url_for('admin.dashboard'))
+
+        except ValueError as e:
+            db.session.rollback()
+
+            current_app.logger.warning(
+                "Release validation failed: %s", e
+            )
+
+            flash(f"Upload failed: {e}", "error")
+
         except Exception:
-            db.session.rollback(); current_app.logger.exception('Release upload failed'); flash('Upload failed. Check version, signature, package and storage configuration.')
-    return render_template('admin_release.html',products=Product.query.all(),channels=CHANNELS)
+            db.session.rollback()
+
+            current_app.logger.exception(
+                "Unexpected release upload failure"
+            )
+
+            flash(
+                "An unexpected error occurred while uploading "
+                "the release. Check the server logs.",
+                "error"
+            )
+
+    return render_template(
+        'admin_release.html',
+        products=Product.query.all(),
+        channels=CHANNELS
+    )
 @admin.post('/releases/<int:rid>/<action>')
 @login_required
 def release_action(rid,action):

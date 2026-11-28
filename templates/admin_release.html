@@ -1,1 +1,157 @@
-{% extends 'admin_base.html' %}{% block admin_content %}<h1>New release</h1><p>Sign the ZIP locally using tools/sign_release.py before uploading.</p><form method="post" enctype="multipart/form-data" class="panel admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Product<select name="product">{% for p in products %}<option value="{{ p.slug }}">{{ p.data.name }}</option>{% endfor %}</select></label><label>Version<input name="version" placeholder="1.0.0" required></label><label>Channel<select name="channel">{% for c in channels %}<option>{{ c }}</option>{% endfor %}</select></label><label>Release notes<textarea name="notes" required></textarea></label><label>Package<input type="file" name="package" accept=".zip" required></label><label>Signature (base64)<textarea name="signature" required></textarea></label><label><input type="checkbox" name="mandatory"> Mandatory update</label><button class="button primary">Upload draft</button></form>{% endblock %}
+{% extends 'admin_base.html' %}
+
+{% block admin_content %}
+
+<style>
+    .admin-form .mandatory-option {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        margin: 4px 0;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid #2d3245;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+    }
+
+    .admin-form .mandatory-option:hover {
+        background: rgba(108, 92, 231, 0.06);
+        border-color: #6c5ce7;
+    }
+
+    .admin-form .mandatory-option:has(input:checked) {
+        background: rgba(108, 92, 231, 0.10);
+        border-color: #6c5ce7;
+    }
+
+    .admin-form .mandatory-option input[type="checkbox"] {
+        appearance: auto;
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        padding: 0;
+        margin: 0;
+        flex-shrink: 0;
+        accent-color: #6c5ce7;
+        cursor: pointer;
+    }
+
+    .mandatory-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .mandatory-text strong {
+        font-size: 14px;
+        font-weight: 600;
+        color: #f1f1f5;
+    }
+
+    .mandatory-text span {
+        font-size: 12px;
+        font-weight: 400;
+        color: #9298ac;
+    }
+</style>
+
+<h1>New release</h1>
+
+<p>
+    Sign the ZIP locally using tools/sign_release.py
+    before uploading.
+</p>
+
+<form method="post"
+      enctype="multipart/form-data"
+      class="panel admin-form">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <label>
+        Product
+
+        <select name="product" required>
+            {% for p in products %}
+                <option value="{{ p.slug }}">
+                    {{ p.data.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>
+        Version
+
+        <input type="text"
+               name="version"
+               placeholder="1.0.0"
+               required>
+    </label>
+
+    <label>
+        Channel
+
+        <select name="channel" required>
+            {% for c in channels %}
+                <option value="{{ c }}">
+                    {{ c }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>
+        Release notes
+
+        <textarea name="notes"
+                  placeholder="Describe what is new in this release..."
+                  rows="5"
+                  required></textarea>
+    </label>
+
+    <label>
+        Package
+
+        <input type="file"
+               name="package"
+               accept=".zip"
+               required>
+    </label>
+
+    <label>
+        Signature (base64)
+
+        <textarea name="signature"
+                  placeholder="Paste the generated release signature..."
+                  rows="3"
+                  spellcheck="false"
+                  required></textarea>
+    </label>
+
+    <label class="mandatory-option">
+
+        <input type="checkbox" name="mandatory">
+
+        <span class="mandatory-text">
+            <strong>Mandatory update</strong>
+
+            <span>
+                Mark this release as a required update for users.
+            </span>
+        </span>
+
+    </label>
+
+    <button type="submit" class="button primary">
+        Upload draft
+    </button>
+
+</form>
+
+{% endblock %}
