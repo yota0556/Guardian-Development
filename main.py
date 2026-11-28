@@ -24,14 +24,24 @@ def products():
 
 @app.route('/products/<slug>')
 def product(slug):
+
     PRODUCTS = catalog()
 
     if slug not in PRODUCTS:
         abort(404)
 
     if slug == 'tsp':
+
         return render_template(
             'tsp.html',
+            product=PRODUCTS[slug],
+            release=latest_stable_release(slug)
+        )
+
+    if slug == 'texture-workshop':
+
+        return render_template(
+            'texture_workshop.html',
             product=PRODUCTS[slug],
             release=latest_stable_release(slug)
         )
@@ -40,6 +50,39 @@ def product(slug):
         'product.html',
         product=PRODUCTS[slug]
     )
+
+@app.get('/downloads/texture-workshop')
+@limiter.limit('10 per minute')
+def texture_workshop_download():
+
+    slug = 'texture-workshop'
+
+    products = catalog()
+
+    if slug not in products:
+        abort(404)
+
+    if products[slug].get('access') != 'free':
+        abort(403)
+
+    release = latest_stable_release(slug)
+
+    if not release:
+        abort(404)
+
+    download_url = public_download_url(release)
+
+    Release.query.filter_by(id=release.id).update({
+        Release.downloads: Release.downloads + 1
+    })
+
+    db.session.commit()
+
+    response = redirect(download_url, code=302)
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
 
 @app.get('/docs/tsp')
 def tsp_docs():

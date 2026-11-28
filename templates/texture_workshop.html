@@ -1,0 +1,650 @@
+{% extends 'base.html' %}
+
+{% block title %}Texture Workshop | Guardian Development{% endblock %}
+
+{% block content %}
+
+<!-- Product Hero -->
+
+<section class="wrap section tw-hero">
+
+    <div class="tw-hero-content">
+
+        <div class="tw-eyebrow">
+            <span class="tw-free-badge">FREE SOFTWARE</span>
+            <span>WINDOWS DESKTOP APPLICATION</span>
+        </div>
+
+        <h1>
+            Texture <span>Workshop</span>
+        </h1>
+
+        <p class="tw-hero-tagline">
+            Less time converting. More time creating.
+        </p>
+
+        <p class="tw-hero-description">
+            A powerful, lightweight batch image converter
+            built for modders, game developers, 3D artists,
+            and anyone who works with textures.
+            Convert entire folders of images in seconds
+            without complicated workflows.
+        </p>
+
+        <div class="tw-actions">
+
+            {% if release %}
+
+                <a href="{{ url_for('texture_workshop_download') }}"
+                   class="tw-btn tw-btn-primary">
+
+                    <svg width="20" height="20"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M12 3v12"/>
+                        <path d="m7 10 5 5 5-5"/>
+                        <path d="M5 16v4h14v-4"/>
+
+                    </svg>
+
+                    Download for Windows
+
+                </a>
+
+            {% else %}
+
+                <span class="tw-btn tw-btn-disabled">
+                    Download coming soon
+                </span>
+
+            {% endif %}
+
+            <a href="#features"
+               class="tw-btn tw-btn-secondary">
+
+                Explore features
+
+            </a>
+
+        </div>
+
+        <div class="tw-download-meta">
+
+            {% if release %}
+
+                <span>Version {{ release.version }}</span>
+
+                <span class="tw-meta-dot"></span>
+
+                <span>
+                    {{ (release.size / 1048576)|round(1) }} MB
+                </span>
+
+                <span class="tw-meta-dot"></span>
+
+            {% endif %}
+
+            <span>Windows 10 / 11 · 64-bit</span>
+
+        </div>
+
+        <p class="tw-no-account">
+            No account. No subscription. No license key.
+        </p>
+
+    </div>
+
+    <div class="tw-hero-art">
+
+        <div class="tw-logo-glow"></div>
+
+        <img
+            src="{{ url_for('static', filename='tw.png') }}"
+            alt="Texture Workshop"
+            class="tw-hero-logo"
+        >
+
+    </div>
+
+</section>
+
+
+<!-- Product Highlights -->
+
+<section class="wrap tw-highlights">
+
+    <div class="tw-highlight">
+
+        <strong>7</strong>
+
+        <span>Output formats</span>
+
+    </div>
+
+    <div class="tw-highlight">
+
+        <strong>100%</strong>
+
+        <span>Free to use</span>
+
+    </div>
+
+    <div class="tw-highlight">
+
+        <strong>Batch</strong>
+
+        <span>Image processing</span>
+
+    </div>
+
+    <div class="tw-highlight">
+
+        <strong>Secure</strong>
+
+        <span>Signed updates</span>
+
+    </div>
+
+</section>
+
+
+<!-- Features -->
+
+<section class="wrap section" id="features">
+
+    <div class="tw-section-heading">
+
+        <span class="tw-kicker">BUILT FOR YOUR WORKFLOW</span>
+
+        <h2>Everything you need to convert textures.</h2>
+
+        <p>
+            Powerful conversion tools without the complexity
+            of traditional image editing software.
+        </p>
+
+    </div>
+
+    <div class="tw-feature-grid">
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">01</div>
+
+            <h3>Batch Conversion</h3>
+
+            <p>
+                Convert entire directories of images in a single
+                operation. Automatically process nested folders
+                while preserving their structure.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">02</div>
+
+            <h3>Automatic Format Detection</h3>
+
+            <p>
+                No need to manually select input formats.
+                Texture Workshop automatically identifies
+                supported images in your selected folder.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">03</div>
+
+            <h3>DDS Compression</h3>
+
+            <p>
+                Generate game-ready DDS textures using
+                BC1/DXT1 or BC3/DXT5 compression, with
+                optional mipmap generation.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">04</div>
+
+            <h3>Multiple Output Formats</h3>
+
+            <p>
+                Convert between DDS, PNG, JPEG, WEBP,
+                BMP, TGA and TIFF from one convenient
+                desktop application.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">05</div>
+
+            <h3>Quality Controls</h3>
+
+            <p>
+                Adjust JPEG and WEBP image quality
+                to balance visual fidelity and file size.
+                Conversion settings adapt to your chosen format.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">06</div>
+
+            <h3>Safe File Handling</h3>
+
+            <p>
+                Preserve original images by default.
+                Optional source deletion occurs only after
+                successful conversion and output validation.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">07</div>
+
+            <h3>Live Conversion Statistics</h3>
+
+            <p>
+                Monitor conversion progress, successful
+                conversions, skipped images and failed files
+                from a dedicated activity panel.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">08</div>
+
+            <h3>Automatic Updates</h3>
+
+            <p>
+                Receive new features and improvements
+                directly through Guardian Development's
+                digitally signed update system.
+            </p>
+
+        </article>
+
+        <article class="tw-feature">
+
+            <div class="tw-feature-icon">09</div>
+
+            <h3>Standalone Application</h3>
+
+            <p>
+                No external texture conversion utilities,
+                additional image editors or complicated
+                dependency configuration required.
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- Supported Formats -->
+
+<section class="wrap section">
+
+    <div class="tw-section-heading">
+
+        <span class="tw-kicker">FLEXIBLE BY DESIGN</span>
+
+        <h2>Your images. Your format.</h2>
+
+        <p>
+            Convert between popular image and texture formats
+            without switching between applications.
+        </p>
+
+    </div>
+
+    <div class="tw-format-grid">
+
+        {% for extension, name, description in [
+
+            ('DDS', 'DirectDraw Surface',
+             'Game textures and compressed assets'),
+
+            ('PNG', 'Portable Network Graphics',
+             'Lossless images and transparency'),
+
+            ('JPG', 'JPEG Image',
+             'Compressed images and photographs'),
+
+            ('WEBP', 'WebP Image',
+             'Efficient modern image compression'),
+
+            ('BMP', 'Bitmap Image',
+             'Traditional bitmap graphics'),
+
+            ('TGA', 'Targa Image',
+             'Game development and 3D workflows'),
+
+            ('TIFF', 'Tagged Image File Format',
+             'High-quality image storage')
+
+        ] %}
+
+        <div class="tw-format-card">
+
+            <div class="tw-format-extension">
+                .{{ extension|lower }}
+            </div>
+
+            <h3>{{ name }}</h3>
+
+            <p>{{ description }}</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p class="tw-format-note">
+        DDS input compatibility depends on the original
+        compression format. Some image formats may not
+        support transparency or multiple image frames.
+    </p>
+
+</section>
+
+
+<!-- Getting Started -->
+
+<section class="wrap section">
+
+    <div class="tw-section-heading">
+
+        <span class="tw-kicker">SIMPLE BY DESIGN</span>
+
+        <h2>Three steps. That's all it takes.</h2>
+
+    </div>
+
+    <div class="tw-steps">
+
+        <article class="tw-step">
+
+            <span class="tw-step-number">01</span>
+
+            <h3>Select your folder</h3>
+
+            <p>
+                Choose the directory containing your images
+                and optionally select a separate output folder.
+            </p>
+
+        </article>
+
+        <article class="tw-step">
+
+            <span class="tw-step-number">02</span>
+
+            <h3>Choose your format</h3>
+
+            <p>
+                Select your desired output format and
+                configure the available conversion settings.
+            </p>
+
+        </article>
+
+        <article class="tw-step">
+
+            <span class="tw-step-number">03</span>
+
+            <h3>Start converting</h3>
+
+            <p>
+                Let Texture Workshop process your images
+                while you monitor conversion progress.
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- Latest Release -->
+
+<section class="wrap section" id="latest-release">
+
+    <div class="tw-section-heading">
+
+        <span class="tw-kicker">ALWAYS IMPROVING</span>
+
+        <h2>Latest release</h2>
+
+        <p>
+            New features, improvements and fixes delivered
+            through our secure software distribution platform.
+        </p>
+
+    </div>
+
+    {% if release %}
+
+    <div class="tw-release-panel">
+
+        <div class="tw-release-header">
+
+            <div>
+
+                <span class="tw-kicker">STABLE RELEASE</span>
+
+                <h3>Texture Workshop {{ release.version }}</h3>
+
+                <p class="tw-release-date">
+
+                    {% if release.created %}
+
+                        {{ release.created.strftime('%B %d, %Y') }}
+
+                        &nbsp;·&nbsp;
+
+                    {% endif %}
+
+                    {{ (release.size / 1048576)|round(1) }} MB
+
+                </p>
+
+            </div>
+
+            <span class="tw-release-badge">
+                Latest version
+            </span>
+
+        </div>
+
+        {% if release.mandatory %}
+
+            <div class="tw-required-notice">
+
+                This is a required update for existing
+                installations of Texture Workshop.
+
+            </div>
+
+        {% endif %}
+
+        <div class="tw-release-notes">
+
+            <h4>What's new</h4>
+
+            <div class="tw-release-text">
+                {{ release.notes }}
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('texture_workshop_download') }}"
+           class="tw-btn tw-btn-primary">
+
+            Download version {{ release.version }}
+
+        </a>
+
+    </div>
+
+    {% else %}
+
+    <div class="tw-release-panel">
+
+        <h3>Our first release is coming soon.</h3>
+
+        <p>
+            Texture Workshop is currently being prepared
+            for public distribution.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+
+<!-- System Requirements -->
+
+<section class="wrap section">
+
+    <div class="tw-section-heading">
+
+        <span class="tw-kicker">COMPATIBILITY</span>
+
+        <h2>System requirements</h2>
+
+    </div>
+
+    <div class="tw-requirements">
+
+        <div class="tw-requirement-row">
+
+            <span>Operating system</span>
+
+            <strong>Windows 10 or Windows 11</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>Architecture</span>
+
+            <strong>64-bit (x64)</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>Graphics card</span>
+
+            <strong>No dedicated GPU required</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>External software</span>
+
+            <strong>None required</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>Internet connection</span>
+
+            <strong>Required for downloads and updates</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>Account or subscription</span>
+
+            <strong>Not required</strong>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- Final Call to Action -->
+
+<section class="wrap section">
+
+    <div class="tw-final-cta">
+
+        <img
+            src="{{ url_for('static', filename='tw.png') }}"
+            alt="Texture Workshop"
+            class="tw-cta-logo"
+            loading="lazy"
+        >
+
+        <span class="tw-kicker">FREE. SIMPLE. POWERFUL.</span>
+
+        <h2>Spend less time converting.</h2>
+
+        <p>
+            Download Texture Workshop and simplify
+            your image conversion workflow today.
+        </p>
+
+        {% if release %}
+
+            <a href="{{ url_for('texture_workshop_download') }}"
+               class="tw-btn tw-btn-primary">
+
+                Download Texture Workshop
+
+            </a>
+
+        {% else %}
+
+            <span class="tw-btn tw-btn-disabled">
+
+                Coming soon
+
+            </span>
+
+        {% endif %}
+
+        <span class="tw-cta-caption">
+
+            Completely free. No registration required.
+
+        </span>
+
+    </div>
+
+</section>
+
+{% endblock %}
