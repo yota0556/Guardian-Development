@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="wrap section"><div class="panel customer-panel"><h1>{% block heading %}Guardian account{% endblock %}</h1>{% for msg in get_flashed_messages() %}<p role="status">{{ msg }}</p>{% endfor %}{% block customer %}{% endblock %}</div></section>{% endblock %}

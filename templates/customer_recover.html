@@ -1,0 +1,1 @@
+{% extends 'customer_base.html' %}{% block heading %}Recover account{% endblock %}{% block customer %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Email<input type="email" name="email" required></label><button class="btn">Send email</button></form>{% endblock %}
