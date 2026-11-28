@@ -1,74 +1,428 @@
-{% extends 'customer_base.html' %}
+{% extends 'base.html' %}
 
-{% block heading %}My account{% endblock %}
+{% block title %}
+My Account | Guardian Development
+{% endblock %}
 
-{% block customer %}
+{% block content %}
 
-<div class="customer-profile">
+<section class="wrap section company-management personal-dashboard">
 
-    <h2>{{ u.name }}</h2>
+    <!-- Shared account navigation -->
 
-    <p class="muted">{{ u.username }}</p>
-    <p>{{ u.email }}</p>
+    {% include 'customer_navigation.html' %}
 
-</div>
 
-{% if company %}
+    <!-- Dashboard heading -->
 
-<div class="customer-company-summary">
+    <div class="company-page-heading">
 
-    <span class="customer-section-label">
-        COMPANY ACCOUNT
-    </span>
+        <div>
 
-    <h3>{{ company.name }}</h3>
+            <span class="customer-section-label">
 
-    <p>
-        Company ID:
-        <strong>{{ code }}</strong>
-    </p>
+                {% if company %}
+                    COMPANY ACCOUNT DASHBOARD
+                {% else %}
+                    PERSONAL DASHBOARD
+                {% endif %}
 
-    <p>
-        Account role:
-        <strong>{{ u.role | capitalize }}</strong>
-    </p>
+            </span>
 
-    {% if u.role in ('owner', 'admin') %}
+            <h1>
+                Welcome back, {{ u.name.split()[0] }}.
+            </h1>
 
-    <a class="btn"
-       href="{{ url_for('accounts.company_dashboard') }}">
-        Manage company
-    </a>
+            <p class="muted">
+
+                {% if company %}
+
+                    Manage your assigned software
+                    and Guardian account.
+
+                {% else %}
+
+                    Manage your software, subscriptions
+                    and Guardian account.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+        {% if company %}
+
+        <div class="company-id-card">
+
+            <span>Company ID</span>
+
+            <strong>{{ code }}</strong>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Notifications -->
+
+    {% for msg in get_flashed_messages() %}
+
+    <div class="company-notice" role="status">
+        {{ msg }}
+    </div>
+
+    {% endfor %}
+
+
+    <!-- Account statistics -->
+
+    <div class="company-stat-grid personal-stat-grid">
+
+        <div class="company-stat">
+
+            <span>
+
+                {% if company %}
+                    Assigned licenses
+                {% else %}
+                    Software licenses
+                {% endif %}
+
+            </span>
+
+            <strong>—</strong>
+
+            <small class="personal-stat-detail">
+                Licensing coming soon
+            </small>
+
+        </div>
+
+        <div class="company-stat">
+
+            {% if company %}
+
+                <span>Company</span>
+
+                <strong class="personal-stat-text">
+                    {{ company.name }}
+                </strong>
+
+                <small class="personal-stat-detail">
+
+                    {% if u.role == 'owner' %}
+                        Company owner
+                    {% elif u.role == 'admin' %}
+                        Company administrator
+                    {% else %}
+                        Company employee
+                    {% endif %}
+
+                </small>
+
+            {% else %}
+
+                <span>Active subscriptions</span>
+
+                <strong>—</strong>
+
+                <small class="personal-stat-detail">
+                    Subscriptions coming soon
+                </small>
+
+            {% endif %}
+
+        </div>
+
+        <div class="company-stat">
+
+            <span>Account status</span>
+
+            <strong class="personal-stat-active">
+                Active
+            </strong>
+
+            <small class="personal-stat-detail">
+                Email verified
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Software library -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>My software</h2>
+
+            <p class="muted">
+
+                {% if company %}
+
+                    Software licenses assigned to you
+                    by your company.
+
+                {% else %}
+
+                    Your Guardian Development software
+                    and licenses.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+        <a class="company-action"
+           href="/products">
+            View all products
+        </a>
+
+    </div>
+
+    <div class="personal-software-empty">
+
+        <div class="personal-empty-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="32"
+                 height="32"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M21 8a2 2 0 0 0-1-1.73
+                         l-7-4a2 2 0 0 0-2 0
+                         l-7 4A2 2 0 0 0 3 8v8
+                         a2 2 0 0 0 1 1.73l7 4
+                         a2 2 0 0 0 2 0l7-4
+                         A2 2 0 0 0 21 16Z"/>
+
+                <path d="m3.3 7 8.7 5 8.7-5"/>
+
+                <path d="M12 22V12"/>
+
+                <path d="m7.5 4.5 9 5.15"/>
+
+            </svg>
+
+        </div>
+
+        <h3>Your software library</h3>
+
+        <p class="muted">
+
+            {% if company %}
+
+                Software assigned to your account
+                will appear here once licensing
+                becomes available.
+
+            {% else %}
+
+                Your purchased and activated software
+                will appear here once licensing
+                becomes available.
+
+            {% endif %}
+
+        </p>
+
+        <a class="btn" href="/products">
+            Explore products
+        </a>
+
+    </div>
+
+
+    <!-- Company management -->
+
+    {% if company and u.role in ('owner', 'admin') %}
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Company management</h2>
+
+            <p class="muted">
+                Manage your organization's Guardian account.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>{{ company.name }}</h3>
+
+            <p class="muted">
+
+                Manage employee accounts, company permissions
+                and administrative activity.
+
+            </p>
+
+        </div>
+
+        <a class="btn"
+           href="{{ url_for('accounts.company_dashboard') }}">
+
+            Manage company
+
+        </a>
+
+    </div>
 
     {% endif %}
 
-</div>
 
-{% else %}
+    <!-- Subscription management -->
 
-<div class="customer-company-summary">
+    {% if not company %}
 
-    <span class="customer-section-label">
-        PERSONAL ACCOUNT
-    </span>
+    <div class="company-section-heading">
 
-    <p>Your personal Guardian Development account.</p>
+        <div>
 
-</div>
+            <h2>Subscriptions and billing</h2>
 
-{% endif %}
+            <p class="muted">
+                Manage your Guardian Development subscriptions.
+            </p>
 
-<form method="post"
-      action="{{ url_for('accounts.logout') }}">
+        </div>
 
-    <input type="hidden"
-           name="csrf_token"
-           value="{{ csrf_token() }}">
+    </div>
 
-    <button class="btn" type="submit">
-        Sign out
-    </button>
+    <div class="personal-feature-panel">
 
-</form>
+        <div>
+
+            <h3>Subscription management</h3>
+
+            <p class="muted">
+
+                Manage recurring subscriptions,
+                payment methods and billing history
+                once subscription services become available.
+
+            </p>
+
+        </div>
+
+        <span class="personal-coming-soon">
+            Coming soon
+        </span>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- Account management -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Account management</h2>
+
+            <p class="muted">
+                Manage your account information and security.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Your Guardian account</h3>
+
+            <p class="muted">
+
+                {% if company %}
+
+                    View your account information, change
+                    your password, manage two-factor
+                    authentication and active sessions.
+
+                {% else %}
+
+                    Update your account information,
+                    change your password, manage two-factor
+                    authentication and active sessions.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+        <a class="company-action"
+           href="{{ url_for('accounts.settings') }}">
+
+            Manage account
+
+        </a>
+
+    </div>
+
+
+    <!-- Support -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Need assistance?</h2>
+
+            <p class="muted">
+                We're here to help.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Guardian Development Support</h3>
+
+            <p class="muted">
+
+                Get help with your account,
+                software or technical questions.
+
+            </p>
+
+        </div>
+
+        <a class="company-action" href="/support">
+            Contact support
+        </a>
+
+    </div>
+
+</section>
 
 {% endblock %}

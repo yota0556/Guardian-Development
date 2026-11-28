@@ -1,0 +1,63 @@
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+Two-factor authentication
+{% endblock %}
+
+{% block customer %}
+
+<p class="muted">
+
+    Enter the authentication code from your
+    authenticator application to finish signing in.
+
+</p>
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <label>
+
+        Authentication code
+
+        <input name="code"
+               class="customer-otp-input"
+               autocomplete="one-time-code"
+               maxlength="32"
+               autofocus
+               required>
+
+    </label>
+
+    <button class="btn" type="submit">
+        Verify and sign in
+    </button>
+
+</form>
+
+<div class="customer-information-box">
+
+    <strong>Lost your authenticator?</strong>
+
+    <p>
+
+        You can enter one of your unused recovery
+        codes in place of your authentication code.
+
+    </p>
+
+</div>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.signin') }}">
+        ← Return to sign in
+    </a>
+
+</div>
+
+{% endblock %}

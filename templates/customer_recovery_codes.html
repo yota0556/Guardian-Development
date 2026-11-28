@@ -1,0 +1,93 @@
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+Your recovery codes
+{% endblock %}
+
+{% block customer %}
+
+<div class="customer-information-box">
+
+    <strong>Save these codes somewhere safe.</strong>
+
+    <p>
+
+        Each recovery code can be used once if you
+        lose access to your authenticator.
+
+        These codes will not be displayed again.
+
+    </p>
+
+</div>
+
+<div class="customer-recovery-grid"
+     id="recovery-codes">
+
+    {% for code in codes %}
+
+    <code>{{ code }}</code>
+
+    {% endfor %}
+
+</div>
+
+<button class="company-action"
+        type="button"
+        id="copy-recovery-codes">
+
+    Copy recovery codes
+
+</button>
+
+<p id="copy-recovery-status"
+   class="muted"
+   role="status"></p>
+
+<div class="customer-auth-footer">
+
+    <a class="btn"
+       href="{{ url_for('accounts.settings') }}">
+
+        I've saved my recovery codes
+
+    </a>
+
+</div>
+
+<script>
+
+document.getElementById(
+    'copy-recovery-codes'
+).addEventListener('click', async function () {
+
+    const codes = Array.from(
+        document.querySelectorAll(
+            '#recovery-codes code'
+        )
+    ).map(element => element.textContent.trim());
+
+    const status = document.getElementById(
+        'copy-recovery-status'
+    );
+
+    try {
+
+        await navigator.clipboard.writeText(
+            codes.join('\n')
+        );
+
+        status.textContent = 'Recovery codes copied.';
+
+    } catch {
+
+        status.textContent =
+            'Unable to copy automatically. Please copy the codes manually.';
+
+    }
+
+});
+
+</script>
+
+{% endblock %}

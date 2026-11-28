@@ -1,0 +1,79 @@
+{% set account_user = g.customer %}
+
+{% if account_user %}
+
+<div class="company-account-toolbar">
+
+    <div class="company-signed-in">
+
+        <span>Signed in as</span>
+
+        <strong>{{ account_user.name }}</strong>
+
+        <span class="company-role-badge">
+
+            {% if account_user.company_id %}
+
+                {% if account_user.role == 'member' %}
+                    Employee
+                {% else %}
+                    {{ account_user.role | capitalize }}
+                {% endif %}
+
+            {% else %}
+                Personal account
+            {% endif %}
+
+        </span>
+
+    </div>
+
+    <form method="post"
+          action="{{ url_for('accounts.logout') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button class="company-action" type="submit">
+            Sign out
+        </button>
+
+    </form>
+
+</div>
+
+<nav class="customer-navigation"
+     aria-label="Account navigation">
+
+    <a href="{{ url_for('accounts.dashboard') }}"
+       class="{% if request.endpoint == 'accounts.dashboard' %}active{% endif %}">
+
+        Dashboard
+
+    </a>
+
+    <a href="{{ url_for('accounts.settings') }}"
+       class="{% if request.endpoint.startswith('accounts.settings')
+                    or request.endpoint.startswith('accounts.two_factor') %}active{% endif %}">
+
+        Manage account
+
+    </a>
+
+    {% if account_user.company_id
+          and account_user.role in ('owner', 'admin') %}
+
+    <a href="{{ url_for('accounts.company_dashboard') }}"
+       class="{% if request.endpoint == 'accounts.company_dashboard'
+                    or request.endpoint.startswith('accounts.employee') %}active{% endif %}">
+
+        Manage company
+
+    </a>
+
+    {% endif %}
+
+</nav>
+
+{% endif %}

@@ -1,0 +1,79 @@
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+Set up your authenticator
+{% endblock %}
+
+{% block customer %}
+
+<p class="muted">
+
+    Open your authenticator application and scan
+    the QR code below.
+
+</p>
+
+<div class="customer-qr-container">
+
+    <img src="data:image/png;base64,{{ qr }}"
+         alt="Guardian authenticator setup QR code">
+
+</div>
+
+<details class="customer-manual-key">
+
+    <summary>
+        Enter setup key manually
+    </summary>
+
+    <code>{{ secret }}</code>
+
+</details>
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <label>
+
+        Current password
+
+        <input name="password"
+               type="password"
+               autocomplete="current-password"
+               required>
+
+    </label>
+
+    <label>
+
+        Six-digit authentication code
+
+        <input name="code"
+               class="customer-otp-input"
+               inputmode="numeric"
+               autocomplete="one-time-code"
+               pattern="[0-9]{6}"
+               maxlength="6"
+               required>
+
+    </label>
+
+    <button class="btn" type="submit">
+        Verify and enable 2FA
+    </button>
+
+</form>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.two_factor') }}">
+        Cancel setup
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Active Sessions | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                ACCOUNT SECURITY
+            </span>
+
+            <h1>Active sessions</h1>
+
+            <p class="muted">
+                Manage authenticated access to your account.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% for msg in get_flashed_messages() %}
+
+    <div class="company-notice" role="status">
+        {{ msg }}
+    </div>
+
+    {% endfor %}
+
+    <div class="account-settings-panel">
+
+        {% for item in sessions %}
+
+        <div class="account-setting-row">
+
+            <div>
+
+                <h3>
+
+                    {% if item.id == current_session %}
+                        Current session
+                    {% else %}
+                        Authenticated session
+                    {% endif %}
+
+                </h3>
+
+                <p class="muted">
+
+                    Expires:
+                    {{ item.expires.strftime('%b %d, %Y %H:%M') }}
+                    UTC
+
+                </p>
+
+            </div>
+
+            {% if item.id == current_session %}
+
+            <span class="company-status active">
+                This session
+            </span>
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="company-section-heading">
+
+        <h2>Revoke other sessions</h2>
+
+    </div>
+
+    <div class="account-settings-panel account-security-narrow">
+
+        <p class="muted">
+
+            Sign out all other authenticated sessions
+            while keeping your current session active.
+
+        </p>
+
+        <form class="account-settings-form"
+              method="post"
+              action="{{ url_for('accounts.settings_sessions_revoke') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>
+
+                Current password
+
+                <input name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required>
+
+            </label>
+
+            <label>
+
+                Authentication or recovery code
+                (if 2FA is enabled)
+
+                <input name="code"
+                       autocomplete="one-time-code"
+                       maxlength="32">
+
+            </label>
+
+            <button class="company-action danger"
+                    type="submit">
+
+                Revoke all other sessions
+
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

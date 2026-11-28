@@ -549,17 +549,24 @@ def register():
 @limiter.limit('5 per minute; 30 per hour')
 def signin():
 
+    from account_security import begin_login
+
     if request.method == 'POST':
 
         scope = request.form.get(
-            'company_id', ''
+            'company_id',
+            ''
         ).strip().lower() or 'personal'
 
         identity = request.form.get(
-            'identity', ''
+            'identity',
+            ''
         ).strip().lower()
 
-        password = request.form.get('password', '')
+        password = request.form.get(
+            'password',
+            ''
+        )
 
         if re.fullmatch(r'[0-9]{6}', scope):
 
@@ -577,7 +584,7 @@ def signin():
                 Customer.username == identity,
                 Customer.email == identity
             )
-        ).first()
+        ).with_for_update().first()
 
         if (
             user
@@ -591,41 +598,16 @@ def signin():
             )
         ):
 
-            old_session = session.pop(
-                'customer_session',
-                None
-            )
-
-            if old_session:
-
-                CustomerSession.query.filter_by(
-                    id=digest(old_session)
-                ).delete()
-
-            raw = secrets.token_urlsafe(32)
-
-            db.session.add(
-                CustomerSession(
-                    id=digest(raw),
-                    customer_id=user.id,
-                    expires=now() + timedelta(days=7)
-                )
-            )
-
-            db.session.commit()
-
-            session['customer_session'] = raw
-
-            return redirect(
-                url_for('accounts.dashboard')
-            )
+            return begin_login(user)
 
         flash(
             'Invalid credentials or account unavailable. '
             'Verify your email before signing in.'
         )
 
-    return render_template('customer_login.html')
+    return render_template(
+        'customer_login.html'
+    )
 
 
 # =========================================================
@@ -745,6 +727,10 @@ def token(raw):
                 customer_id=user.id
             ).delete()
 
+            from account_security import revoke_challenges
+
+            revoke_challenges(user.id)
+
         else:
 
             user.verified = True
@@ -781,7 +767,6 @@ def token(raw):
 def dashboard():
 
     if not g.customer:
-
         return redirect(url_for('accounts.signin'))
 
     company = None
@@ -1078,6 +1063,10 @@ def employee_action(uid, action):
             customer_id=uid
         ).delete()
 
+        from account_security import revoke_challenges
+
+        revoke_challenges(target.id)
+
     elif action == 'enable':
 
         target.enabled = True
@@ -1087,6 +1076,10 @@ def employee_action(uid, action):
         CustomerSession.query.filter_by(
             customer_id=uid
         ).delete()
+
+        from account_security import revoke_challenges
+
+        revoke_challenges(target.id)
 
     elif action in ('activate', 'reset'):
 
@@ -1127,3 +1120,9 @@ def employee_action(uid, action):
     return redirect(
         url_for('accounts.company_dashboard')
     )
+
+from account_settings import register_settings
+from account_security import register_security
+
+register_settings(accounts)
+register_security(accounts)

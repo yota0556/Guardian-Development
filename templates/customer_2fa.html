@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Two-Factor Authentication | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                ACCOUNT SECURITY
+            </span>
+
+            <h1>Two-factor authentication</h1>
+
+            <p class="muted">
+                Manage additional protection for your account.
+            </p>
+
+        </div>
+
+        {% if enabled %}
+
+        <span class="company-status active">
+            Enabled
+        </span>
+
+        {% else %}
+
+        <span class="company-status pending">
+            Not enabled
+        </span>
+
+        {% endif %}
+
+    </div>
+
+    {% for msg in get_flashed_messages() %}
+
+    <div class="company-notice" role="status">
+        {{ msg }}
+    </div>
+
+    {% endfor %}
+
+    {% if not enabled %}
+
+    <div class="account-settings-panel account-security-narrow">
+
+        <h2>Enable two-factor authentication</h2>
+
+        <p class="muted">
+
+            Use an authenticator application such as
+            Google Authenticator, Microsoft Authenticator
+            or Bitwarden to protect your account.
+
+        </p>
+
+        <form class="account-settings-form"
+              method="post"
+              action="{{ url_for('accounts.two_factor_start') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>
+
+                Confirm your password
+
+                <input name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required>
+
+            </label>
+
+            <button class="btn" type="submit">
+                Set up authenticator
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <div class="account-settings-grid">
+
+        <div class="account-settings-panel">
+
+            <h2>Recovery codes</h2>
+
+            <p class="muted">
+
+                You have {{ remaining }} unused recovery codes.
+
+                Generating new codes invalidates all
+                previously issued recovery codes.
+
+            </p>
+
+            <form class="account-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.two_factor_recovery') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>
+
+                    Current password
+
+                    <input name="password"
+                           type="password"
+                           autocomplete="current-password"
+                           required>
+
+                </label>
+
+                <label>
+
+                    Authentication or recovery code
+
+                    <input name="code"
+                           autocomplete="one-time-code"
+                           maxlength="32"
+                           required>
+
+                </label>
+
+                <button class="btn" type="submit">
+                    Generate new recovery codes
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="account-settings-panel">
+
+            <h2>Disable 2FA</h2>
+
+            <p class="muted">
+
+                Disabling two-factor authentication
+                reduces the security of your account.
+
+            </p>
+
+            <form class="account-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.two_factor_disable') }}"
+                  onsubmit="return confirm('Disable two-factor authentication?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>
+
+                    Current password
+
+                    <input name="password"
+                           type="password"
+                           autocomplete="current-password"
+                           required>
+
+                </label>
+
+                <label>
+
+                    Authentication or recovery code
+
+                    <input name="code"
+                           autocomplete="one-time-code"
+                           maxlength="32"
+                           required>
+
+                </label>
+
+                <button class="company-action danger"
+                        type="submit">
+                    Disable two-factor authentication
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

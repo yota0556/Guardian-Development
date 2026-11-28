@@ -1,0 +1,69 @@
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+Confirm new email address
+{% endblock %}
+
+{% block customer %}
+
+<p class="muted">
+
+    You are changing your Guardian email address
+    to:
+
+</p>
+
+<div class="customer-information-box">
+
+    <strong>{{ pending.email }}</strong>
+
+</div>
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <label>
+
+        Current password
+
+        <input name="password"
+               type="password"
+               autocomplete="current-password"
+               required>
+
+    </label>
+
+    {% if two_factor_enabled %}
+
+    <label>
+
+        Authentication or recovery code
+
+        <input name="code"
+               autocomplete="one-time-code"
+               maxlength="32"
+               required>
+
+    </label>
+
+    {% endif %}
+
+    <button class="btn" type="submit">
+        Confirm email change
+    </button>
+
+</form>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.settings') }}">
+        Return to account settings
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Account Settings | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                ACCOUNT MANAGEMENT
+            </span>
+
+            <h1>Account settings</h1>
+
+            <p class="muted">
+                Manage your information and account security.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% for msg in get_flashed_messages() %}
+
+    <div class="company-notice" role="status">
+        {{ msg }}
+    </div>
+
+    {% endfor %}
+
+    <div class="account-settings-grid">
+
+        <!-- Profile information -->
+
+        <div class="account-settings-panel">
+
+            <h2>Account information</h2>
+
+            <p class="muted">
+                Your Guardian Development profile.
+            </p>
+
+            <form class="account-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.settings_profile') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>
+
+                    Full name
+
+                    <input name="name"
+                           value="{{ u.name }}"
+                           maxlength="150"
+                           required
+                           {% if company %}readonly{% endif %}>
+
+                </label>
+
+                <label>
+
+                    Username
+
+                    <input name="username"
+                           value="{{ u.username }}"
+                           minlength="3"
+                           maxlength="80"
+                           required
+                           {% if company %}readonly{% endif %}>
+
+                </label>
+
+                <label>
+
+                    Account type
+
+                    <input value="{{ 'Company' if company else 'Personal' }}"
+                           readonly>
+
+                </label>
+
+                {% if company %}
+
+                <label>
+
+                    Company
+
+                    <input value="{{ company.name }}"
+                           readonly>
+
+                </label>
+
+                <label>
+
+                    Company ID
+
+                    <input value="{{ code }}"
+                           readonly>
+
+                </label>
+
+                <div class="personal-panel-note">
+
+                    Your profile information is managed
+                    by your company administrator.
+
+                </div>
+
+                {% else %}
+
+                <button class="btn" type="submit">
+                    Save changes
+                </button>
+
+                {% endif %}
+
+            </form>
+
+        </div>
+
+
+        <!-- Email management -->
+
+        <div class="account-settings-panel">
+
+            <h2>Email address</h2>
+
+            <p class="muted">
+                Manage your verified email address.
+            </p>
+
+            <div class="account-settings-form">
+
+                <label>
+
+                    Current email
+
+                    <input value="{{ u.email }}" readonly>
+
+                </label>
+
+                <span class="company-status active">
+                    Verified
+                </span>
+
+            </div>
+
+            {% if not company %}
+
+            {% if pending %}
+
+            <div class="personal-panel-note">
+
+                Pending verification:
+                <strong>{{ pending.email }}</strong>
+
+                <form method="post"
+                      action="{{ url_for('accounts.settings_email_cancel') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action"
+                            type="submit">
+                        Cancel change
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% endif %}
+
+            <form class="account-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.settings_email') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label>
+
+                    New email address
+
+                    <input name="email"
+                           type="email"
+                           maxlength="254"
+                           required>
+
+                </label>
+
+                <label>
+
+                    Current password
+
+                    <input name="password"
+                           type="password"
+                           autocomplete="current-password"
+                           required>
+
+                </label>
+
+                {% if two_factor_enabled %}
+
+                <label>
+
+                    Authentication or recovery code
+
+                    <input name="code"
+                           autocomplete="one-time-code"
+                           maxlength="32"
+                           required>
+
+                </label>
+
+                {% endif %}
+
+                <button class="btn" type="submit">
+                    Verify new email
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- Security management -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Password and security</h2>
+
+            <p class="muted">
+                Protect access to your Guardian account.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="account-settings-panel">
+
+        <div class="account-setting-row">
+
+            <div>
+
+                <h3>Password</h3>
+
+                <p class="muted">
+                    Change your current account password.
+                </p>
+
+            </div>
+
+            <a class="company-action"
+               href="{{ url_for('accounts.settings_password') }}">
+                Change password
+            </a>
+
+        </div>
+
+        <div class="account-setting-row">
+
+            <div>
+
+                <h3>Two-factor authentication</h3>
+
+                {% if two_factor_enabled %}
+
+                <span class="company-status active">
+                    Enabled
+                </span>
+
+                {% else %}
+
+                <span class="company-status pending">
+                    Not enabled
+                </span>
+
+                {% endif %}
+
+                <p class="muted">
+                    Secure your account with an authenticator app.
+                </p>
+
+            </div>
+
+            <a class="company-action"
+               href="{{ url_for('accounts.two_factor') }}">
+
+                {% if two_factor_enabled %}
+                    Manage 2FA
+                {% else %}
+                    Enable 2FA
+                {% endif %}
+
+            </a>
+
+        </div>
+
+        <div class="account-setting-row">
+
+            <div>
+
+                <h3>Active sessions</h3>
+
+                <p class="muted">
+                    Review and revoke authenticated sessions.
+                </p>
+
+            </div>
+
+            <a class="company-action"
+               href="{{ url_for('accounts.settings_sessions') }}">
+                Manage sessions
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

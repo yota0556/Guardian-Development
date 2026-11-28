@@ -1,17 +1,19 @@
 {% extends 'base.html' %}
 
 {% block title %}
-Company Management | Guardian Development
+Company Dashboard | Guardian Development
 {% endblock %}
 
 {% block content %}
 
 <section class="wrap section company-management">
 
-    <a class="company-back-link"
-       href="{{ url_for('accounts.dashboard') }}">
-        ← My account
-    </a>
+    <!-- Shared account navigation -->
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- Company heading -->
 
     <div class="company-page-heading">
 
@@ -39,6 +41,9 @@ Company Management | Guardian Development
 
     </div>
 
+
+    <!-- Notifications -->
+
     {% for msg in get_flashed_messages() %}
 
     <div class="company-notice" role="status">
@@ -46,6 +51,9 @@ Company Management | Guardian Development
     </div>
 
     {% endfor %}
+
+
+    <!-- Account statistics -->
 
     {% set active = employees
         | selectattr('enabled')
@@ -67,26 +75,41 @@ Company Management | Guardian Development
     <div class="company-stat-grid">
 
         <div class="company-stat">
+
             <span>Total accounts</span>
+
             <strong>{{ employees | length }}</strong>
+
         </div>
 
         <div class="company-stat">
+
             <span>Active accounts</span>
+
             <strong>{{ active }}</strong>
+
         </div>
 
         <div class="company-stat">
+
             <span>Pending activation</span>
+
             <strong>{{ pending }}</strong>
+
         </div>
 
         <div class="company-stat">
+
             <span>Disabled accounts</span>
+
             <strong>{{ disabled }}</strong>
+
         </div>
 
     </div>
+
+
+    <!-- Employee management -->
 
     <div class="company-section-heading">
 
@@ -102,7 +125,9 @@ Company Management | Guardian Development
 
         <a class="btn"
            href="{{ url_for('accounts.employee_edit') }}">
+
             + Add employee
+
         </a>
 
     </div>
@@ -116,20 +141,27 @@ Company Management | Guardian Development
             <div class="company-employee-header">
 
                 <div class="company-employee-avatar">
+
                     {{ e.name[0] | upper }}
+
                 </div>
 
                 <div class="company-employee-identity">
 
                     <h3>
+
                         {{ e.name }}
 
                         {% if e.id == actor.id %}
+
                         <small>(You)</small>
+
                         {% endif %}
+
                     </h3>
 
                     <p>{{ e.username }}</p>
+
                     <p>{{ e.email }}</p>
 
                 </div>
@@ -137,25 +169,37 @@ Company Management | Guardian Development
                 <div class="company-employee-badges">
 
                     <span class="company-role-badge">
-                        {{ e.role | capitalize }}
+
+                        {% if e.role == 'member' %}
+                            Employee
+                        {% else %}
+                            {{ e.role | capitalize }}
+                        {% endif %}
+
                     </span>
 
                     {% if not e.enabled %}
 
                     <span class="company-status disabled">
+
                         Disabled
+
                     </span>
 
                     {% elif not e.verified %}
 
                     <span class="company-status pending">
+
                         Pending activation
+
                     </span>
 
                     {% else %}
 
                     <span class="company-status active">
+
                         Active
+
                     </span>
 
                     {% endif %}
@@ -163,6 +207,27 @@ Company Management | Guardian Development
                 </div>
 
             </div>
+
+
+            <!-- Current account management -->
+
+            {% if e.id == actor.id %}
+
+            <div class="company-employee-actions">
+
+                <a class="company-action"
+                   href="{{ url_for('accounts.settings') }}">
+
+                    Manage my account
+
+                </a>
+
+            </div>
+
+            {% endif %}
+
+
+            <!-- Employee administrative actions -->
 
             {% if e.id != actor.id
                   and e.role != 'owner'
@@ -178,27 +243,41 @@ Company Management | Guardian Development
                        'accounts.employee_edit',
                        uid=e.id
                    ) }}">
+
                     Edit account
+
                 </a>
 
                 {% if e.enabled %}
+
+
+                <!-- Revoke sessions -->
 
                 <form method="post"
                       action="{{ url_for(
                           'accounts.employee_action',
                           uid=e.id,
                           action='sessions'
-                      ) }}">
+                      ) }}"
+                      onsubmit="return confirm(
+                          'Revoke all sessions for this employee?'
+                      );">
 
                     <input type="hidden"
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action">
+                    <button class="company-action"
+                            type="submit">
+
                         Revoke sessions
+
                     </button>
 
                 </form>
+
+
+                <!-- Activation and password recovery -->
 
                 {% if not e.verified and e.password == '!' %}
 
@@ -213,8 +292,11 @@ Company Management | Guardian Development
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action">
+                    <button class="company-action"
+                            type="submit">
+
                         Resend activation
+
                     </button>
 
                 </form>
@@ -232,13 +314,19 @@ Company Management | Guardian Development
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action">
+                    <button class="company-action"
+                            type="submit">
+
                         Send password reset
+
                     </button>
 
                 </form>
 
                 {% endif %}
+
+
+                <!-- Disable employee -->
 
                 <form method="post"
                       onsubmit="return confirm(
@@ -254,13 +342,19 @@ Company Management | Guardian Development
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action danger">
+                    <button class="company-action danger"
+                            type="submit">
+
                         Disable account
+
                     </button>
 
                 </form>
 
                 {% else %}
+
+
+                <!-- Reactivate employee -->
 
                 <form method="post"
                       action="{{ url_for(
@@ -273,8 +367,11 @@ Company Management | Guardian Development
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action success">
+                    <button class="company-action success"
+                            type="submit">
+
                         Reactivate account
+
                     </button>
 
                 </form>
@@ -291,6 +388,101 @@ Company Management | Guardian Development
 
     </div>
 
+
+    <!-- Company software licensing -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Company software</h2>
+
+            <p class="muted">
+
+                Manage your organization's software
+                licenses and employee assignments.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Software license management</h3>
+
+            <p class="muted">
+
+                Purchase software seats, assign licenses
+                to employees and manage software access
+                once company licensing becomes available.
+
+            </p>
+
+        </div>
+
+        <span class="personal-coming-soon">
+
+            Coming soon
+
+        </span>
+
+    </div>
+
+
+    <!-- Company billing - owner only -->
+
+    {% if actor.role == 'owner' %}
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Company billing</h2>
+
+            <p class="muted">
+
+                Manage your organization's subscriptions
+                and billing information.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Billing and subscriptions</h3>
+
+            <p class="muted">
+
+                Manage company subscriptions, purchased
+                software seats, payment methods and
+                billing history once billing becomes available.
+
+            </p>
+
+        </div>
+
+        <span class="personal-coming-soon">
+
+            Coming soon
+
+        </span>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- Company audit history -->
+
     <div class="company-section-heading">
 
         <div>
@@ -298,7 +490,9 @@ Company Management | Guardian Development
             <h2>Recent activity</h2>
 
             <p class="muted">
+
                 Administrative changes within your company.
+
             </p>
 
         </div>
@@ -316,15 +510,33 @@ Company Management | Guardian Development
                 <strong>{{ log.action }}</strong>
 
                 <p>
+
                     Actor:
-                    {{ log.actor_id }}
+
+                    {% set matching_actor = employees
+                        | selectattr('id', 'equalto', log.actor_id)
+                        | first %}
+
+                    {% if matching_actor %}
+
+                        {{ matching_actor.name }}
+
+                    {% else %}
+
+                        {{ log.actor_id }}
+
+                    {% endif %}
+
                 </p>
 
             </div>
 
             <span>
+
                 {{ log.created.strftime('%b %d, %Y %H:%M') }}
+
                 UTC
+
             </span>
 
         </div>
@@ -336,7 +548,9 @@ Company Management | Guardian Development
             <h3>No recent activity</h3>
 
             <p class="muted">
+
                 Employee management actions will appear here.
+
             </p>
 
         </div>
