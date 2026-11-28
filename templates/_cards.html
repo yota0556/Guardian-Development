@@ -4,12 +4,14 @@
 
     <article class="product-card">
 
+        <!-- Product Artwork -->
+
         <div class="product-art {{ p.accent }} product-art-{{ slug }}">
 
             {% if slug == 'tsp' %}
 
                 <img
-                    src="{{ url_for('static', filename='images/tsp_logo.png') }}"
+                    src="{{ url_for('static', filename='tsp_logo.png') }}"
                     alt="Texture Surface Painter"
                     class="product-logo tsp-card-logo"
                     loading="lazy"
@@ -18,7 +20,7 @@
             {% elif slug == 'mormods' %}
 
                 <img
-                    src="{{ url_for('static', filename='images/mormods_logo.png') }}"
+                    src="{{ url_for('static', filename='mormods_logo.png') }}"
                     alt="MorMods"
                     class="product-logo mormods-card-logo"
                     loading="lazy"
@@ -40,6 +42,9 @@
 
         </div>
 
+
+        <!-- Product Information -->
+
         <div class="product-body">
 
             <span class="status">
@@ -48,19 +53,43 @@
 
             <h3>{{ p.name }}</h3>
 
-            <p>{{ p.description }}</p>
+            {% if p.tagline %}
 
-            <a class="text-link"
-               href="{{ url_for('product', slug=slug) }}">
+                <p class="product-tagline">
+                    {{ p.tagline }}
+                </p>
 
+            {% endif %}
+
+            <p>
+                {{ p.description }}
+            </p>
+
+            <a
+                class="text-link"
+                href="{{ url_for('product', slug=slug) }}"
+            >
                 Explore product
                 <span aria-hidden="true">↗</span>
-
             </a>
 
         </div>
 
     </article>
+
+    {% else %}
+
+    <div class="panel">
+
+        <h3>More products coming soon.</h3>
+
+        <p class="muted">
+            We are actively developing new software
+            and platforms at Guardian Development.
+            Check back soon for updates.
+        </p>
+
+    </div>
 
     {% endfor %}
 

@@ -1631,3 +1631,9 @@ footer {
     }
 
 }
+
+.product-body .product-tagline {
+    font-weight: 600;
+    color: #c4b5fd;
+    margin: 8px 0 12px;
+}
