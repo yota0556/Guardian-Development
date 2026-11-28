@@ -2,7 +2,8 @@
 
     {% for slug, p in products.items() %}
 
-    <article class="product-card">
+    <a href="{{ url_for('product', slug=slug) }}"
+       class="product-card product-card-link">
 
         <!-- Product Artwork -->
 
@@ -65,17 +66,16 @@
                 {{ p.description }}
             </p>
 
-            <a
-                class="text-link"
-                href="{{ url_for('product', slug=slug) }}"
-            >
+            <span class="text-link product-card-action">
+
                 Explore product
                 <span aria-hidden="true">↗</span>
-            </a>
+
+            </span>
 
         </div>
 
-    </article>
+    </a>
 
     {% else %}
 
