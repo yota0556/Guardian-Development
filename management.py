@@ -14,6 +14,8 @@ from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from packaging.version import Version, InvalidVersion
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.exceptions import InvalidSignature
+from binascii import Error as Base64Error
 from products import PRODUCTS
 
 db=SQLAlchemy(); admin=Blueprint('admin',__name__,url_prefix='/admin'); api=Blueprint('api',__name__,url_prefix='/api/v1')
@@ -61,7 +63,31 @@ def bucket(): return os.environ['R2_BUCKET_NAME']
 def manifest(r): return {'product':r.product,'version':r.version,'sha256':r.sha256,'size':r.size,'platform':'windows-x64'}
 def canonical(m): return json.dumps(m,sort_keys=True,separators=(',',':')).encode()
 def verify(r):
-    Ed25519PublicKey.from_public_bytes(base64.b64decode(os.environ['RELEASE_PUBLIC_KEY'],validate=True)).verify(base64.b64decode(r.signature,validate=True),canonical(manifest(r)))
+    payload = canonical(manifest(r))
+    public_key = os.getenv('RELEASE_PUBLIC_KEY', '').strip()
+    current_app.logger.warning('Release verification manifest: %s', payload.decode())
+    if not public_key:
+        raise ValueError('RELEASE_PUBLIC_KEY is missing on the server.')
+    try:
+        key_bytes = base64.b64decode(public_key, validate=True)
+    except (ValueError, Base64Error) as exc:
+        raise ValueError('RELEASE_PUBLIC_KEY is not valid Base64.') from exc
+    if len(key_bytes) != 32:
+        raise ValueError('RELEASE_PUBLIC_KEY must decode to 32 bytes.')
+    current_app.logger.warning('Release verification public key: %s', public_key)
+    try:
+        signature_bytes = base64.b64decode(r.signature.strip(), validate=True)
+    except (ValueError, Base64Error) as exc:
+        raise ValueError('Release signature is not valid Base64.') from exc
+    if len(signature_bytes) != 64:
+        raise ValueError('Release signature must decode to 64 bytes.')
+    current_app.logger.warning('Release verification signature: %s', r.signature.strip())
+    try:
+        Ed25519PublicKey.from_public_bytes(key_bytes).verify(signature_bytes, payload)
+    except InvalidSignature as exc:
+        raise ValueError('Signature does not match the public key and release manifest. Check Railway logs.') from exc
+    current_app.logger.warning('Release signature verified successfully.')
+
 def version(v):
     if not re.fullmatch(r'\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?',v): raise ValueError('Use X.Y.Z or X.Y.ZrcN / bN / aN')
     return Version(v)
@@ -128,7 +154,6 @@ def edit_product(slug=None):
         if not p: p=Product(slug=s); db.session.add(p)
         p.data=data; p.visible='visible' in request.form; audit('Saved product '+s); db.session.commit(); return redirect(url_for('admin.dashboard'))
     return render_template('admin_product.html',p=p)
-@admin.route('/releases/new',methods=['GET','POST'])
 @admin.route('/releases/new', methods=['GET', 'POST'])
 @login_required
 def new_release():
@@ -219,19 +244,8 @@ def new_release():
                 status='draft'
             )
 
-            # Verify release signature
-            try:
-                verify(r)
-            except Exception:
-                current_app.logger.exception(
-                    "Signature verification failed for %s %s", p, v
-                )
-                raise ValueError(
-                    "Release signature verification failed. "
-                    "Ensure the signature was generated for this exact "
-                    "package, product and version using the correct "
-                    "private signing key."
-                )
+            # Verify release signature before uploading
+            verify(r)
 
             # Upload package to Cloudflare R2
             f.stream.seek(0)
