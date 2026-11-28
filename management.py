@@ -138,7 +138,30 @@ def signout(): logout_user(); session.clear(); return redirect(url_for('admin.si
 @admin.get('')
 @admin.get('/')
 @login_required
-def dashboard(): return render_template('admin_dashboard.html',products=Product.query.all(),releases=Release.query.order_by(Release.id.desc()).all(),logs=Audit.query.order_by(Audit.id.desc()).limit(30).all())
+def dashboard():
+    return render_template(
+        'admin_dashboard.html',
+        products=Product.query.all(),
+        releases=Release.query
+            .filter(Release.status.in_(['draft', 'published']))
+            .order_by(Release.id.desc())
+            .all(),
+        logs=Audit.query
+            .order_by(Audit.id.desc())
+            .limit(30)
+            .all()
+    )
+
+@admin.get('/releases/history')
+@login_required
+def release_history():
+    return render_template(
+        'admin_release_history.html',
+        releases=Release.query
+            .order_by(Release.id.desc())
+            .all()
+    )
+
 @admin.route('/products/new',methods=['GET','POST'])
 @admin.route('/products/<slug>',methods=['GET','POST'])
 @login_required

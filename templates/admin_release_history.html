@@ -1,0 +1,67 @@
+{% extends "admin_base.html" %}
+
+{% block admin_content %}
+
+<h1>Release History</h1>
+
+<p>View all published, draft and withdrawn software releases.</p>
+
+{% for r in releases %}
+
+<div class="panel">
+
+    <div class="admin-line">
+
+        <div>
+            <strong>
+                {{ r.product | upper }} v{{ r.version }}
+            </strong>
+
+            <div>
+                {{ r.channel | capitalize }} channel
+            </div>
+        </div>
+
+        <div>
+            {% if r.status == 'published' %}
+
+                <span class="visibility-badge visibility-public">
+                    Published
+                </span>
+
+            {% elif r.status == 'withdrawn' %}
+
+                <span class="visibility-badge visibility-hidden">
+                    Withdrawn
+                </span>
+
+            {% else %}
+
+                <span class="visibility-badge visibility-hidden">
+                    Draft
+                </span>
+
+            {% endif %}
+        </div>
+
+        <div>
+            {{ r.downloads }} downloads
+        </div>
+
+    </div>
+
+    {% if r.notes %}
+        <p class="admin-release-notes">{{ r.notes }}</p>
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<div class="panel">
+    <p>No release history available.</p>
+</div>
+
+{% endfor %}
+
+{% endblock %}
