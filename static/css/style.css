@@ -3356,3 +3356,474 @@ footer {
     outline: 2px solid #7774f4;
     outline-offset: 4px;
 }
+
+/* =====================================================
+   Guardian Customer and Company Management
+   ===================================================== */
+
+.customer-section-label {
+    display: block;
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.customer-profile {
+    margin-bottom: 24px;
+}
+
+.customer-profile h2 {
+    margin-bottom: 6px;
+}
+
+.customer-company-summary {
+    padding: 22px;
+    margin: 20px 0;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+.customer-company-summary h3 {
+    margin-bottom: 16px;
+}
+
+.customer-company-summary .btn {
+    margin-top: 16px;
+}
+
+.customer-role-select {
+    display: block;
+    width: 100%;
+    padding: 13px 14px;
+    background: #0d1019;
+    color: #f4f4f8;
+    border: 1px solid #34394c;
+    border-radius: 8px;
+    font: inherit;
+    color-scheme: dark;
+}
+
+.customer-role-select:focus {
+    outline: none;
+    border-color: #7774f4;
+}
+
+.customer-role-select option {
+    background: #141927;
+    color: #f4f4f8;
+}
+
+.customer-information-box {
+    padding: 18px;
+    margin: 18px 0;
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 10px;
+    background: rgba(119, 116, 244, 0.07);
+}
+
+.customer-information-box strong {
+    color: #c49af7;
+    font-size: 14px;
+}
+
+.customer-information-box p {
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 8px 0 0;
+}
+
+
+/* Company page heading */
+
+.company-back-link {
+    display: inline-block;
+    color: #aeb3c5;
+    text-decoration: none;
+    margin-bottom: 24px;
+}
+
+.company-back-link:hover {
+    color: #c49af7;
+}
+
+.company-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.company-page-heading h1 {
+    margin: 0 0 10px;
+}
+
+.company-id-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 28px;
+    min-width: 150px;
+    border: 1px solid #34394c;
+    border-radius: 12px;
+    background: #141927;
+}
+
+.company-id-card span {
+    font-size: 12px;
+    color: #aeb3c5;
+}
+
+.company-id-card strong {
+    font-size: 26px;
+    letter-spacing: 3px;
+    color: #c49af7;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* Company statistics */
+
+.company-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+}
+
+.company-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+.company-stat span {
+    font-size: 13px;
+    color: #aeb3c5;
+}
+
+.company-stat strong {
+    font-size: 30px;
+    font-weight: 650;
+    color: #f4f4f8;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* Section headings */
+
+.company-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 32px 0 20px;
+}
+
+.company-section-heading h2 {
+    margin-bottom: 6px;
+}
+
+.company-section-heading p {
+    margin: 0;
+}
+
+
+/* Employee cards */
+
+.company-employee-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.company-employee-card {
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+    padding: 22px;
+    transition: border-color 0.2s ease;
+}
+
+.company-employee-card:hover {
+    border-color: #424963;
+}
+
+.company-employee-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.company-employee-avatar {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(119, 116, 244, 0.15);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    color: #c49af7;
+    border-radius: 12px;
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.company-employee-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.company-employee-identity h3 {
+    margin: 0 0 5px;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.company-employee-identity h3 small {
+    color: #aeb3c5;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.company-employee-identity p {
+    color: #aeb3c5;
+    font-size: 13px;
+    margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+
+.company-employee-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.company-role-badge,
+.company-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.company-role-badge {
+    color: #c49af7;
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.2);
+}
+
+.company-status.active {
+    color: #65c995;
+    background: rgba(101, 201, 149, 0.1);
+}
+
+.company-status.pending {
+    color: #e8bb69;
+    background: rgba(232, 187, 105, 0.1);
+}
+
+.company-status.disabled {
+    color: #e98b8b;
+    background: rgba(233, 139, 139, 0.1);
+}
+
+
+/* Employee actions */
+
+.company-employee-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid #292e40;
+}
+
+.company-employee-actions form {
+    margin: 0;
+    padding: 0;
+}
+
+.company-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 13px;
+    background: #1c2131;
+    border: 1px solid #34394c;
+    border-radius: 7px;
+    color: #e2e2eb;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.company-action:hover {
+    background: #292e40;
+    border-color: #7774f4;
+}
+
+.company-action.danger {
+    color: #e98b8b;
+    background: rgba(233, 139, 139, 0.06);
+    border-color: rgba(233, 139, 139, 0.25);
+}
+
+.company-action.danger:hover {
+    background: rgba(233, 139, 139, 0.15);
+}
+
+.company-action.success {
+    color: #65c995;
+    background: rgba(101, 201, 149, 0.06);
+    border-color: rgba(101, 201, 149, 0.25);
+}
+
+.company-action.success:hover {
+    background: rgba(101, 201, 149, 0.15);
+}
+
+
+/* Audit history */
+
+.company-audit-panel {
+    padding: 8px 22px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+.company-audit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid #292e40;
+}
+
+.company-audit-row:last-child {
+    border-bottom: none;
+}
+
+.company-audit-row strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.company-audit-row p {
+    font-size: 12px;
+    color: #aeb3c5;
+    margin: 5px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.company-audit-row span {
+    color: #aeb3c5;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.company-audit-empty {
+    text-align: center;
+    padding: 35px 20px;
+}
+
+
+/* Notifications */
+
+.company-notice {
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    background: rgba(119, 116, 244, 0.08);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 8px;
+    color: #e2e2eb;
+}
+
+
+/* Accessibility */
+
+.company-action:focus-visible,
+.company-back-link:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 3px;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 850px) {
+
+    .company-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .company-employee-header {
+        flex-wrap: wrap;
+    }
+
+    .company-employee-badges {
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 550px) {
+
+    .company-stat {
+        padding: 16px;
+    }
+
+    .company-stat strong {
+        font-size: 24px;
+    }
+
+    .company-id-card {
+        width: 100%;
+    }
+
+    .company-employee-card {
+        padding: 16px;
+    }
+
+    .company-employee-actions {
+        gap: 7px;
+    }
+
+    .company-audit-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .company-action,
+    .company-employee-card {
+        transition: none;
+    }
+
+}

@@ -1,0 +1,154 @@
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+
+    {% if employee %}
+        Edit employee
+    {% else %}
+        Add employee
+    {% endif %}
+
+{% endblock %}
+
+{% block customer %}
+
+{% if employee %}
+
+<p class="muted">
+    Update this employee's account information
+    and company permissions.
+</p>
+
+{% else %}
+
+<p class="muted">
+    Create a new company account. The employee
+    will receive an email to activate their
+    account and establish their password.
+</p>
+
+{% endif %}
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <label>
+
+        Full name
+
+        <input name="name"
+               required
+               maxlength="150"
+               value="{{ employee.name if employee else '' }}"
+               placeholder="John Smith">
+
+    </label>
+
+    <label>
+
+        Username
+
+        <input name="username"
+               required
+               minlength="3"
+               maxlength="80"
+               value="{{ employee.username if employee else '' }}"
+               placeholder="jsmith">
+
+    </label>
+
+    <label>
+
+        Email address
+
+        <input name="email"
+               type="email"
+               required
+               maxlength="254"
+               value="{{ employee.email if employee else '' }}"
+               placeholder="john@company.com">
+
+    </label>
+
+    <label>
+
+        Company role
+
+        <select name="role"
+                class="customer-role-select">
+
+            <option value="member"
+                {% if employee and employee.role == 'member' %}
+                    selected
+                {% endif %}>
+                Employee
+            </option>
+
+            {% if actor.role == 'owner' %}
+
+            <option value="admin"
+                {% if employee and employee.role == 'admin' %}
+                    selected
+                {% endif %}>
+                Administrator
+            </option>
+
+            {% endif %}
+
+        </select>
+
+    </label>
+
+    <div class="customer-information-box">
+
+        {% if employee %}
+
+        <strong>Account security</strong>
+
+        <p>
+            Changing the employee's email address
+            will revoke their existing credentials
+            and require them to activate their account
+            using the new email address.
+        </p>
+
+        {% else %}
+
+        <strong>Account activation</strong>
+
+        <p>
+            An activation email will be sent to the
+            employee. They will create their own
+            password using a secure activation link
+            that expires after 24 hours.
+        </p>
+
+        {% endif %}
+
+    </div>
+
+    <button class="btn" type="submit">
+
+        {% if employee %}
+            Save changes
+        {% else %}
+            Create employee
+        {% endif %}
+
+    </button>
+
+</form>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.company_dashboard') }}">
+        ← Return to <strong>Company management</strong>
+    </a>
+
+</div>
+
+{% endblock %}

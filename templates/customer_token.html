@@ -1,1 +1,88 @@
-{% extends 'customer_base.html' %}{% block heading %}{{ 'Reset password' if purpose == 'reset' else 'Verify email' }}{% endblock %}{% block customer %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if purpose == 'reset' %}<label>New password<input name="password" type="password" minlength="12" maxlength="256" required></label>{% endif %}<button class="btn">Confirm</button></form>{% endblock %}
+{% extends 'customer_base.html' %}
+
+{% block heading %}
+
+    {% if purpose == 'activate' %}
+        Activate your account
+    {% elif purpose == 'reset' %}
+        Reset your password
+    {% else %}
+        Verify your email
+    {% endif %}
+
+{% endblock %}
+
+{% block customer %}
+
+{% if purpose == 'activate' %}
+
+<p class="muted">
+    Your company has created an account for you.
+    Create your password below to activate your
+    Guardian Development account.
+</p>
+
+{% elif purpose == 'reset' %}
+
+<p class="muted">
+    Enter a new password for your Guardian account.
+</p>
+
+{% else %}
+
+<p class="muted">
+    Confirm your email address to finish setting
+    up your Guardian Development account.
+</p>
+
+{% endif %}
+
+<form method="post">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    {% if purpose in ('reset', 'activate') %}
+
+    <label>
+        New password
+
+        <input name="password"
+               type="password"
+               minlength="12"
+               maxlength="256"
+               autocomplete="new-password"
+               required>
+    </label>
+
+    <p class="muted">
+        Your password must contain at least 12 characters.
+    </p>
+
+    {% endif %}
+
+    <button class="btn" type="submit">
+
+        {% if purpose == 'activate' %}
+            Activate account
+        {% elif purpose == 'reset' %}
+            Save new password
+        {% else %}
+            Verify email
+        {% endif %}
+
+    </button>
+
+</form>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.signin') }}">
+        Return to <strong>Sign in</strong>
+    </a>
+
+</div>
+
+{% endblock %}

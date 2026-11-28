@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Company Management | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<section class="wrap section company-management">
+
+    <a class="company-back-link"
+       href="{{ url_for('accounts.dashboard') }}">
+        ← My account
+    </a>
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                COMPANY MANAGEMENT
+            </span>
+
+            <h1>{{ company.name }}</h1>
+
+            <p class="muted">
+                Manage your employees and company account.
+            </p>
+
+        </div>
+
+        <div class="company-id-card">
+
+            <span>Company ID</span>
+
+            <strong>{{ code }}</strong>
+
+        </div>
+
+    </div>
+
+    {% for msg in get_flashed_messages() %}
+
+    <div class="company-notice" role="status">
+        {{ msg }}
+    </div>
+
+    {% endfor %}
+
+    {% set active = employees
+        | selectattr('enabled')
+        | selectattr('verified')
+        | list
+        | length %}
+
+    {% set disabled = employees
+        | rejectattr('enabled')
+        | list
+        | length %}
+
+    {% set pending = employees
+        | selectattr('enabled')
+        | rejectattr('verified')
+        | list
+        | length %}
+
+    <div class="company-stat-grid">
+
+        <div class="company-stat">
+            <span>Total accounts</span>
+            <strong>{{ employees | length }}</strong>
+        </div>
+
+        <div class="company-stat">
+            <span>Active accounts</span>
+            <strong>{{ active }}</strong>
+        </div>
+
+        <div class="company-stat">
+            <span>Pending activation</span>
+            <strong>{{ pending }}</strong>
+        </div>
+
+        <div class="company-stat">
+            <span>Disabled accounts</span>
+            <strong>{{ disabled }}</strong>
+        </div>
+
+    </div>
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Employees</h2>
+
+            <p class="muted">
+                Create and manage company accounts.
+            </p>
+
+        </div>
+
+        <a class="btn"
+           href="{{ url_for('accounts.employee_edit') }}">
+            + Add employee
+        </a>
+
+    </div>
+
+    <div class="company-employee-list">
+
+        {% for e in employees %}
+
+        <article class="company-employee-card">
+
+            <div class="company-employee-header">
+
+                <div class="company-employee-avatar">
+                    {{ e.name[0] | upper }}
+                </div>
+
+                <div class="company-employee-identity">
+
+                    <h3>
+                        {{ e.name }}
+
+                        {% if e.id == actor.id %}
+                        <small>(You)</small>
+                        {% endif %}
+                    </h3>
+
+                    <p>{{ e.username }}</p>
+                    <p>{{ e.email }}</p>
+
+                </div>
+
+                <div class="company-employee-badges">
+
+                    <span class="company-role-badge">
+                        {{ e.role | capitalize }}
+                    </span>
+
+                    {% if not e.enabled %}
+
+                    <span class="company-status disabled">
+                        Disabled
+                    </span>
+
+                    {% elif not e.verified %}
+
+                    <span class="company-status pending">
+                        Pending activation
+                    </span>
+
+                    {% else %}
+
+                    <span class="company-status active">
+                        Active
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% if e.id != actor.id
+                  and e.role != 'owner'
+                  and (
+                      actor.role == 'owner'
+                      or e.role == 'member'
+                  ) %}
+
+            <div class="company-employee-actions">
+
+                <a class="company-action"
+                   href="{{ url_for(
+                       'accounts.employee_edit',
+                       uid=e.id
+                   ) }}">
+                    Edit account
+                </a>
+
+                {% if e.enabled %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'accounts.employee_action',
+                          uid=e.id,
+                          action='sessions'
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action">
+                        Revoke sessions
+                    </button>
+
+                </form>
+
+                {% if not e.verified and e.password == '!' %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'accounts.employee_action',
+                          uid=e.id,
+                          action='activate'
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action">
+                        Resend activation
+                    </button>
+
+                </form>
+
+                {% elif e.verified %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'accounts.employee_action',
+                          uid=e.id,
+                          action='reset'
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action">
+                        Send password reset
+                    </button>
+
+                </form>
+
+                {% endif %}
+
+                <form method="post"
+                      onsubmit="return confirm(
+                          'Disable this employee account?'
+                      );"
+                      action="{{ url_for(
+                          'accounts.employee_action',
+                          uid=e.id,
+                          action='disable'
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action danger">
+                        Disable account
+                    </button>
+
+                </form>
+
+                {% else %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'accounts.employee_action',
+                          uid=e.id,
+                          action='enable'
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="company-action success">
+                        Reactivate account
+                    </button>
+
+                </form>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+        </article>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Recent activity</h2>
+
+            <p class="muted">
+                Administrative changes within your company.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="company-audit-panel">
+
+        {% for log in logs %}
+
+        <div class="company-audit-row">
+
+            <div>
+
+                <strong>{{ log.action }}</strong>
+
+                <p>
+                    Actor:
+                    {{ log.actor_id }}
+                </p>
+
+            </div>
+
+            <span>
+                {{ log.created.strftime('%b %d, %Y %H:%M') }}
+                UTC
+            </span>
+
+        </div>
+
+        {% else %}
+
+        <div class="company-audit-empty">
+
+            <h3>No recent activity</h3>
+
+            <p class="muted">
+                Employee management actions will appear here.
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

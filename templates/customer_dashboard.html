@@ -1,1 +1,74 @@
-{% extends 'customer_base.html' %}{% block heading %}My account{% endblock %}{% block customer %}<p>{{ u.name }} · {{ u.username }}</p><p>{{ u.email }}</p>{% if company %}<p>{{ company.name }} · {{ u.role }}</p><p>Company ID: <code>{{ company.id }}</code></p>{% endif %}<form method="post" action="{{ url_for('accounts.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Sign out</button></form>{% endblock %}
+{% extends 'customer_base.html' %}
+
+{% block heading %}My account{% endblock %}
+
+{% block customer %}
+
+<div class="customer-profile">
+
+    <h2>{{ u.name }}</h2>
+
+    <p class="muted">{{ u.username }}</p>
+    <p>{{ u.email }}</p>
+
+</div>
+
+{% if company %}
+
+<div class="customer-company-summary">
+
+    <span class="customer-section-label">
+        COMPANY ACCOUNT
+    </span>
+
+    <h3>{{ company.name }}</h3>
+
+    <p>
+        Company ID:
+        <strong>{{ code }}</strong>
+    </p>
+
+    <p>
+        Account role:
+        <strong>{{ u.role | capitalize }}</strong>
+    </p>
+
+    {% if u.role in ('owner', 'admin') %}
+
+    <a class="btn"
+       href="{{ url_for('accounts.company_dashboard') }}">
+        Manage company
+    </a>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<div class="customer-company-summary">
+
+    <span class="customer-section-label">
+        PERSONAL ACCOUNT
+    </span>
+
+    <p>Your personal Guardian Development account.</p>
+
+</div>
+
+{% endif %}
+
+<form method="post"
+      action="{{ url_for('accounts.logout') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <button class="btn" type="submit">
+        Sign out
+    </button>
+
+</form>
+
+{% endblock %}
