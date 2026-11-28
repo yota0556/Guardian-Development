@@ -55,6 +55,47 @@
     {% endfor %}
 
 
+    <!-- Product Access -->
+
+    {% set access = p.data.get('access', 'licensed') if p else 'licensed' %}
+
+    <label>
+
+        Access Type
+
+        <select name="access" required>
+
+            <option value="licensed"
+                    {% if access == 'licensed' %}selected{% endif %}>
+                Licensed — Authentication required
+            </option>
+
+            <option value="free"
+                    {% if access == 'free' %}selected{% endif %}>
+                Free — Public stable updates
+            </option>
+
+            <option value="account"
+                    {% if access == 'account' %}selected{% endif %}>
+                Account Required
+            </option>
+
+        </select>
+
+        <small style="
+            display: block;
+            margin-top: 6px;
+            opacity: 0.65;
+            line-height: 1.5;
+        ">
+            Free products allow unauthenticated stable updates.
+            Beta and development releases remain protected.
+            Account-based access is reserved for future implementation.
+        </small>
+
+    </label>
+
+
     <!-- Product Description -->
 
     <label>

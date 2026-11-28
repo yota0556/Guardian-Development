@@ -169,13 +169,26 @@ def latest_stable_release(slug):
 
 
 def public_download_url(release):
+
+    product_names = {
+        'tsp': 'TSP',
+        'texture-workshop': 'Texture_Workshop'
+    }
+
+    filename_prefix = product_names.get(
+        release.product,
+        release.product.replace('-', '_')
+    )
+
+    filename = f'{filename_prefix}_{release.version}.zip'
+
     return storage().generate_presigned_url(
         'get_object',
         Params={
             'Bucket': bucket(),
             'Key': release.object_key,
             'ResponseContentDisposition':
-                f'attachment; filename="TSP_{release.version}.zip"'
+                f'attachment; filename="{filename}"'
         },
         ExpiresIn=300
     )
@@ -194,17 +207,81 @@ def release_history():
 @admin.route('/products/<slug>',methods=['GET','POST'])
 @login_required
 def edit_product(slug=None):
-    p=db.session.get(Product,slug) if slug else None
-    if slug and not p: abort(404)
-    if request.method=='POST':
-        s=slug or request.form['slug']
-        if not re.fullmatch('[a-z0-9-]{1,80}',s) or (not p and db.session.get(Product,s)): abort(400)
-        data={k:request.form.get(k,'').strip() for k in ('name','category','status','mark','tagline','description','url')}; data['accent']='violet'
-        if not data['name'] or (data['url'] and not data['url'].startswith('https://')): abort(400)
-        data['features']=[line.split('|',1) for line in request.form.get('features','').splitlines() if '|' in line]
-        if not p: p=Product(slug=s); db.session.add(p)
-        p.data=data; p.visible='visible' in request.form; audit('Saved product '+s); db.session.commit(); return redirect(url_for('admin.dashboard'))
-    return render_template('admin_product.html',p=p)
+
+    p = db.session.get(Product, slug) if slug else None
+
+    if slug and not p:
+        abort(404)
+
+    if request.method == 'POST':
+
+        s = slug or request.form['slug']
+
+        if (
+            not re.fullmatch('[a-z0-9-]{1,80}', s)
+            or (not p and db.session.get(Product, s))
+        ):
+            abort(400)
+
+        # Preserve existing product configuration.
+        data = dict(p.data or {}) if p else {}
+
+        # Update product information.
+        data.update({
+            k: request.form.get(k, '').strip()
+            for k in (
+                'name',
+                'category',
+                'status',
+                'mark',
+                'tagline',
+                'description',
+                'url'
+            )
+        })
+
+        data.setdefault('accent', 'violet')
+
+        # Validate product information.
+        if not data['name'] or (
+            data['url']
+            and not data['url'].startswith('https://')
+        ):
+            abort(400)
+
+        # Product access configuration.
+        access = request.form.get('access', 'licensed').strip()
+
+        if access not in ('free', 'account', 'licensed'):
+            abort(400)
+
+        data['access'] = access
+
+        # Product features.
+        data['features'] = [
+            line.split('|', 1)
+            for line in request.form.get(
+                'features', ''
+            ).splitlines()
+            if '|' in line
+        ]
+
+        # Create product if necessary.
+        if not p:
+            p = Product(slug=s)
+            db.session.add(p)
+
+        p.data = data
+        p.visible = 'visible' in request.form
+
+        audit(f'Saved product {s} (access: {access})')
+
+        db.session.commit()
+
+        return redirect(url_for('admin.dashboard'))
+
+    return render_template('admin_product.html', p=p)
+
 @admin.route('/releases/new', methods=['GET', 'POST'])
 @login_required
 def new_release():
@@ -403,6 +480,15 @@ def discord_update_request(path, token):
 
 
 def authorize(product, channel):
+    product_record = db.session.get(Product, product)
+
+    if not product_record:
+        abort(404)
+
+    access = product_record.data.get("access", "licensed")
+
+    if access == "free" and channel == "stable":
+        return
 
     supplied = request.headers.get('Authorization', '')
 
