@@ -306,3 +306,18 @@
         display: none;
     }
 }
+
+.admin input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--purple);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.admin-release-notes {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin-top: 16px;
+}
