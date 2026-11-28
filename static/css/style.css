@@ -1707,3 +1707,71 @@ footer {
     }
 
 }
+
+/* =========================================
+   Texture Workshop Product Card
+   ========================================= */
+
+.product-art-texture-workshop {
+    background:
+        radial-gradient(
+            ellipse at center,
+            rgba(119, 116, 244, 0.25) 0%,
+            transparent 70%
+        ),
+        linear-gradient(
+            145deg,
+            #191c30,
+            #10121e
+        );
+}
+
+.tw-card-logo {
+    display: block;
+    position: relative;
+    z-index: 1;
+
+    width: 160px;
+    height: 160px;
+
+    margin-bottom: 15px;
+
+    object-fit: contain;
+
+    filter: drop-shadow(
+        0 12px 24px rgba(0, 0, 0, 0.35)
+    );
+
+    transition:
+        transform 0.3s ease,
+        filter 0.3s ease;
+}
+
+.product-card:hover .tw-card-logo {
+    transform: scale(1.06);
+
+    filter: drop-shadow(
+        0 12px 28px rgba(119, 116, 244, 0.3)
+    );
+}
+
+@media (max-width: 768px) {
+
+    .tw-card-logo {
+        width: 140px;
+        height: 140px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .tw-card-logo {
+        transition: none;
+    }
+
+    .product-card:hover .tw-card-logo {
+        transform: none;
+    }
+
+}

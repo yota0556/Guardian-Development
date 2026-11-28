@@ -27,6 +27,15 @@
                     loading="lazy"
                 >
 
+            {% elif slug == 'texture-workshop' %}
+
+                <img
+                    src="{{ url_for('static', filename='tw.png') }}"
+                    alt="Texture Workshop"
+                    class="product-logo tw-card-logo"
+                    loading="lazy"
+                >
+
             {% else %}
 
                 <div class="product-mark">
