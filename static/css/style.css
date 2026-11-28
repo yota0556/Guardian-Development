@@ -235,3 +235,74 @@
         transform: none;
     }
 }
+
+/* =========================================
+   Administration Product Rows
+   ========================================= */
+
+.admin-product-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+}
+
+.admin-product-name {
+    justify-self: start;
+    overflow-wrap: anywhere;
+}
+
+.admin-product-visibility {
+    justify-self: center;
+}
+
+.admin-product-actions {
+    justify-self: end;
+}
+
+
+/* Product Visibility Indicators */
+
+.visibility-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 80px;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.visibility-public {
+    background: #22c55e15;
+    border-color: #22c55e35;
+    color: #86efac;
+}
+
+.visibility-hidden {
+    background: #f59e0b15;
+    border-color: #f59e0b35;
+    color: #fcd34d;
+}
+
+
+/* Mobile Layout */
+
+@media (max-width: 600px) {
+    .admin-product-row {
+        grid-template-columns: minmax(0, 1fr) 80px auto;
+        gap: 10px;
+        padding: 16px;
+    }
+
+    .admin-product-actions .admin-btn {
+        padding: 10px 12px;
+    }
+
+    .admin-product-actions svg {
+        display: none;
+    }
+}

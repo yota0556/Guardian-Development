@@ -1,1 +1,184 @@
-{% extends 'admin_base.html' %}{% block admin_content %}<h1>Software management</h1><div class="three-grid"><div class="panel">Products<h2>{{ products|length }}</h2></div><div class="panel">Releases<h2>{{ releases|length }}</h2></div><div class="panel">Download requests<h2>{{ releases|sum(attribute='downloads') }}</h2></div></div><h2>Products</h2>{% for p in products %}<div class="panel admin-line"><strong>{{ p.data.name }}</strong><span>{{ 'Public' if p.visible else 'Hidden' }}</span><a href="{{ url_for('admin.edit_product',slug=p.slug) }}">Edit</a></div>{% endfor %}<h2>Releases</h2>{% for r in releases %}<div class="panel"><div class="admin-line"><strong>{{ r.product }} / {{ r.version }}</strong><span>{{ r.channel }} · {{ r.status }} · {{ (r.size/1048576)|round(1) }} MB</span></div><p>{{ r.notes }}</p><div class="actions">{% for action in (['publish'] if r.status=='draft' else (['withdraw','promote'] if r.status=='published' and r.channel=='beta' else (['withdraw'] if r.status=='published' else []))) %}<form method="post" action="{{ url_for('admin.release_action',rid=r.id,action=action) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>{{ action|capitalize }}</button></form>{% endfor %}</div></div>{% else %}<p>No releases yet.</p>{% endfor %}<h2>Storage</h2><form method="post" action="{{ url_for('admin.storage_test') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Test R2 connection</button></form><h2>Recent activity</h2>{% for log in logs %}<p>{{ log.created }} · {{ log.actor }} · {{ log.action }}</p>{% endfor %}{% endblock %}
+{% extends 'admin_base.html' %}
+
+{% block admin_content %}
+
+<h1>Software management</h1>
+
+<!-- Dashboard Statistics -->
+
+<div class="three-grid">
+
+    <div class="panel">
+        Products
+        <h2>{{ products|length }}</h2>
+    </div>
+
+    <div class="panel">
+        Releases
+        <h2>{{ releases|length }}</h2>
+    </div>
+
+    <div class="panel">
+        Download requests
+        <h2>{{ releases|sum(attribute='downloads') }}</h2>
+    </div>
+
+</div>
+
+
+<!-- Products -->
+
+<h2>Products</h2>
+
+{% for p in products %}
+
+<div class="panel admin-product-row">
+
+    <strong class="admin-product-name">
+        {{ p.data.name }}
+    </strong>
+
+    <div class="admin-product-visibility">
+
+        <span class="visibility-badge {{ 'visibility-public' if p.visible else 'visibility-hidden' }}">
+
+            {{ 'Public' if p.visible else 'Hidden' }}
+
+        </span>
+
+    </div>
+
+    <div class="admin-product-actions">
+
+        <a href="{{ url_for('admin.edit_product', slug=p.slug) }}"
+           class="admin-btn">
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m16 3 5 5L8 21H3v-5Z"/>
+                <path d="M13 6l5 5"/>
+            </svg>
+
+            Edit
+
+        </a>
+
+    </div>
+
+</div>
+
+{% else %}
+
+<p>No products yet.</p>
+
+{% endfor %}
+
+
+<!-- Software Releases -->
+
+<h2>Releases</h2>
+
+{% for r in releases %}
+
+<div class="panel">
+
+    <div class="admin-line">
+
+        <strong>
+            {{ r.product }} / {{ r.version }}
+        </strong>
+
+        <span>
+
+            {{ r.channel }} ·
+            {{ r.status }} ·
+            {{ (r.size / 1048576)|round(1) }} MB
+
+            {% if r.mandatory %}
+                · Mandatory
+            {% endif %}
+
+        </span>
+
+    </div>
+
+    <p>{{ r.notes }}</p>
+
+    <div class="actions">
+
+        {% for action in (
+            ['publish'] if r.status == 'draft'
+            else (
+                ['withdraw', 'promote']
+                if r.status == 'published' and r.channel == 'beta'
+                else (
+                    ['withdraw']
+                    if r.status == 'published'
+                    else []
+                )
+            )
+        ) %}
+
+        <form method="post"
+              action="{{ url_for('admin.release_action', rid=r.id, action=action) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit"
+                    class="admin-btn {{ 'admin-btn-danger' if action == 'withdraw' else 'admin-btn-primary' }}">
+
+                {{ action|capitalize }}
+
+            </button>
+
+        </form>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% else %}
+
+<p>No releases yet.</p>
+
+{% endfor %}
+
+
+<!-- Storage Management -->
+
+<h2>Storage</h2>
+
+<form method="post"
+      action="{{ url_for('admin.storage_test') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <button type="submit" class="admin-btn">
+
+        Test R2 connection
+
+    </button>
+
+</form>
+
+
+<!-- Recent Activity -->
+
+<h2>Recent activity</h2>
+
+{% for log in logs %}
+
+<p>
+    {{ log.created }} ·
+    {{ log.actor }} ·
+    {{ log.action }}
+</p>
+
+{% endfor %}
+
+{% endblock %}

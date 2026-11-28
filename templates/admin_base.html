@@ -12,14 +12,14 @@
 
     {% if current_user.is_authenticated %}
 
-    <nav class="admin-toolbar">
+    <nav class="admin-toolbar" aria-label="Administration">
 
         <div class="admin-nav">
 
             <a href="{{ url_for('admin.dashboard') }}"
-               class="admin-btn {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+               class="admin-btn {{ 'active' if request.endpoint == 'admin.dashboard' else '' }}">
 
-                <svg viewBox="0 0 24 24">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1"/>
                     <rect x="14" y="3" width="7" height="7" rx="1"/>
                     <rect x="3" y="14" width="7" height="7" rx="1"/>
@@ -27,27 +27,33 @@
                 </svg>
 
                 Dashboard
+
             </a>
 
             <a href="{{ url_for('admin.edit_product') }}"
-               class="admin-btn {% if request.endpoint == 'admin.edit_product' %}active{% endif %}">
+               class="admin-btn {{ 'active' if request.endpoint == 'admin.edit_product' else '' }}">
 
-                <svg viewBox="0 0 24 24">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 3v18M3 12h18"/>
                 </svg>
 
                 New product
+
             </a>
 
             <a href="{{ url_for('admin.new_release') }}"
-               class="admin-btn admin-btn-primary">
+               class="admin-btn admin-btn-primary"
+               {% if request.endpoint == 'admin.new_release' %}
+               aria-current="page"
+               {% endif %}>
 
-                <svg viewBox="0 0 24 24">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 16V3M7 8l5-5 5 5"/>
                     <path d="M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
                 </svg>
 
                 New release
+
             </a>
 
         </div>
@@ -60,14 +66,16 @@
                    name="csrf_token"
                    value="{{ csrf_token() }}">
 
-            <button type="submit" class="admin-btn admin-btn-danger">
+            <button type="submit"
+                    class="admin-btn admin-btn-danger">
 
-                <svg viewBox="0 0 24 24">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M10 17l5-5-5-5M15 12H3"/>
                     <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>
                 </svg>
 
                 Sign out
+
             </button>
 
         </form>
@@ -76,8 +84,12 @@
 
     {% endif %}
 
-    {% for msg in get_flashed_messages() %}
-        <p class="panel">{{ msg }}</p>
+    {% for category, msg in get_flashed_messages(with_categories=true) %}
+
+        <p class="panel" role="status">
+            {{ msg }}
+        </p>
+
     {% endfor %}
 
     {% block admin_content %}{% endblock %}
