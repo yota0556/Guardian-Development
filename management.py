@@ -1,0 +1,192 @@
+import os, re, json, hashlib, secrets, hmac, base64, time
+from datetime import datetime, timezone
+from functools import wraps
+from pathlib import Path
+import click, boto3, pyotp
+from botocore.config import Config
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, session, current_app
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from flask_wtf.csrf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from werkzeug.security import generate_password_hash, check_password_hash
+from packaging.version import Version, InvalidVersion
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from products import PRODUCTS
+
+db=SQLAlchemy(); admin=Blueprint('admin',__name__,url_prefix='/admin'); api=Blueprint('api',__name__,url_prefix='/api/v1')
+login=LoginManager(); csrf=CSRFProtect(); limiter=Limiter(key_func=get_remote_address)
+CHANNELS=('stable','beta','development')
+def now(): return datetime.now(timezone.utc)
+class Admin(UserMixin,db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    username=db.Column(db.String(100),unique=True,nullable=False)
+    password=db.Column(db.String(300),nullable=False)
+    totp=db.Column(db.String(64),nullable=False)
+    last_step=db.Column(db.BigInteger,default=-1,nullable=False)
+class Product(db.Model):
+    slug=db.Column(db.String(80),primary_key=True)
+    data=db.Column(db.JSON,nullable=False)
+    visible=db.Column(db.Boolean,default=False,nullable=False)
+class Release(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    product=db.Column(db.String(80),db.ForeignKey('product.slug'),nullable=False)
+    version=db.Column(db.String(80),nullable=False)
+    channel=db.Column(db.String(20),nullable=False)
+    status=db.Column(db.String(20),default='draft',nullable=False)
+    notes=db.Column(db.Text,nullable=False)
+    mandatory=db.Column(db.Boolean,default=False,nullable=False)
+    object_key=db.Column(db.String(500),unique=True,nullable=False)
+    sha256=db.Column(db.String(64),nullable=False)
+    size=db.Column(db.BigInteger,nullable=False)
+    signature=db.Column(db.Text,nullable=False)
+    created=db.Column(db.DateTime(timezone=True),default=now)
+    downloads=db.Column(db.Integer,default=0,nullable=False)
+    __table_args__=(db.UniqueConstraint('product','version'),)
+class Audit(db.Model):
+    id=db.Column(db.Integer,primary_key=True)
+    actor=db.Column(db.String(100),nullable=False)
+    action=db.Column(db.String(500),nullable=False)
+    created=db.Column(db.DateTime(timezone=True),default=now)
+@login.user_loader
+def load_user(uid): return db.session.get(Admin,int(uid))
+def audit(action): db.session.add(Audit(actor=current_user.username,action=action))
+def catalog(): return {p.slug:p.data for p in Product.query.filter_by(visible=True).all()}
+def storage():
+    endpoint=os.getenv('R2_ENDPOINT_URL') or f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com"
+    return boto3.client('s3',endpoint_url=endpoint,aws_access_key_id=os.environ['R2_ACCESS_KEY_ID'],aws_secret_access_key=os.environ['R2_SECRET_ACCESS_KEY'],region_name='auto',config=Config(signature_version='s3v4'))
+def bucket(): return os.environ['R2_BUCKET_NAME']
+def manifest(r): return {'product':r.product,'version':r.version,'sha256':r.sha256,'size':r.size,'platform':'windows-x64'}
+def canonical(m): return json.dumps(m,sort_keys=True,separators=(',',':')).encode()
+def verify(r):
+    Ed25519PublicKey.from_public_bytes(base64.b64decode(os.environ['RELEASE_PUBLIC_KEY'],validate=True)).verify(base64.b64decode(r.signature,validate=True),canonical(manifest(r)))
+def version(v):
+    if not re.fullmatch(r'\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?',v): raise ValueError('Use X.Y.Z or X.Y.ZrcN / bN / aN')
+    return Version(v)
+def init(app):
+    uri=os.getenv('DATABASE_URL') or 'sqlite:///guardian.db'
+    if uri.startswith('postgres://'): uri='postgresql+psycopg://'+uri[11:]
+    elif uri.startswith('postgresql://'): uri='postgresql+psycopg://'+uri[13:]
+    production=os.getenv('APP_ENV')=='production' or bool(os.getenv('RAILWAY_ENVIRONMENT'))
+    key=os.getenv('SECRET_KEY')
+    if production and (not key or not os.getenv('DATABASE_URL') or not os.getenv('REDIS_URL')): raise RuntimeError('Production requires SECRET_KEY, DATABASE_URL and REDIS_URL')
+    app.config.update(SECRET_KEY=key or secrets.token_hex(32),SQLALCHEMY_DATABASE_URI=uri,SESSION_COOKIE_SECURE=production,SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=int(os.getenv('MAX_UPLOAD_BYTES',str(512*1024*1024))),RATELIMIT_STORAGE_URI=os.getenv('REDIS_URL') or 'memory://')
+    db.init_app(app); Migrate(app,db); login.init_app(app); login.login_view='admin.signin'; csrf.init_app(app); limiter.init_app(app)
+    app.register_blueprint(admin); app.register_blueprint(api)
+    @app.after_request
+    def headers(resp):
+        if request.path.startswith(('/admin','/api/')): resp.headers['Cache-Control']='no-store'
+        resp.headers['X-Content-Type-Options']='nosniff'; resp.headers['X-Frame-Options']='DENY'; resp.headers['Referrer-Policy']='no-referrer'
+        return resp
+    @app.cli.command('seed-products')
+    def seed():
+        for slug,data in PRODUCTS.items():
+            if not db.session.get(Product,slug): db.session.add(Product(slug=slug,data=data,visible=True))
+        db.session.commit(); click.echo('Products seeded')
+    @app.cli.command('create-admin')
+    @click.argument('username')
+    @click.password_option()
+    def create(username,password):
+        if len(password)<10: raise click.ClickException('Use at least 10 characters')
+        if Admin.query.first(): raise click.ClickException('Admin already exists')
+        secret=pyotp.random_base32(); db.session.add(Admin(username=username,password=generate_password_hash(password),totp=secret)); db.session.commit()
+        click.echo('Enter this secret into your authenticator app: '+secret)
+    @app.cli.command('init-db')
+    def init_db(): db.create_all(); click.echo('Tables created; use migrations for subsequent schema changes')
+@admin.route('/login',methods=['GET','POST'])
+@limiter.limit('5 per minute; 30 per hour')
+def signin():
+    if request.method=='POST':
+        a=Admin.query.filter_by(username=request.form.get('username','')).first(); code=request.form.get('code',''); step=int(time.time())//30
+        if a and check_password_hash(a.password,request.form.get('password','')) and pyotp.TOTP(a.totp).verify(code) and step>a.last_step:
+            changed=Admin.query.filter(Admin.id==a.id,Admin.last_step<step).update({'last_step':step}); db.session.commit()
+            if changed:
+                session.clear(); login_user(a); audit('Signed in'); db.session.commit(); return redirect(url_for('admin.dashboard'))
+        flash('Invalid credentials or code. Use a fresh authenticator code.')
+    return render_template('admin_login.html')
+@admin.post('/logout')
+@login_required
+def signout(): logout_user(); session.clear(); return redirect(url_for('admin.signin'))
+@admin.get('')
+@admin.get('/')
+@login_required
+def dashboard(): return render_template('admin_dashboard.html',products=Product.query.all(),releases=Release.query.order_by(Release.id.desc()).all(),logs=Audit.query.order_by(Audit.id.desc()).limit(30).all())
+@admin.route('/products/new',methods=['GET','POST'])
+@admin.route('/products/<slug>',methods=['GET','POST'])
+@login_required
+def edit_product(slug=None):
+    p=db.session.get(Product,slug) if slug else None
+    if slug and not p: abort(404)
+    if request.method=='POST':
+        s=slug or request.form['slug']
+        if not re.fullmatch('[a-z0-9-]{1,80}',s) or (not p and db.session.get(Product,s)): abort(400)
+        data={k:request.form.get(k,'').strip() for k in ('name','category','status','mark','tagline','description','url')}; data['accent']='violet'
+        if not data['name'] or (data['url'] and not data['url'].startswith('https://')): abort(400)
+        data['features']=[line.split('|',1) for line in request.form.get('features','').splitlines() if '|' in line]
+        if not p: p=Product(slug=s); db.session.add(p)
+        p.data=data; p.visible='visible' in request.form; audit('Saved product '+s); db.session.commit(); return redirect(url_for('admin.dashboard'))
+    return render_template('admin_product.html',p=p)
+@admin.route('/releases/new',methods=['GET','POST'])
+@login_required
+def new_release():
+    if request.method=='POST':
+        f=request.files.get('package'); p=request.form['product']; v=request.form['version']; c=request.form['channel']
+        try:
+            ver=version(v)
+            if str(ver)!=v: raise ValueError('Use canonical version')
+            if not db.session.get(Product,p) or c not in CHANNELS or (c=='stable' and ver.is_prerelease) or not f or not f.filename.lower().endswith('.zip') or Release.query.filter_by(product=p,version=v).first(): raise ValueError('Invalid or duplicate release')
+            digest=hashlib.sha256(); size=0
+            for chunk in iter(lambda:f.stream.read(1024*1024),b''): digest.update(chunk); size+=len(chunk)
+            if not size: raise ValueError('Empty package')
+            r=Release(product=p,version=v,channel=c,notes=request.form['notes'],mandatory='mandatory' in request.form,object_key=f'{p}/{v}/{secrets.token_hex(16)}.zip',sha256=digest.hexdigest(),size=size,signature=request.form['signature'].strip(),status='draft')
+            verify(r); f.stream.seek(0); storage().upload_fileobj(f.stream,bucket(),r.object_key,ExtraArgs={'ContentType':'application/zip'}); db.session.add(r); audit(f'Uploaded {p} {v}'); db.session.commit(); return redirect(url_for('admin.dashboard'))
+        except Exception:
+            db.session.rollback(); current_app.logger.exception('Release upload failed'); flash('Upload failed. Check version, signature, package and storage configuration.')
+    return render_template('admin_release.html',products=Product.query.all(),channels=CHANNELS)
+@admin.post('/releases/<int:rid>/<action>')
+@login_required
+def release_action(rid,action):
+    r=db.session.get(Release,rid) or abort(404)
+    if action=='publish' and r.status=='draft':
+        try:
+            verify(r)
+            if storage().head_object(Bucket=bucket(),Key=r.object_key)['ContentLength']!=r.size: raise ValueError('Size mismatch')
+        except Exception: flash('Package verification failed'); return redirect(url_for('admin.dashboard'))
+        r.status='published'
+    elif action=='withdraw' and r.status=='published': r.status='withdrawn'
+    elif action=='promote' and r.status=='published' and r.channel=='beta' and not version(r.version).is_prerelease: r.channel='stable'
+    else: abort(400)
+    audit(f'{action}: {r.product} {r.version}'); db.session.commit(); return redirect(url_for('admin.dashboard'))
+@admin.post('/storage-test')
+@login_required
+def storage_test():
+    try: storage().list_objects_v2(Bucket=bucket(),MaxKeys=1); flash('R2 read connection successful.')
+    except Exception: flash('R2 connection failed. Check server configuration.')
+    return redirect(url_for('admin.dashboard'))
+def authorize(product,channel):
+    # Per-channel credentials for controlled testing; never embed shared secrets in distributed clients.
+    expected=os.getenv(f'UPDATE_TOKEN_{product.upper().replace("-","_")}_{channel.upper()}')
+    supplied=request.headers.get('Authorization','')
+    if not expected or not hmac.compare_digest(supplied,'Bearer '+expected): abort(401)
+@api.get('/products/<slug>/updates')
+@limiter.limit('60 per minute')
+def updates(slug):
+    c=request.args.get('channel','stable'); v=request.args.get('version','')
+    if c not in CHANNELS: abort(400)
+    authorize(slug,c)
+    try: installed=version(v)
+    except ValueError: abort(400)
+    candidates=Release.query.filter_by(product=slug,channel=c,status='published').all()
+    r=max(candidates,key=lambda x:version(x.version),default=None)
+    if not r or version(r.version)<=installed: return jsonify(update_available=False,current_version=v)
+    return jsonify(update_available=True,current_version=v,latest_version=r.version,manifest=manifest(r),signature=r.signature,release_notes=r.notes,mandatory=r.mandatory,channel=c,download_url=url_for('api.download',rid=r.id))
+@api.get('/releases/<int:rid>/download')
+@limiter.limit('30 per minute')
+def download(rid):
+    r=db.session.get(Release,rid)
+    if not r or r.status!='published': abort(404)
+    authorize(r.product,r.channel)
+    url=storage().generate_presigned_url('get_object',Params={'Bucket':bucket(),'Key':r.object_key},ExpiresIn=300)
+    Release.query.filter_by(id=rid).update({Release.downloads:Release.downloads+1}); db.session.commit(); return redirect(url,302)

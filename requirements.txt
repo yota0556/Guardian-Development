@@ -1,0 +1,14 @@
+Flask>=3.1,<4
+python-dotenv>=1.0,<2
+gunicorn>=23,<26
+Flask-SQLAlchemy>=3.1,<4
+Flask-Migrate>=4,<5
+Flask-Login>=0.6,<1
+Flask-WTF>=1.2,<2
+Flask-Limiter>=3.8,<5
+psycopg[binary]>=3.2,<4
+boto3>=1.35,<2
+cryptography>=43
+pyotp>=2.9,<3
+packaging>=24
+redis>=5

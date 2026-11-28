@@ -1,0 +1,81 @@
+from flask import Flask, render_template, abort, redirect, url_for
+from dotenv import load_dotenv
+from pathlib import Path
+from datetime import date
+import os
+from management import init, catalog
+
+load_dotenv(Path(__file__).with_name('.env'))
+app = Flask(__name__)
+init(app)
+
+@app.context_processor
+def globals_for_templates():
+    return dict(current_year=date.today().year, support_email=os.getenv('SUPPORT_EMAIL', 'support@guardiandevelopment.net'))
+
+@app.route('/')
+@app.route('/home')
+def home():
+    return render_template('home.html', products=catalog())
+
+@app.route('/products')
+def products():
+    return render_template('products.html', products=catalog())
+
+@app.route('/products/<slug>')
+def product(slug):
+    PRODUCTS = catalog()
+    if slug not in PRODUCTS:
+        abort(404)
+    return render_template('product.html', product=PRODUCTS[slug])
+
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
+@app.route('/support')
+def support():
+    return render_template('support.html', products=catalog())
+
+@app.route('/docs')
+def docs():
+    return render_template('docs.html', products=catalog())
+
+@app.route('/contact')
+def contact():
+    return render_template('contact.html', google_form_url=os.getenv('YOUR_GOOGLE_FORM_URL'))
+
+@app.route('/privacy-policy')
+def privacy_policy():
+    return render_template('privacy_policy.html')
+
+@app.route('/terms-of-service')
+def terms_of_service():
+    return render_template('terms_of_service.html')
+
+@app.route('/cancel-policy')
+def cancel_policy():
+    return render_template('cancel_policy.html')
+
+@app.route('/bots')
+@app.route('/ark-guardian')
+@app.route('/ark-pop')
+@app.route('/guardian')
+@app.route('/tickets')
+@app.route('/docs/ark-guardian')
+@app.route('/docs/ark-pop')
+@app.route('/docs/guardian')
+@app.route('/docs/tickets')
+def legacy():
+    return redirect(url_for('support'), code=302)
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template('error.html', code=404, message='This page could not be found.'), 404
+
+@app.errorhandler(500)
+def server_error(error):
+    return render_template('error.html', code=500, message='Something went wrong. Please try again later.'), 500
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.getenv('PORT', '8080')))
