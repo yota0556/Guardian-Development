@@ -1400,3 +1400,130 @@ footer {
     }
 
 }
+
+/* TSP Product Hero */
+
+.tsp-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    gap: 60px;
+    padding-top: 70px;
+    padding-bottom: 70px;
+}
+
+.tsp-hero-content {
+    min-width: 0;
+}
+
+.tsp-hero-art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    isolation: isolate;
+}
+
+.tsp-hero-art::before {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: rgba(139, 92, 246, 0.15);
+    filter: blur(65px);
+    z-index: -1;
+}
+
+.tsp-hero-logo {
+    display: block;
+    width: 256px;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.3));
+}
+
+@media (max-width: 850px) {
+
+    .tsp-hero {
+        grid-template-columns: 1fr;
+        gap: 32px;
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .tsp-hero-art {
+        order: -1;
+    }
+
+    .tsp-hero-logo {
+        width: 180px;
+    }
+
+}
+
+/* TSP Final Download Section */
+
+.tsp-final-cta {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 48px 24px;
+    background: radial-gradient(
+        ellipse at top,
+        rgba(139, 92, 246, 0.12),
+        transparent 70%
+    );
+}
+
+.tsp-cta-logo {
+    display: block;
+    width: 96px;
+    height: auto;
+    margin: 0 auto 24px;
+    object-fit: contain;
+    filter: drop-shadow(
+        0 8px 20px rgba(0, 0, 0, 0.25)
+    );
+}
+
+.tsp-final-cta h2 {
+    margin: 12px 0 16px;
+}
+
+.tsp-final-cta p {
+    max-width: 650px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.tsp-final-cta .tsp-actions {
+    justify-content: center;
+}
+
+.tsp-release-heading h3 {
+    margin: 0;
+}
+
+.tsp-feature-grid .panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.tsp-feature-grid .panel .tsp-actions {
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+@media (max-width: 600px) {
+
+    .tsp-final-cta {
+        padding: 32px 20px;
+    }
+
+    .tsp-cta-logo {
+        width: 80px;
+    }
+
+}

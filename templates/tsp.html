@@ -1,143 +1,249 @@
 {% extends 'base.html' %}
 
-{% block title %}Texture Processing Suite | Guardian Development{% endblock %}
+{% block title %}Texture Surface Painter | Guardian Development{% endblock %}
 
 {% block content %}
+
+<!-- Product Hero -->
+
+<section class="wrap section tsp-hero">
+
+    <div class="tsp-hero-content">
+
+        <div class="eyebrow">
+            Guardian Development / Desktop Software
+        </div>
+
+        <h1>Texture Surface Painter</h1>
+
+        <h2>Less repetitive work. More time creating.</h2>
+
+        <p>
+            Texture Surface Painter (TSP) is a dedicated
+            texture painting application designed to simplify
+            the creation of dirt and wear textures for
+            Farming Simulator modifications.
+        </p>
+
+        <p>
+            Paint directly onto your 3D models, preview your
+            materials and export game-compatible textures
+            from a single workspace.
+        </p>
+
+        <div class="tsp-actions">
+
+            {% if release %}
+
+            <a href="{{ url_for('tsp_download') }}"
+               class="button primary">
+                Download for Windows
+            </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('tsp_docs') }}"
+               class="button secondary">
+                Documentation
+            </a>
+
+        </div>
+
+        {% if release %}
+
+        <p class="muted">
+            Version {{ release.version }}
+            &middot; Windows x64
+            &middot; {{ (release.size / 1048576) | round(1) }} MB
+        </p>
+
+        {% else %}
+
+        <p class="muted">
+            A public release is not currently available.
+        </p>
+
+        {% endif %}
+
+        <p class="muted">
+            An authorized Discord account is required to use TSP.
+        </p>
+
+    </div>
+
+    <div class="tsp-hero-art">
+
+        <img
+            src="{{ url_for('static', filename='images/tsp_logo.png') }}"
+            alt="Texture Surface Painter Logo"
+            class="tsp-hero-logo"
+            width="256"
+            height="256"
+        >
+
+    </div>
+
+</section>
+
+
+<!-- Product Features -->
 
 <section class="wrap section">
 
     <div class="eyebrow">
-        Guardian Development / Desktop Software
+        Features
     </div>
-
-    <h1>Texture Processing Suite</h1>
-
-    <h2>Less repetitive work. More time creating.</h2>
-
-    <p>
-        Texture Processing Suite (TSP) is a dedicated
-        texture painting application designed to simplify
-        the creation of dirt and wear textures for
-        Farming Simulator modifications.
-    </p>
-
-    <p>
-        Paint directly onto your 3D models, preview your
-        materials and export game-compatible textures
-        from a single workspace.
-    </p>
-
-    <div class="tsp-actions">
-
-        {% if release %}
-
-        <a href="{{ url_for('tsp_download') }}"
-           class="button primary">
-            Download for Windows
-        </a>
-
-        {% endif %}
-
-        <a href="{{ url_for('tsp_docs') }}"
-           class="button secondary">
-            Documentation
-        </a>
-
-    </div>
-
-    {% if release %}
-
-    <p class="muted">
-        Version {{ release.version }}
-        &middot; Windows x64
-        &middot; {{ (release.size / 1048576) | round(1) }} MB
-    </p>
-
-    {% else %}
-
-    <p class="muted">
-        A public release is not currently available.
-    </p>
-
-    {% endif %}
-
-    <p class="muted">
-        An authorized Discord account is required to use TSP.
-    </p>
-
-</section>
-
-
-<section class="wrap section">
-
-    <div class="eyebrow">Features</div>
 
     <h2>Built for mod creators.</h2>
+
+    <p class="muted">
+        Spend less time creating texture masks and more time
+        bringing your models to life.
+    </p>
 
     <div class="tsp-feature-grid">
 
         <article class="panel">
+
             <h3>Interactive 3D Painting</h3>
+
             <p>
                 Paint dirt and wear directly onto your
-                model using customizable brushes.
+                3D model using customizable brushes,
+                without constantly switching between applications.
             </p>
+
         </article>
 
         <article class="panel">
+
             <h3>Independent Texture Channels</h3>
+
             <p>
                 Control dirt and wear independently
                 for more detailed and realistic results.
             </p>
+
         </article>
 
         <article class="panel">
+
             <h3>Real-Time Previews</h3>
+
             <p>
                 Inspect your textures and material
-                appearance throughout the painting process.
+                appearance throughout the painting process
+                using integrated preview modes.
             </p>
+
         </article>
 
         <article class="panel">
+
             <h3>Mesh and Material Controls</h3>
+
             <p>
                 Isolate individual components and
-                control which surfaces receive paint.
+                control which surfaces receive paint
+                with dedicated mesh and material settings.
             </p>
+
         </article>
 
         <article class="panel">
-            <h3>Project Management</h3>
+
+            <h3>Customizable Brushes</h3>
+
             <p>
-                Save your projects and return to your
-                work without starting over.
+                Fine-tune brush radius, hardness, strength,
+                flow and spacing to achieve the desired
+                texture appearance.
             </p>
+
         </article>
 
         <article class="panel">
+
+            <h3>Symmetrical Painting</h3>
+
+            <p>
+                Create consistent dirt and wear patterns
+                across corresponding sides of your model
+                using integrated symmetry controls.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Project Management</h3>
+
+            <p>
+                Save your painting progress and project
+                configuration using dedicated project files,
+                allowing you to return to your work at any time.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
             <h3>Texture Exports</h3>
+
             <p>
                 Export DDS and PNG texture maps for
-                use in your mod creation workflow.
+                use in GIANTS Editor and your existing
+                Farming Simulator mod creation workflow.
             </p>
+
         </article>
 
         <article class="panel">
+
+            <h3>GIANTS Shader Support</h3>
+
+            <p>
+                Configure your painting workflow around
+                supported GIANTS vehicle shaders and
+                their associated texture requirements.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
             <h3>Discord Integration</h3>
+
             <p>
-                Secure authentication with automatic
-                saved session restoration.
+                Sign in using your Discord account with
+                automatic saved session restoration and
+                application access verification.
             </p>
+
         </article>
 
         <article class="panel">
+
             <h3>Integrated Updates</h3>
+
             <p>
-                Receive digitally signed software updates
-                directly through the application.
+                Receive new features, improvements and
+                bug fixes directly through the application
+                without manually downloading every release.
             </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Verified Software Releases</h3>
+
+            <p>
+                Software updates are digitally signed
+                and verified before installation to protect
+                the integrity of your application.
+            </p>
+
         </article>
 
     </div>
@@ -145,13 +251,22 @@
 </section>
 
 
+<!-- Latest Software Release -->
+
 {% if release %}
 
-<section class="wrap section">
+<section class="wrap section" id="latest-release">
 
-    <div class="eyebrow">Software Updates</div>
+    <div class="eyebrow">
+        Software Updates
+    </div>
 
     <h2>Latest release</h2>
+
+    <p class="muted">
+        Download the latest stable version of
+        Texture Surface Painter.
+    </p>
 
     <article class="panel">
 
@@ -165,6 +280,12 @@
 
         </div>
 
+        <p class="muted">
+            Windows x64
+            &middot; {{ (release.size / 1048576) | round(1) }} MB
+            &middot; ZIP Archive
+        </p>
+
         {% if release.mandatory %}
 
         <p class="tsp-required">
@@ -173,9 +294,9 @@
 
         {% endif %}
 
-        <div class="tsp-release-notes">
-            {{ release.notes or 'No release notes available.' }}
-        </div>
+        <h4>Release notes</h4>
+
+        <div class="tsp-release-notes">{{ release.notes or 'No release notes available.' }}</div>
 
         <div class="tsp-actions">
 
@@ -184,7 +305,17 @@
                 Download v{{ release.version }}
             </a>
 
+            <a href="{{ url_for('tsp_docs') }}#updates"
+               class="button secondary">
+                About software updates
+            </a>
+
         </div>
+
+        <p class="muted">
+            All official TSP releases are digitally signed
+            by Guardian Development.
+        </p>
 
     </article>
 
@@ -193,36 +324,68 @@
 {% endif %}
 
 
+<!-- Getting Started -->
+
 <section class="wrap section">
 
-    <div class="eyebrow">Getting Started</div>
+    <div class="eyebrow">
+        Getting Started
+    </div>
 
     <h2>Start creating with TSP.</h2>
+
+    <p class="muted">
+        Get up and running in three simple steps.
+    </p>
 
     <div class="tsp-feature-grid">
 
         <article class="panel">
-            <h3>01. Download</h3>
+
+            <div class="eyebrow">
+                Step 01
+            </div>
+
+            <h3>Download</h3>
+
             <p>
-                Download and extract the latest Windows
-                release into a writable folder.
+                Download the latest Windows release and
+                extract the application into a writable
+                folder on your computer.
             </p>
+
         </article>
 
         <article class="panel">
-            <h3>02. Authenticate</h3>
+
+            <div class="eyebrow">
+                Step 02
+            </div>
+
+            <h3>Authenticate</h3>
+
             <p>
                 Launch TSP and sign in using your
-                authorized Discord account.
+                authorized Discord account to verify
+                application access.
             </p>
+
         </article>
 
         <article class="panel">
-            <h3>03. Create</h3>
+
+            <div class="eyebrow">
+                Step 03
+            </div>
+
+            <h3>Create</h3>
+
             <p>
                 Import your model and begin creating
-                custom dirt and wear textures.
+                custom dirt and wear textures using
+                the interactive painting workspace.
             </p>
+
         </article>
 
     </div>
@@ -233,6 +396,118 @@
            class="button secondary">
             Read the documentation
         </a>
+
+    </div>
+
+</section>
+
+
+<!-- Support and Documentation -->
+
+<section class="wrap section">
+
+    <div class="eyebrow">
+        Resources
+    </div>
+
+    <h2>Everything you need to get started.</h2>
+
+    <div class="tsp-feature-grid">
+
+        <article class="panel">
+
+            <h3>Documentation</h3>
+
+            <p>
+                Explore installation instructions,
+                painting controls, project management,
+                texture exporting and software updates.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('tsp_docs') }}"
+                   class="button secondary">
+                    View documentation
+                </a>
+
+            </div>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Technical Support</h3>
+
+            <p>
+                Need assistance with TSP? Find support
+                resources, report an issue or submit
+                a feature request to Guardian Development.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('support') }}"
+                   class="button secondary">
+                    Get support
+                </a>
+
+            </div>
+
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- Final Download CTA -->
+
+<section class="wrap section">
+
+    <div class="panel tsp-final-cta">
+
+        <img
+            src="{{ url_for('static', filename='images/tsp_logo.png') }}"
+            alt="TSP Logo"
+            class="tsp-cta-logo"
+            width="96"
+            height="96"
+            loading="lazy"
+        >
+
+        <div class="eyebrow">
+            Texture Surface Painter
+        </div>
+
+        <h2>More creating. Less repetitive work.</h2>
+
+        <p>
+            A dedicated texture painting workspace built
+            for the Farming Simulator modding community.
+        </p>
+
+        <div class="tsp-actions">
+
+            {% if release %}
+
+            <a href="{{ url_for('tsp_download') }}"
+               class="button primary">
+                Download TSP v{{ release.version }}
+            </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('tsp_docs') }}"
+               class="button secondary">
+                Explore documentation
+            </a>
+
+        </div>
+
+        <p class="muted">
+            Developed and maintained by Guardian Development.
+        </p>
 
     </div>
 
