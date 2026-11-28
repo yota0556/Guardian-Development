@@ -1,1 +1,52 @@
-{% extends 'customer_base.html' %}{% block heading %}Sign in{% endblock %}{% block customer %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Company ID (blank for personal)<input name="company_id"></label><label>Username or email<input name="identity" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Sign in</button></form><p><a href="{{ url_for('accounts.register') }}">Register</a> · <a href="{{ url_for('accounts.recover') }}">Recover account / resend verification</a></p>{% endblock %}
+{% extends 'customer_base.html' %}
+
+{% block heading %}Sign in{% endblock %}
+
+{% block customer %}
+
+<form method="post">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>
+        Company ID (blank for personal)
+        <input name="company_id">
+    </label>
+
+    <label>
+        Username or email
+        <input name="identity" required autocomplete="username">
+    </label>
+
+    <label>
+        Password
+        <input name="password" type="password"
+               required autocomplete="current-password">
+    </label>
+
+    <button class="btn" type="submit">Sign in</button>
+
+</form>
+
+<div class="customer-auth-footer">
+
+    <a class="customer-auth-link"
+       href="{{ url_for('accounts.register') }}">
+        Don't have an account? <strong>Create account</strong>
+    </a>
+
+    <div class="customer-auth-divider"></div>
+
+    <a class="customer-recovery-link"
+       href="{{ url_for('accounts.recover') }}">
+        Forgot your password?
+    </a>
+
+    <a class="customer-recovery-link"
+       href="{{ url_for('accounts.recover') }}">
+        Resend verification email
+    </a>
+
+</div>
+
+{% endblock %}
