@@ -17,6 +17,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.exceptions import InvalidSignature
 from binascii import Error as Base64Error
 from products import PRODUCTS
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 db=SQLAlchemy(); admin=Blueprint('admin',__name__,url_prefix='/admin'); api=Blueprint('api',__name__,url_prefix='/api/v1')
 login=LoginManager(); csrf=CSRFProtect(); limiter=Limiter(key_func=get_remote_address)
@@ -150,6 +152,32 @@ def dashboard():
             .order_by(Audit.id.desc())
             .limit(30)
             .all()
+    )
+
+def latest_stable_release(slug):
+    releases = Release.query.filter_by(
+        product=slug,
+        channel='stable',
+        status='published'
+    ).all()
+
+    return max(
+        releases,
+        key=lambda r: version(r.version),
+        default=None
+    )
+
+
+def public_download_url(release):
+    return storage().generate_presigned_url(
+        'get_object',
+        Params={
+            'Bucket': bucket(),
+            'Key': release.object_key,
+            'ResponseContentDisposition':
+                f'attachment; filename="TSP_{release.version}.zip"'
+        },
+        ExpiresIn=300
     )
 
 @admin.get('/releases/history')
@@ -350,11 +378,125 @@ def storage_test():
     try: storage().list_objects_v2(Bucket=bucket(),MaxKeys=1); flash('R2 read connection successful.')
     except Exception: flash('R2 connection failed. Check server configuration.')
     return redirect(url_for('admin.dashboard'))
-def authorize(product,channel):
-    # Per-channel credentials for controlled testing; never embed shared secrets in distributed clients.
-    expected=os.getenv(f'UPDATE_TOKEN_{product.upper().replace("-","_")}_{channel.upper()}')
-    supplied=request.headers.get('Authorization','')
-    if not expected or not hmac.compare_digest(supplied,'Bearer '+expected): abort(401)
+def discord_update_request(path, token):
+    try:
+        req = Request(
+            'https://discord.com/api/v10/' + path,
+            headers={
+                'Authorization': 'Bearer ' + token,
+                'User-Agent': 'GuardianDevelopment/1.0'
+            }
+        )
+
+        with urlopen(req, timeout=10) as response:
+            return json.load(response)
+
+    except HTTPError as exc:
+        abort(
+            401 if exc.code == 401 else
+            403 if exc.code in (403, 404) else
+            503
+        )
+
+    except (URLError, TimeoutError, ValueError):
+        abort(503)
+
+
+def authorize(product, channel):
+
+    supplied = request.headers.get('Authorization', '')
+
+    # Discord authentication for TSP v0.7.8 and newer.
+    if product == 'tsp' and supplied.startswith('Discord '):
+
+        token = supplied[8:]
+
+        if (
+            not token
+            or len(token) > 2048
+            or any(c.isspace() for c in token)
+        ):
+            abort(401)
+
+        # Load Discord configuration.
+        keys = (
+            'DISCORD_CLIENT_ID',
+            'DISCORD_GUILD_ID',
+            'DISCORD_SUBSCRIBER_ROLE_ID',
+            'DISCORD_BETA_ROLE_ID',
+            'DISCORD_ADMIN_ROLE_ID',
+            'DISCORD_DENIED_ROLE_ID'
+        )
+
+        cfg = {
+            k: os.getenv(k, '').strip()
+            for k in keys
+        }
+
+        # Validate server configuration.
+        if (
+            not all(cfg[k].isdigit() for k in keys[:3])
+            or any(
+                v and not v.isdigit()
+                for v in cfg.values()
+            )
+        ):
+            abort(503)
+
+        # Verify the Discord OAuth application.
+        auth = discord_update_request(
+            'oauth2/@me',
+            token
+        )
+
+        if auth.get('application', {}).get('id') != cfg[keys[0]]:
+            abort(403)
+
+        # Verify required OAuth scopes.
+        if not {
+            'identify',
+            'guilds.members.read'
+        }.issubset(auth.get('scopes', [])):
+            abort(403)
+
+        # Retrieve the user's Discord server membership.
+        member = discord_update_request(
+            'users/@me/guilds/' + cfg[keys[1]] + '/member',
+            token
+        )
+
+        roles = set(member.get('roles', []))
+
+        # Denied roles override all other permissions.
+        if cfg[keys[5]] and cfg[keys[5]] in roles:
+            abort(403)
+
+        # Determine which roles can access each channel.
+        allowed = {
+            'stable': keys[2:5],
+            'beta': keys[3:5],
+            'development': keys[4:5]
+        }.get(channel, ())
+
+        # Verify release channel permissions.
+        if not roles.intersection(
+            cfg[k] for k in allowed if cfg[k]
+        ):
+            abort(403)
+
+        return
+
+    # Legacy authentication for TSP v0.7.7 and earlier,
+    # and other products using per-channel update tokens.
+    expected = os.getenv(
+        f'UPDATE_TOKEN_{product.upper().replace("-", "_")}_{channel.upper()}'
+    )
+
+    if not expected or not hmac.compare_digest(
+        supplied,
+        'Bearer ' + expected
+    ):
+        abort(401)
 @api.get('/products/<slug>/updates')
 @limiter.limit('60 per minute')
 def updates(slug):

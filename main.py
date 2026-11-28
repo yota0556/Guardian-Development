@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 from datetime import date
 import os
-from management import init, catalog
+from management import (init, catalog, db, Release, limiter, latest_stable_release, public_download_url)
 
 load_dotenv(Path(__file__).with_name('.env'))
 app = Flask(__name__)
@@ -25,9 +25,42 @@ def products():
 @app.route('/products/<slug>')
 def product(slug):
     PRODUCTS = catalog()
+
     if slug not in PRODUCTS:
         abort(404)
-    return render_template('product.html', product=PRODUCTS[slug])
+
+    if slug == 'tsp':
+        return render_template(
+            'tsp.html',
+            product=PRODUCTS[slug],
+            release=latest_stable_release(slug)
+        )
+
+    return render_template(
+        'product.html',
+        product=PRODUCTS[slug]
+    )
+
+@app.get('/docs/tsp')
+def tsp_docs():
+    if 'tsp' not in catalog():
+        abort(404)
+
+    return render_template('tsp_docs.html')
+
+
+@app.get('/downloads/tsp')
+@limiter.limit('10 per minute')
+def tsp_download():
+    if 'tsp' not in catalog():
+        abort(404)
+
+    release = latest_stable_release('tsp')
+
+    if not release:
+        abort(404)
+
+    download_url = public_download_url(release)
 
 @app.route('/about')
 def about():
