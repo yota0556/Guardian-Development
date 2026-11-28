@@ -6,9 +6,12 @@ Account Settings | Guardian Development
 
 {% block content %}
 
-<section class="wrap section company-management">
+<section class="wrap section company-management guardian-account-settings">
 
     {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
 
     <div class="company-page-heading">
 
@@ -26,7 +29,19 @@ Account Settings | Guardian Development
 
         </div>
 
+        {% if company and u.role in ('owner', 'admin') %}
+
+        <a class="company-action"
+           href="{{ url_for('accounts.company_dashboard') }}">
+            Manage company
+        </a>
+
+        {% endif %}
+
     </div>
+
+
+    <!-- Notifications -->
 
     {% for msg in get_flashed_messages() %}
 
@@ -36,11 +51,12 @@ Account Settings | Guardian Development
 
     {% endfor %}
 
-    <div class="account-settings-grid">
 
-        <!-- Profile information -->
+    <!-- Account information -->
 
-        <div class="account-settings-panel">
+    <div class="company-section-heading">
+
+        <div>
 
             <h2>Account information</h2>
 
@@ -48,13 +64,58 @@ Account Settings | Guardian Development
                 Your Guardian Development profile.
             </p>
 
-            <form class="account-settings-form"
-                  method="post"
-                  action="{{ url_for('accounts.settings_profile') }}">
+        </div>
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
+    </div>
+
+    <div class="guardian-settings-card">
+
+        <div class="guardian-settings-profile">
+
+            <div class="personal-profile-avatar">
+                {{ u.name[0] | upper }}
+            </div>
+
+            <div class="guardian-settings-profile-info">
+
+                <h3>{{ u.name }}</h3>
+
+                <p class="muted">
+                    @{{ u.username }}
+                </p>
+
+            </div>
+
+            <span class="company-role-badge">
+
+                {% if company %}
+
+                    {% if u.role == 'member' %}
+                        Employee
+                    {% else %}
+                        {{ u.role | capitalize }}
+                    {% endif %}
+
+                {% else %}
+
+                    Personal account
+
+                {% endif %}
+
+            </span>
+
+        </div>
+
+
+        <form class="guardian-settings-form"
+              method="post"
+              action="{{ url_for('accounts.settings_profile') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="guardian-settings-fields">
 
                 <label>
 
@@ -63,6 +124,7 @@ Account Settings | Guardian Development
                     <input name="name"
                            value="{{ u.name }}"
                            maxlength="150"
+                           autocomplete="name"
                            required
                            {% if company %}readonly{% endif %}>
 
@@ -76,17 +138,9 @@ Account Settings | Guardian Development
                            value="{{ u.username }}"
                            minlength="3"
                            maxlength="80"
+                           autocomplete="username"
                            required
                            {% if company %}readonly{% endif %}>
-
-                </label>
-
-                <label>
-
-                    Account type
-
-                    <input value="{{ 'Company' if company else 'Personal' }}"
-                           readonly>
 
                 </label>
 
@@ -110,29 +164,44 @@ Account Settings | Guardian Development
 
                 </label>
 
-                <div class="personal-panel-note">
-
-                    Your profile information is managed
-                    by your company administrator.
-
-                </div>
-
-                {% else %}
-
-                <button class="btn" type="submit">
-                    Save changes
-                </button>
-
                 {% endif %}
 
-            </form>
+            </div>
 
-        </div>
+            {% if company %}
+
+            <div class="personal-panel-note">
+
+                Your profile information is managed
+                by your company administrator.
+
+            </div>
+
+            {% else %}
+
+            <div class="guardian-settings-actions">
+
+                <button class="company-action"
+                        type="submit">
+
+                    Save changes
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </form>
+
+    </div>
 
 
-        <!-- Email management -->
+    <!-- Email management -->
 
-        <div class="account-settings-panel">
+    <div class="company-section-heading">
+
+        <div>
 
             <h2>Email address</h2>
 
@@ -140,108 +209,218 @@ Account Settings | Guardian Development
                 Manage your verified email address.
             </p>
 
-            <div class="account-settings-form">
+        </div>
 
-                <label>
+    </div>
 
-                    Current email
+    <div class="guardian-settings-card">
 
-                    <input value="{{ u.email }}" readonly>
+        {% if not company %}
 
-                </label>
+        <details class="guardian-settings-expand"
+                 {% if pending %}open{% endif %}>
+
+            <summary class="guardian-settings-row">
+
+        {% else %}
+
+        <div class="guardian-settings-row">
+
+        {% endif %}
+
+                <div class="guardian-settings-icon verified">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="22"
+                         height="22"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <rect x="3"
+                              y="5"
+                              width="18"
+                              height="14"
+                              rx="2"/>
+
+                        <path d="m3 7 9 6 9-6"/>
+
+                    </svg>
+
+                </div>
+
+                <div class="guardian-settings-row-info">
+
+                    <h3>{{ u.email }}</h3>
+
+                    <span class="guardian-verified-text">
+                        Verified email address
+                    </span>
+
+                </div>
+
+                {% if not company %}
+
+                <span class="company-action guardian-expand-button">
+
+                    <span class="guardian-expand-closed">
+                        Change email
+                    </span>
+
+                    <span class="guardian-expand-open">
+                        Close
+                    </span>
+
+                </span>
+
+                {% else %}
 
                 <span class="company-status active">
                     Verified
                 </span>
 
-            </div>
+                {% endif %}
 
-            {% if not company %}
+        {% if not company %}
 
-            {% if pending %}
+            </summary>
 
-            <div class="personal-panel-note">
 
-                Pending verification:
-                <strong>{{ pending.email }}</strong>
+            <div class="guardian-settings-expanded-content">
 
-                <form method="post"
-                      action="{{ url_for('accounts.settings_email_cancel') }}">
+                {% if pending %}
+
+                <div class="guardian-pending-email">
+
+                    <div>
+
+                        <span class="company-status pending">
+                            Pending verification
+                        </span>
+
+                        <p>
+                            {{ pending.email }}
+                        </p>
+
+                    </div>
+
+                    <form method="post"
+                          action="{{ url_for('accounts.settings_email_cancel') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button class="company-action"
+                                type="submit">
+
+                            Cancel change
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+                {% endif %}
+
+                <p class="muted">
+
+                    Your current email address will remain
+                    active until your new address has been
+                    verified.
+
+                </p>
+
+                <form class="guardian-settings-form"
+                      method="post"
+                      action="{{ url_for('accounts.settings_email') }}">
 
                     <input type="hidden"
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
-                    <button class="company-action"
-                            type="submit">
-                        Cancel change
-                    </button>
+                    <div class="guardian-settings-fields">
+
+                        <label>
+
+                            New email address
+
+                            <input name="email"
+                                   type="email"
+                                   autocomplete="email"
+                                   maxlength="254"
+                                   required>
+
+                        </label>
+
+                        <label>
+
+                            Current password
+
+                            <input name="password"
+                                   type="password"
+                                   autocomplete="current-password"
+                                   maxlength="256"
+                                   required>
+
+                        </label>
+
+                        {% if two_factor_enabled %}
+
+                        <label>
+
+                            Authentication or recovery code
+
+                            <input name="code"
+                                   autocomplete="one-time-code"
+                                   maxlength="32"
+                                   required>
+
+                        </label>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="guardian-settings-actions">
+
+                        <button class="company-action"
+                                type="submit">
+
+                            Verify new email
+
+                        </button>
+
+                    </div>
 
                 </form>
 
             </div>
 
-            {% endif %}
+        </details>
 
-            <form class="account-settings-form"
-                  method="post"
-                  action="{{ url_for('accounts.settings_email') }}">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <label>
-
-                    New email address
-
-                    <input name="email"
-                           type="email"
-                           maxlength="254"
-                           required>
-
-                </label>
-
-                <label>
-
-                    Current password
-
-                    <input name="password"
-                           type="password"
-                           autocomplete="current-password"
-                           required>
-
-                </label>
-
-                {% if two_factor_enabled %}
-
-                <label>
-
-                    Authentication or recovery code
-
-                    <input name="code"
-                           autocomplete="one-time-code"
-                           maxlength="32"
-                           required>
-
-                </label>
-
-                {% endif %}
-
-                <button class="btn" type="submit">
-                    Verify new email
-                </button>
-
-            </form>
-
-            {% endif %}
+        {% else %}
 
         </div>
+
+        <div class="personal-panel-note">
+
+            Your email address is managed by your
+            company administrator.
+
+        </div>
+
+        {% endif %}
 
     </div>
 
 
-    <!-- Security management -->
+    <!-- Password and security -->
 
     <div class="company-section-heading">
 
@@ -257,49 +436,132 @@ Account Settings | Guardian Development
 
     </div>
 
-    <div class="account-settings-panel">
+    <div class="guardian-settings-card guardian-security-card">
 
-        <div class="account-setting-row">
 
-            <div>
+        <!-- Password -->
+
+        <div class="guardian-settings-row">
+
+            <div class="guardian-settings-icon">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="3"
+                          y="11"
+                          width="18"
+                          height="11"
+                          rx="2"/>
+
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
 
                 <h3>Password</h3>
 
                 <p class="muted">
-                    Change your current account password.
+                    Manage your account password.
                 </p>
 
             </div>
 
             <a class="company-action"
                href="{{ url_for('accounts.settings_password') }}">
+
                 Change password
+
             </a>
 
         </div>
 
-        <div class="account-setting-row">
 
-            <div>
+        <!-- Two-factor authentication -->
 
-                <h3>Two-factor authentication</h3>
+        <div class="guardian-settings-row">
 
-                {% if two_factor_enabled %}
+            <div class="guardian-settings-icon
+                        {% if two_factor_enabled %}verified{% endif %}">
 
-                <span class="company-status active">
-                    Enabled
-                </span>
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
 
-                {% else %}
+                    <path d="M20 13c0 5-3.5 7.5-8 9
+                             -4.5-1.5-8-4-8-9V5
+                             l8-3 8 3Z"/>
 
-                <span class="company-status pending">
-                    Not enabled
-                </span>
+                    {% if two_factor_enabled %}
 
-                {% endif %}
+                    <path d="m9 12 2 2 4-4"/>
+
+                    {% else %}
+
+                    <path d="M12 8v4"/>
+
+                    <path d="M12 16h.01"/>
+
+                    {% endif %}
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
+
+                <div class="guardian-settings-row-title">
+
+                    <h3>Two-factor authentication</h3>
+
+                    {% if two_factor_enabled %}
+
+                    <span class="company-status active">
+                        Enabled
+                    </span>
+
+                    {% else %}
+
+                    <span class="company-status pending">
+                        Not enabled
+                    </span>
+
+                    {% endif %}
+
+                </div>
 
                 <p class="muted">
-                    Secure your account with an authenticator app.
+
+                    {% if two_factor_enabled %}
+
+                        Your account is protected by
+                        two-factor authentication.
+
+                    {% else %}
+
+                        Add an additional layer of security
+                        using an authenticator app.
+
+                    {% endif %}
+
                 </p>
 
             </div>
@@ -317,24 +579,99 @@ Account Settings | Guardian Development
 
         </div>
 
-        <div class="account-setting-row">
 
-            <div>
+        <!-- Active sessions -->
+
+        <div class="guardian-settings-row">
+
+            <div class="guardian-settings-icon">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="2"
+                          y="3"
+                          width="20"
+                          height="14"
+                          rx="2"/>
+
+                    <path d="M8 21h8"/>
+
+                    <path d="M12 17v4"/>
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
 
                 <h3>Active sessions</h3>
 
                 <p class="muted">
-                    Review and revoke authenticated sessions.
+
+                    Review and revoke authenticated
+                    sessions on your account.
+
                 </p>
 
             </div>
 
             <a class="company-action"
                href="{{ url_for('accounts.settings_sessions') }}">
+
                 Manage sessions
+
             </a>
 
         </div>
+
+    </div>
+
+
+    <!-- Support -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Need assistance?</h2>
+
+            <p class="muted">
+                We're here to help.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Guardian Development Support</h3>
+
+            <p class="muted">
+
+                Get help with your account or
+                security-related questions.
+
+            </p>
+
+        </div>
+
+        <a class="company-action" href="/support">
+
+            Contact support
+
+        </a>
 
     </div>
 

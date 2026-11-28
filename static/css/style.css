@@ -4194,3 +4194,384 @@ footer {
     }
 
 }
+
+/* =====================================================
+   Guardian Account Settings - Dashboard Layout
+   ===================================================== */
+
+.guardian-settings-card {
+    min-width: 0;
+    padding: 24px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+
+/* Profile header */
+
+.guardian-settings-profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #292e40;
+}
+
+.guardian-settings-profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-settings-profile-info h3 {
+    margin: 0 0 6px;
+    color: #f4f4f8;
+    font-size: 18px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.guardian-settings-profile-info p {
+    margin: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.guardian-settings-profile > .company-role-badge {
+    flex-shrink: 0;
+}
+
+
+/* Settings forms */
+
+.guardian-settings-form {
+    display: block;
+    margin: 0;
+}
+
+.guardian-settings-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.guardian-settings-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    color: #aeb3c5;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.guardian-settings-fields input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 11px 14px;
+    background: #0d1019;
+    border: 1px solid #34394c;
+    border-radius: 7px;
+    color: #f4f4f8;
+    font-family: inherit;
+    font-size: 14px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.guardian-settings-fields input:focus {
+    outline: none;
+    border-color: #7774f4;
+    box-shadow: 0 0 0 3px rgba(119, 116, 244, 0.08);
+}
+
+.guardian-settings-fields input[readonly] {
+    background: #111521;
+    border-color: #292e40;
+    color: #aeb3c5;
+    cursor: default;
+}
+
+.guardian-settings-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+
+/* Shared settings rows */
+
+.guardian-settings-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.guardian-settings-row-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-settings-row-info h3 {
+    margin: 0 0 6px;
+    color: #f4f4f8;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.guardian-settings-row-info p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.guardian-settings-row > .company-action,
+.guardian-settings-row > .company-status {
+    flex-shrink: 0;
+}
+
+.guardian-settings-row-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.guardian-settings-row-title h3 {
+    margin: 0;
+}
+
+
+/* Settings icons */
+
+.guardian-settings-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background: rgba(119, 116, 244, 0.10);
+    border: 1px solid rgba(119, 116, 244, 0.15);
+    border-radius: 10px;
+    color: #c49af7;
+}
+
+.guardian-settings-icon.verified {
+    background: rgba(101, 201, 149, 0.08);
+    border-color: rgba(101, 201, 149, 0.15);
+    color: #65c995;
+}
+
+.guardian-verified-text {
+    color: #65c995;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+
+/* Expandable email management */
+
+.guardian-settings-expand {
+    margin: 0;
+}
+
+.guardian-settings-expand > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.guardian-settings-expand > summary::-webkit-details-marker {
+    display: none;
+}
+
+.guardian-settings-expand > summary::marker {
+    content: "";
+}
+
+.guardian-settings-expand > summary:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 6px;
+    border-radius: 6px;
+}
+
+.guardian-expand-button {
+    cursor: pointer;
+    user-select: none;
+}
+
+.guardian-expand-open {
+    display: none;
+}
+
+.guardian-settings-expand[open] .guardian-expand-open {
+    display: inline;
+}
+
+.guardian-settings-expand[open] .guardian-expand-closed {
+    display: none;
+}
+
+.guardian-settings-expanded-content {
+    padding-top: 24px;
+    margin-top: 24px;
+    border-top: 1px solid #292e40;
+}
+
+.guardian-settings-expanded-content > p {
+    margin: 0 0 20px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* Pending email verification */
+
+.guardian-pending-email {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+    background: rgba(232, 187, 105, 0.04);
+    border: 1px solid rgba(232, 187, 105, 0.15);
+    border-radius: 8px;
+}
+
+.guardian-pending-email > div {
+    min-width: 0;
+}
+
+.guardian-pending-email p {
+    margin: 8px 0 0;
+    color: #f4f4f8;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.guardian-pending-email form {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+
+/* Security settings */
+
+.guardian-security-card > .guardian-settings-row {
+    padding: 24px 0;
+    border-bottom: 1px solid #292e40;
+}
+
+.guardian-security-card > .guardian-settings-row:first-child {
+    padding-top: 0;
+}
+
+.guardian-security-card > .guardian-settings-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+
+/* Consistent button alignment */
+
+.guardian-account-settings .company-action {
+    white-space: nowrap;
+    text-align: center;
+}
+
+.guardian-account-settings button.company-action {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.guardian-account-settings .company-action:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 3px;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 700px) {
+
+    .guardian-settings-fields {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .guardian-settings-card {
+        padding: 20px;
+    }
+
+    .guardian-settings-row {
+        flex-wrap: wrap;
+    }
+
+    .guardian-settings-row-info {
+        flex-basis: calc(100% - 60px);
+    }
+
+    .guardian-settings-row > .company-action,
+    .guardian-settings-row > .company-status {
+        margin-left: 60px;
+    }
+
+    .guardian-settings-profile {
+        flex-wrap: wrap;
+    }
+
+    .guardian-settings-profile > .company-role-badge {
+        margin-left: 76px;
+    }
+
+    .guardian-settings-actions {
+        justify-content: flex-start;
+    }
+
+    .guardian-pending-email {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+}
+
+@media (max-width: 420px) {
+
+    .guardian-settings-card {
+        padding: 16px;
+    }
+
+    .guardian-settings-row {
+        gap: 12px;
+    }
+
+    .guardian-settings-row-info {
+        flex-basis: calc(100% - 56px);
+    }
+
+    .guardian-settings-row > .company-action,
+    .guardian-settings-row > .company-status {
+        margin-left: 56px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .guardian-settings-fields input {
+        transition: none;
+    }
+
+}
