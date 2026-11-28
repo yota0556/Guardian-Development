@@ -2,64 +2,291 @@
 
 {% block admin_content %}
 
-<h1>Release History</h1>
+<div class="release-history-heading">
 
-<p>View all published, draft and withdrawn software releases.</p>
+    <div>
+
+        <h1>Release History</h1>
+
+        <p>
+            View and manage all published, draft
+            and withdrawn software releases.
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- Release Filters -->
+
+<div class="panel release-history-filters">
+
+    <form method="get"
+          action="{{ url_for('admin.release_history') }}"
+          class="release-filter-form">
+
+        <label>
+
+            Filter by product
+
+            <select name="product"
+                    onchange="this.form.submit()">
+
+                <option value="">
+                    All products
+                </option>
+
+                {% for p in products %}
+
+                    <option
+                        value="{{ p.slug }}"
+                        {% if selected_product == p.slug %}
+                            selected
+                        {% endif %}
+                    >
+
+                        {{ p.data.get('name', p.slug) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </label>
+
+        <button type="submit"
+                class="admin-btn admin-btn-primary">
+
+            Apply filter
+
+        </button>
+
+        {% if selected_product %}
+
+            <a href="{{ url_for('admin.release_history') }}"
+               class="admin-btn">
+
+                Clear filter
+
+            </a>
+
+        {% endif %}
+
+    </form>
+
+    <div class="release-result-count">
+
+        {{ releases|length }}
+        release{% if releases|length != 1 %}s{% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- Release History -->
 
 {% for r in releases %}
 
-<div class="panel">
+<div class="panel release-history-card">
 
     <div class="admin-line">
 
-        <div>
+        <!-- Product and Version -->
+
+        <div class="release-history-product">
+
             <strong>
+
                 {{ r.product | upper }} v{{ r.version }}
+
             </strong>
 
-            <div>
+            <div class="release-history-meta">
+
                 {{ r.channel | capitalize }} channel
+
+                {% if r.created %}
+
+                    &nbsp;·&nbsp;
+
+                    {{ r.created.strftime('%b %d, %Y') }}
+
+                {% endif %}
+
             </div>
+
         </div>
 
-        <div>
+
+        <!-- Release Status -->
+
+        <div class="release-history-badges">
+
             {% if r.status == 'published' %}
 
                 <span class="visibility-badge visibility-public">
+
                     Published
+
                 </span>
 
             {% elif r.status == 'withdrawn' %}
 
                 <span class="visibility-badge visibility-hidden">
+
                     Withdrawn
+
                 </span>
 
             {% else %}
 
                 <span class="visibility-badge visibility-hidden">
+
                     Draft
+
                 </span>
 
             {% endif %}
+
+
+            {% if r.mandatory %}
+
+                <span class="release-mandatory-badge">
+
+                    Mandatory
+
+                </span>
+
+            {% endif %}
+
         </div>
 
-        <div>
-            {{ r.downloads }} downloads
+
+        <!-- Download Statistics -->
+
+        <div class="release-history-downloads">
+
+            <strong>{{ r.downloads }}</strong>
+
+            <span>downloads</span>
+
+        </div>
+
+
+        <!-- Release Actions -->
+
+        <div class="release-history-actions">
+
+            {% if r.status == 'withdrawn' %}
+
+                <form
+                    method="post"
+                    action="{{ url_for(
+                        'admin.release_action',
+                        rid=r.id,
+                        action='republish'
+                    ) }}"
+                    onsubmit="return confirm(
+                        'Republish this release? It will become available again through its original release channel.'
+                    );"
+                >
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="return_to"
+                           value="history">
+
+                    <input type="hidden"
+                           name="product_filter"
+                           value="{{ selected_product }}">
+
+                    <button
+                        type="submit"
+                        class="admin-btn admin-btn-primary"
+                    >
+
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+
+                            <path d="M3 12a9 9 0 1 1 9 9"/>
+
+                            <path d="M3 3v9h9"/>
+
+                        </svg>
+
+                        Republish
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
         </div>
 
     </div>
 
+
+    <!-- Release Notes -->
+
     {% if r.notes %}
-        <p class="admin-release-notes">{{ r.notes }}</p>
+
+        <div class="release-history-notes">
+
+            <span class="release-notes-label">
+
+                RELEASE NOTES
+
+            </span>
+
+            <p class="admin-release-notes">{{ r.notes }}</p>
+
+        </div>
+
     {% endif %}
 
 </div>
 
 {% else %}
 
-<div class="panel">
-    <p>No release history available.</p>
+<div class="panel release-history-empty">
+
+    <h3>No releases found.</h3>
+
+    {% if selected_product %}
+
+        <p>
+            No release history is available
+            for the selected product.
+        </p>
+
+        <a href="{{ url_for('admin.release_history') }}"
+           class="admin-btn">
+
+            View all releases
+
+        </a>
+
+    {% else %}
+
+        <p>No release history available.</p>
+
+    {% endif %}
+
 </div>
 
 {% endfor %}

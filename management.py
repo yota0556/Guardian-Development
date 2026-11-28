@@ -141,17 +141,95 @@ def signout(): logout_user(); session.clear(); return redirect(url_for('admin.si
 @admin.get('/')
 @login_required
 def dashboard():
+
+    selected_product = request.args.get(
+        'product', ''
+    ).strip()
+
+    products = Product.query.order_by(
+        Product.slug.asc()
+    ).all()
+
+    # Global dashboard statistics.
+    total_releases = Release.query.count()
+
+    total_downloads = db.session.query(
+        db.func.coalesce(
+            db.func.sum(Release.downloads), 0
+        )
+    ).scalar()
+
+    published_releases = Release.query.filter_by(
+        status='published'
+    ).count()
+
+    draft_releases = Release.query.filter_by(
+        status='draft'
+    ).count()
+
+    withdrawn_releases = Release.query.filter_by(
+        status='withdrawn'
+    ).count()
+
+    # Only display active and draft releases.
+    query = Release.query.filter(
+        Release.status.in_(['draft', 'published'])
+    )
+
+    # Apply the selected product filter.
+    if selected_product:
+
+        if not db.session.get(Product, selected_product):
+            abort(404)
+
+        query = query.filter_by(
+            product=selected_product
+        )
+
+    releases = query.order_by(
+        Release.id.desc()
+    ).all()
+
+    # Determine the latest published release
+    # for each product and channel.
+    latest_releases = {}
+
+    for r in Release.query.filter_by(
+        status='published'
+    ).all():
+
+        key = (r.product, r.channel)
+
+        existing = latest_releases.get(key)
+
+        if (
+            existing is None
+            or version(r.version) > version(existing.version)
+        ):
+
+            latest_releases[key] = r
+
+    latest_release_ids = {
+        r.id for r in latest_releases.values()
+    }
+
+    # Recent administrative activity.
+    logs = Audit.query.order_by(
+        Audit.id.desc()
+    ).limit(30).all()
+
     return render_template(
         'admin_dashboard.html',
-        products=Product.query.all(),
-        releases=Release.query
-            .filter(Release.status.in_(['draft', 'published']))
-            .order_by(Release.id.desc())
-            .all(),
-        logs=Audit.query
-            .order_by(Audit.id.desc())
-            .limit(30)
-            .all()
+        products=products,
+        releases=releases,
+        logs=logs,
+        selected_product=selected_product,
+        total_releases=total_releases,
+        total_downloads=total_downloads,
+        published_releases=published_releases,
+        draft_releases=draft_releases,
+        withdrawn_releases=withdrawn_releases,
+        latest_release_ids=latest_release_ids
     )
 
 def latest_stable_release(slug):
@@ -196,11 +274,35 @@ def public_download_url(release):
 @admin.get('/releases/history')
 @login_required
 def release_history():
+
+    selected_product = request.args.get(
+        'product', ''
+    ).strip()
+
+    products = Product.query.order_by(
+        Product.slug.asc()
+    ).all()
+
+    query = Release.query
+
+    if selected_product:
+
+        if not db.session.get(Product, selected_product):
+            abort(404)
+
+        query = query.filter_by(
+            product=selected_product
+        )
+
+    releases = query.order_by(
+        Release.id.desc()
+    ).all()
+
     return render_template(
         'admin_release_history.html',
-        releases=Release.query
-            .order_by(Release.id.desc())
-            .all()
+        releases=releases,
+        products=products,
+        selected_product=selected_product
     )
 
 @admin.route('/products/new',methods=['GET','POST'])
@@ -437,18 +539,158 @@ def new_release():
     )
 @admin.post('/releases/<int:rid>/<action>')
 @login_required
-def release_action(rid,action):
-    r=db.session.get(Release,rid) or abort(404)
-    if action=='publish' and r.status=='draft':
+def release_action(rid, action):
+
+    r = db.session.get(Release, rid) or abort(404)
+
+    # Determine where to return after the action.
+    if request.form.get('return_to') == 'history':
+
+        selected_product = request.form.get(
+            'product_filter', ''
+        ).strip()
+
+        return_url = url_for(
+            'admin.release_history',
+            product=selected_product
+        )
+
+    else:
+
+        selected_product = request.form.get(
+            'product_filter', ''
+        ).strip()
+
+        return_url = url_for(
+            'admin.dashboard',
+            product=selected_product
+        )
+
+
+    # Publish or republish a release.
+
+    if (
+        (action == 'publish' and r.status == 'draft')
+        or
+        (action == 'republish' and r.status == 'withdrawn')
+    ):
+
         try:
+
+            # Validate the release signature.
             verify(r)
-            if storage().head_object(Bucket=bucket(),Key=r.object_key)['ContentLength']!=r.size: raise ValueError('Size mismatch')
-        except Exception: flash('Package verification failed'); return redirect(url_for('admin.dashboard'))
-        r.status='published'
-    elif action=='withdraw' and r.status=='published': r.status='withdrawn'
-    elif action=='promote' and r.status=='published' and r.channel=='beta' and not version(r.version).is_prerelease: r.channel='stable'
-    else: abort(400)
-    audit(f'{action}: {r.product} {r.version}'); db.session.commit(); return redirect(url_for('admin.dashboard'))
+
+            # Confirm the original package still exists.
+            package = storage().head_object(
+                Bucket=bucket(),
+                Key=r.object_key
+            )
+
+            # Validate the stored package size.
+            if package['ContentLength'] != r.size:
+                raise ValueError('Package size mismatch.')
+
+            # Validate the release channel.
+            if r.channel not in CHANNELS:
+                raise ValueError('Invalid release channel.')
+
+            if (
+                r.channel == 'stable'
+                and version(r.version).is_prerelease
+            ):
+                raise ValueError(
+                    'Pre-release versions cannot use '
+                    'the stable channel.'
+                )
+
+        except Exception:
+
+            current_app.logger.exception(
+                'Release verification failed for %s %s',
+                r.product,
+                r.version
+            )
+
+            flash(
+                'Package verification failed. '
+                'The release has not been published.',
+                'error'
+            )
+
+            return redirect(return_url)
+
+        r.status = 'published'
+
+        message = (
+            'republished'
+            if action == 'republish'
+            else 'published'
+        )
+
+
+    # Withdraw an existing release.
+
+    elif action == 'withdraw' and r.status == 'published':
+
+        r.status = 'withdrawn'
+
+        message = 'withdrawn'
+
+
+    # Promote a beta release to stable.
+
+    elif (
+        action == 'promote'
+        and r.status == 'published'
+        and r.channel == 'beta'
+        and not version(r.version).is_prerelease
+    ):
+
+        r.channel = 'stable'
+
+        message = 'promoted to stable'
+
+
+    # Reject invalid actions.
+
+    else:
+
+        abort(400)
+
+
+    # Save the action and audit record.
+
+    try:
+
+        audit(f'{action}: {r.product} {r.version}')
+
+        db.session.commit()
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            'Release action failed for %s %s',
+            r.product,
+            r.version
+        )
+
+        flash(
+            'Unable to save the release action.',
+            'error'
+        )
+
+        return redirect(return_url)
+
+
+    flash(
+        f'{r.product} v{r.version} successfully {message}.',
+        'success'
+    )
+
+    return redirect(return_url)
+
 @admin.post('/storage-test')
 @login_required
 def storage_test():

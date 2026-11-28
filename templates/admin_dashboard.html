@@ -2,25 +2,80 @@
 
 {% block admin_content %}
 
-<h1>Software management</h1>
+<div class="dashboard-heading">
+
+    <div>
+
+        <h1>Software management</h1>
+
+        <p>
+            Manage products, software releases,
+            distribution and platform activity.
+        </p>
+
+    </div>
+
+</div>
+
 
 <!-- Dashboard Statistics -->
 
-<div class="three-grid">
+<div class="dashboard-stat-grid">
 
-    <div class="panel">
-        Products
+    <div class="panel dashboard-stat">
+
+        <span class="dashboard-stat-label">
+            Products
+        </span>
+
         <h2>{{ products|length }}</h2>
+
+        <span class="dashboard-stat-caption">
+            Registered products
+        </span>
+
     </div>
 
-    <div class="panel">
-        Releases
-        <h2>{{ releases|length }}</h2>
+    <div class="panel dashboard-stat">
+
+        <span class="dashboard-stat-label">
+            Published releases
+        </span>
+
+        <h2>{{ published_releases }}</h2>
+
+        <span class="dashboard-stat-caption">
+            Available for distribution
+        </span>
+
     </div>
 
-    <div class="panel">
-        Download requests
-        <h2>{{ releases|sum(attribute='downloads') }}</h2>
+    <div class="panel dashboard-stat">
+
+        <span class="dashboard-stat-label">
+            Draft releases
+        </span>
+
+        <h2>{{ draft_releases }}</h2>
+
+        <span class="dashboard-stat-caption">
+            Awaiting publication
+        </span>
+
+    </div>
+
+    <div class="panel dashboard-stat">
+
+        <span class="dashboard-stat-label">
+            Download requests
+        </span>
+
+        <h2>{{ "{:,}".format(total_downloads) }}</h2>
+
+        <span class="dashboard-stat-caption">
+            Across all releases
+        </span>
+
     </div>
 
 </div>
@@ -28,19 +83,121 @@
 
 <!-- Products -->
 
-<h2>Products</h2>
+<div class="dashboard-section-heading">
+
+    <div>
+
+        <h2>Products</h2>
+
+        <p>
+            Manage your registered software products.
+        </p>
+
+    </div>
+
+    <a href="{{ url_for('admin.edit_product') }}"
+       class="admin-btn admin-btn-primary">
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+        </svg>
+
+        New product
+
+    </a>
+
+</div>
 
 {% for p in products %}
 
-<div class="panel admin-product-row">
+<div class="panel dashboard-product-card">
 
-    <strong class="admin-product-name">
-        {{ p.data.name }}
-    </strong>
+    <div class="dashboard-product-info">
 
-    <div class="admin-product-visibility">
+        <div class="dashboard-product-art">
 
-        <span class="visibility-badge {{ 'visibility-public' if p.visible else 'visibility-hidden' }}">
+            {% if p.slug == 'tsp' %}
+
+                <img
+                    src="{{ url_for('static', filename='tsp.ico') }}"
+                    alt=""
+                >
+
+            {% elif p.slug == 'mormods' %}
+
+                <img
+                    src="{{ url_for('static', filename='mormods.png') }}"
+                    alt=""
+                >
+
+            {% elif p.slug == 'texture-workshop' %}
+
+                <img
+                    src="{{ url_for('static', filename='tw.png') }}"
+                    alt=""
+                >
+
+            {% else %}
+
+                <span>
+                    {{ p.data.get('mark', p.slug[:2]|upper) }}
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        <div>
+
+            <strong class="admin-product-name">
+
+                {{ p.data.name }}
+
+            </strong>
+
+            <div class="dashboard-product-slug">
+
+                {{ p.slug }}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Product Access -->
+
+    <div class="dashboard-product-access">
+
+        <span class="dashboard-small-label">
+            Access
+        </span>
+
+        <span class="dashboard-access-badge
+            {{ 'dashboard-access-free'
+                if p.data.get('access') == 'free'
+                else '' }}">
+
+            {{ p.data.get('access', 'licensed')|capitalize }}
+
+        </span>
+
+    </div>
+
+
+    <!-- Product Visibility -->
+
+    <div class="dashboard-product-visibility">
+
+        <span class="dashboard-small-label">
+            Visibility
+        </span>
+
+        <span class="visibility-badge
+            {{ 'visibility-public'
+                if p.visible
+                else 'visibility-hidden' }}">
 
             {{ 'Public' if p.visible else 'Hidden' }}
 
@@ -48,14 +205,33 @@
 
     </div>
 
-    <div class="admin-product-actions">
 
-        <a href="{{ url_for('admin.edit_product', slug=p.slug) }}"
+    <!-- Product Actions -->
+
+    <div class="dashboard-product-actions">
+
+        <a href="{{ url_for(
+            'admin.dashboard',
+            product=p.slug
+        ) }}#releases"
+           class="admin-btn">
+
+            Releases
+
+        </a>
+
+        <a href="{{ url_for(
+            'admin.edit_product',
+            slug=p.slug
+        ) }}"
            class="admin-btn">
 
             <svg viewBox="0 0 24 24" aria-hidden="true">
+
                 <path d="m16 3 5 5L8 21H3v-5Z"/>
+
                 <path d="M13 6l5 5"/>
+
             </svg>
 
             Edit
@@ -68,73 +244,328 @@
 
 {% else %}
 
-<p>No products yet.</p>
+<div class="panel">
+
+    <p>No products yet.</p>
+
+</div>
 
 {% endfor %}
 
 
 <!-- Software Releases -->
 
-<h2>Releases</h2>
+<div class="dashboard-section-heading" id="releases">
 
-{% for r in releases %}
+    <div>
 
-<div class="panel">
+        <h2>Software releases</h2>
 
-    <div class="admin-line">
-
-        <strong>
-            {{ r.product }} / {{ r.version }}
-        </strong>
-
-        <span>
-
-            {{ r.channel }} ·
-            {{ r.status }} ·
-            {{ (r.size / 1048576)|round(1) }} MB
-
-            {% if r.mandatory %}
-                · Mandatory
-            {% endif %}
-
-        </span>
+        <p>
+            Manage published and draft releases.
+        </p>
 
     </div>
 
-    <p class="admin-release-notes">{{ r.notes }}</p>
+    <div class="dashboard-heading-actions">
 
-    <div class="actions">
+        <a href="{{ url_for('admin.release_history') }}"
+           class="admin-btn">
 
-        {% for action in (
-            ['publish'] if r.status == 'draft'
-            else (
-                ['withdraw', 'promote']
-                if r.status == 'published' and r.channel == 'beta'
+            Release history
+
+        </a>
+
+        <a href="{{ url_for('admin.new_release') }}"
+           class="admin-btn admin-btn-primary">
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+
+                <path d="M12 5v14M5 12h14"/>
+
+            </svg>
+
+            New release
+
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- Release Filters -->
+
+<div class="panel release-history-filters">
+
+    <form
+        method="get"
+        action="{{ url_for('admin.dashboard') }}#releases"
+        class="release-filter-form"
+    >
+
+        <label>
+
+            Filter by product
+
+            <select
+                name="product"
+                onchange="this.form.submit()"
+            >
+
+                <option value="">
+                    All products
+                </option>
+
+                {% for p in products %}
+
+                    <option
+                        value="{{ p.slug }}"
+                        {% if selected_product == p.slug %}
+                            selected
+                        {% endif %}
+                    >
+
+                        {{ p.data.get('name', p.slug) }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </label>
+
+        <button
+            type="submit"
+            class="admin-btn admin-btn-primary"
+        >
+
+            Apply filter
+
+        </button>
+
+        {% if selected_product %}
+
+            <a href="{{ url_for('admin.dashboard') }}#releases"
+               class="admin-btn">
+
+                Clear filter
+
+            </a>
+
+        {% endif %}
+
+    </form>
+
+    <div class="release-result-count">
+
+        {{ releases|length }}
+        release{% if releases|length != 1 %}s{% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- Release Cards -->
+
+{% for r in releases %}
+
+<div class="panel dashboard-release-card
+    {{ 'dashboard-release-latest'
+        if r.id in latest_release_ids
+        else '' }}">
+
+    <div class="dashboard-release-header">
+
+        <div class="release-history-product">
+
+            <strong>
+
+                {{ r.product|upper }} v{{ r.version }}
+
+            </strong>
+
+            <div class="release-history-meta">
+
+                {{ r.channel|capitalize }} channel
+
+                &nbsp;·&nbsp;
+
+                {{ (r.size / 1048576)|round(1) }} MB
+
+                {% if r.created %}
+
+                    &nbsp;·&nbsp;
+
+                    {{ r.created.strftime('%b %d, %Y') }}
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- Release Status -->
+
+        <div class="release-history-badges">
+
+            {% if r.status == 'published' %}
+
+                <span class="visibility-badge visibility-public">
+
+                    Published
+
+                </span>
+
+            {% else %}
+
+                <span class="visibility-badge visibility-hidden">
+
+                    Draft
+
+                </span>
+
+            {% endif %}
+
+
+            {% if r.id in latest_release_ids %}
+
+                <span class="dashboard-latest-badge">
+
+                    Latest {{ r.channel|capitalize }}
+
+                </span>
+
+            {% endif %}
+
+
+            {% if r.mandatory %}
+
+                <span class="release-mandatory-badge">
+
+                    Mandatory
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- Download Count -->
+
+        <div class="release-history-downloads">
+
+            <strong>{{ "{:,}".format(r.downloads) }}</strong>
+
+            <span>downloads</span>
+
+        </div>
+
+    </div>
+
+
+    <!-- Release Notes -->
+
+    {% if r.notes %}
+
+        <div class="release-history-notes">
+
+            <span class="release-notes-label">
+
+                RELEASE NOTES
+
+            </span>
+
+            <p class="admin-release-notes">{{ r.notes }}</p>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Release Actions -->
+
+    <div class="dashboard-release-footer">
+
+        <div class="dashboard-release-id">
+
+            Release #{{ r.id }}
+
+        </div>
+
+        <div class="dashboard-release-actions">
+
+            {% for action in (
+                ['publish'] if r.status == 'draft'
                 else (
-                    ['withdraw']
-                    if r.status == 'published'
-                    else []
+                    ['withdraw', 'promote']
+                    if (
+                        r.status == 'published'
+                        and r.channel == 'beta'
+                        and r.version.isdigit() == false
+                        and 'a' not in r.version
+                        and 'b' not in r.version
+                        and 'rc' not in r.version
+                    )
+                    else (
+                        ['withdraw']
+                        if r.status == 'published'
+                        else []
+                    )
                 )
-            )
-        ) %}
+            ) %}
 
-        <form method="post"
-              action="{{ url_for('admin.release_action', rid=r.id, action=action) }}">
+                <form
+                    method="post"
+                    action="{{ url_for(
+                        'admin.release_action',
+                        rid=r.id,
+                        action=action
+                    ) }}"
+                    onsubmit="return confirm(
+                        {% if action == 'withdraw' %}
+                            'Withdraw this release? It will no longer be offered for downloads or updates.'
+                        {% elif action == 'publish' %}
+                            'Publish this release and make it available through its release channel?'
+                        {% else %}
+                            'Promote this beta release to the stable channel?'
+                        {% endif %}
+                    );"
+                >
 
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
 
-            <button type="submit"
-                    class="admin-btn {{ 'admin-btn-danger' if action == 'withdraw' else 'admin-btn-primary' }}">
+                    <input
+                        type="hidden"
+                        name="product_filter"
+                        value="{{ selected_product }}"
+                    >
 
-                {{ action|capitalize }}
+                    <button
+                        type="submit"
+                        class="admin-btn
+                            {{ 'admin-btn-danger'
+                                if action == 'withdraw'
+                                else 'admin-btn-primary' }}"
+                    >
 
-            </button>
+                        {{ action|capitalize }}
 
-        </form>
+                    </button>
 
-        {% endfor %}
+                </form>
+
+            {% endfor %}
+
+        </div>
 
     </div>
 
@@ -142,43 +573,217 @@
 
 {% else %}
 
-<p>No releases yet.</p>
+<div class="panel release-history-empty">
+
+    <h3>No active releases found.</h3>
+
+    {% if selected_product %}
+
+        <p>
+            This product has no published or draft releases.
+        </p>
+
+    {% else %}
+
+        <p>
+            Upload a release to begin distributing your software.
+        </p>
+
+    {% endif %}
+
+    <a href="{{ url_for('admin.new_release') }}"
+       class="admin-btn admin-btn-primary">
+
+        New release
+
+    </a>
+
+</div>
 
 {% endfor %}
+
+
+<!-- Historical Releases -->
+
+<div class="panel dashboard-history-summary">
+
+    <div>
+
+        <strong>Release archive</strong>
+
+        <p>
+
+            {{ total_releases }} total releases
+            &nbsp;·&nbsp;
+            {{ withdrawn_releases }} withdrawn
+
+        </p>
+
+    </div>
+
+    <a href="{{ url_for(
+        'admin.release_history',
+        product=selected_product
+    ) }}"
+       class="admin-btn">
+
+        View release history
+
+    </a>
+
+</div>
 
 
 <!-- Storage Management -->
 
-<h2>Storage</h2>
+<div class="dashboard-section-heading">
 
-<form method="post"
-      action="{{ url_for('admin.storage_test') }}">
+    <div>
 
-    <input type="hidden"
-           name="csrf_token"
-           value="{{ csrf_token() }}">
+        <h2>Storage</h2>
 
-    <button type="submit" class="admin-btn">
+        <p>
+            Software package storage and connectivity.
+        </p>
 
-        Test R2 connection
+    </div>
 
-    </button>
+</div>
 
-</form>
+<div class="panel dashboard-storage-card">
+
+    <div class="dashboard-storage-info">
+
+        <div class="dashboard-storage-icon">
+
+            <svg
+                width="25"
+                height="25"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+
+                <ellipse cx="12" cy="5" rx="8" ry="3"/>
+
+                <path d="M4 5v14a8 3 0 0 0 16 0V5"/>
+
+                <path d="M4 12a8 3 0 0 0 16 0"/>
+
+            </svg>
+
+        </div>
+
+        <div>
+
+            <strong>Cloudflare R2</strong>
+
+            <p>
+                Private software release storage
+            </p>
+
+        </div>
+
+    </div>
+
+    <form
+        method="post"
+        action="{{ url_for('admin.storage_test') }}"
+    >
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <button type="submit" class="admin-btn">
+
+            Test R2 connection
+
+        </button>
+
+    </form>
+
+</div>
 
 
 <!-- Recent Activity -->
 
-<h2>Recent activity</h2>
+<div class="dashboard-section-heading">
 
-{% for log in logs %}
+    <div>
 
-<p>
-    {{ log.created }} ·
-    {{ log.actor }} ·
-    {{ log.action }}
-</p>
+        <h2>Recent activity</h2>
 
-{% endfor %}
+        <p>
+            Latest administrative actions and changes.
+        </p>
+
+    </div>
+
+</div>
+
+<div class="panel dashboard-activity-panel">
+
+    {% for log in logs %}
+
+        <div class="dashboard-activity-row">
+
+            <div class="dashboard-activity-icon">
+
+                <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+
+                    <path d="M3 12h4l3-8 4 16 3-8h4"/>
+
+                </svg>
+
+            </div>
+
+            <div class="dashboard-activity-content">
+
+                <strong>{{ log.action }}</strong>
+
+                <span>{{ log.actor }}</span>
+
+            </div>
+
+            <div class="dashboard-activity-date">
+
+                {{ log.created.strftime('%b %d, %Y') }}
+
+                <span>
+
+                    {{ log.created.strftime('%H:%M') }} UTC
+
+                </span>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <p class="dashboard-no-activity">
+
+            No administrative activity recorded.
+
+        </p>
+
+    {% endfor %}
+
+</div>
 
 {% endblock %}
