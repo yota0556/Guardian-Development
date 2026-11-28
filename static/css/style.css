@@ -2873,8 +2873,9 @@ footer {
 
     grid-template-columns:
         minmax(200px, 1fr)
-        110px
-        110px
+        100px
+        100px
+        100px
         auto;
 
     align-items: center;
@@ -3268,4 +3269,21 @@ footer {
         transition: none;
     }
 
+}
+
+/* Product Download Statistics */
+
+.dashboard-product-downloads {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.dashboard-product-download-count {
+    color: #f4f4f8;
+    font-size: 18px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.3px;
 }

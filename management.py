@@ -150,6 +150,17 @@ def dashboard():
         Product.slug.asc()
     ).all()
 
+    product_downloads = dict(
+    db.session.query(
+        Release.product,
+        db.func.coalesce(
+            db.func.sum(Release.downloads), 0
+        )
+    )
+    .group_by(Release.product)
+    .all()
+)
+
     # Global dashboard statistics.
     total_releases = Release.query.count()
 
@@ -229,7 +240,8 @@ def dashboard():
         published_releases=published_releases,
         draft_releases=draft_releases,
         withdrawn_releases=withdrawn_releases,
-        latest_release_ids=latest_release_ids
+        latest_release_ids=latest_release_ids,
+        product_downloads=product_downloads
     )
 
 def latest_stable_release(slug):

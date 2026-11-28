@@ -205,6 +205,22 @@
 
     </div>
 
+    <!-- Product Downloads -->
+
+    <div class="dashboard-product-downloads">
+
+        <span class="dashboard-small-label">
+            Downloads
+        </span>
+
+        <strong class="dashboard-product-download-count">
+
+            {{ "{:,}".format(product_downloads.get(p.slug, 0)) }}
+
+        </strong>
+
+    </div>
+
 
     <!-- Product Actions -->
 
