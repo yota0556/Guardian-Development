@@ -7,3 +7,4 @@ instance/
 *.key
 *.db
 *.zip
+test_application_auth.py
