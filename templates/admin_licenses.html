@@ -1,16 +1,576 @@
 {% extends 'admin_base.html' %}
+
 {% block admin_content %}
-<h1>License management</h1>
-<p class="muted">Create manual entitlements. Expiration times are UTC.</p>
-<form method="post" class="panel admin-form">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<label>Account or company<select name="holder" required><option value="">Choose holder</option>{% for u in people %}<option value="person:{{ u.id }}">{{ u.name }} — {{ u.email }}</option>{% endfor %}{% for c in companies %}<option value="company:{{ c.id }}">Company: {{ c.name }} ({{ c.id }})</option>{% endfor %}</select></label>
-<label>Product<select name="product"><option value="">All products (personal developer only)</option>{% for p in products %}<option value="{{ p.slug }}">{{ p.data.get('name',p.slug) }}</option>{% endfor %}</select></label>
-<label>Type<select name="kind">{% for kind in kinds %}<option value="{{ kind }}">{{ kind|capitalize }}</option>{% endfor %}</select></label>
-<label>Seats<input name="seats" type="number" min="1" max="100000" value="1" required></label>
-<label>Expiration (UTC; blank for permanent)<input name="expires" type="datetime-local"></label>
-<button class="admin-btn admin-btn-primary" type="submit">Create license</button>
-</form>
-<h2>Recent licenses (up to 200)</h2>
-{% for l in licenses %}<div class="panel"><h3>#{{ l.id }} — {{ l.product or 'All products' }}</h3><p>{{ l.kind }} · {{ l.source }} · {{ l.seat_count }} seats · {{ 'Active' if l.active else 'Inactive' }}</p><p>Holder: {{ l.customer_id or l.company_id }} · Expires: {{ l.expires or 'Never' }}</p>{% if not l.revoked and l.source == 'manual' %}<form method="post" action="{{ url_for('admin.revoke_license',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-btn admin-btn-danger" type="submit">Revoke permanently</button></form>{% endif %}</div>{% else %}<p>No licenses yet.</p>{% endfor %}
+
+<div class="guardian-licensing">
+
+    <!-- Page heading -->
+
+    <div class="guardian-license-heading">
+
+        <div>
+
+            <span class="guardian-license-eyebrow">
+                GUARDIAN ADMINISTRATION
+            </span>
+
+            <h1>License management</h1>
+
+            <p class="muted">
+                Manage software entitlements, company licenses
+                and complimentary access across Guardian Development.
+            </p>
+
+        </div>
+
+        <a class="admin-btn admin-btn-primary"
+           href="#create-license">
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+
+            Create license
+
+        </a>
+
+    </div>
+
+
+    <!-- License statistics -->
+
+    {% set active_licenses = licenses|selectattr('active')|list %}
+    {% set manual_licenses = licenses|selectattr('source', 'equalto', 'manual')|list %}
+    {% set company_licenses = licenses|selectattr('company_id')|list %}
+
+    <div class="guardian-license-stat-grid">
+
+        <div class="guardian-license-stat">
+
+            <span>Recent licenses</span>
+
+            <strong>{{ licenses|length }}</strong>
+
+            <small>Latest 200 records</small>
+
+        </div>
+
+        <div class="guardian-license-stat">
+
+            <span>Active licenses</span>
+
+            <strong class="guardian-license-green">
+                {{ active_licenses|length }}
+            </strong>
+
+            <small>Currently valid</small>
+
+        </div>
+
+        <div class="guardian-license-stat">
+
+            <span>Manual licenses</span>
+
+            <strong>{{ manual_licenses|length }}</strong>
+
+            <small>Administrator managed</small>
+
+        </div>
+
+        <div class="guardian-license-stat">
+
+            <span>Company licenses</span>
+
+            <strong>{{ company_licenses|length }}</strong>
+
+            <small>Organization entitlements</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Create license -->
+
+    <div class="guardian-license-card" id="create-license">
+
+        <div class="guardian-license-card-heading">
+
+            <div class="guardian-license-icon">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <circle cx="8" cy="15" r="5"/>
+                    <path d="m11.5 11.5 9-9"/>
+                    <path d="m17 6 3 3"/>
+                    <path d="m14 9 3 3"/>
+
+                </svg>
+
+            </div>
+
+            <div>
+
+                <h2>Create license</h2>
+
+                <p class="muted">
+                    Manually grant access to a Guardian product.
+                </p>
+
+            </div>
+
+        </div>
+
+        <form method="post" class="guardian-license-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="guardian-license-fields">
+
+                <!-- License holder -->
+
+                <label class="guardian-license-field">
+
+                    <span>License holder</span>
+
+                    <select name="holder" required>
+
+                        <option value="">
+                            Select an account or company
+                        </option>
+
+                        <optgroup label="Personal accounts">
+
+                            {% for u in people %}
+
+                            <option value="person:{{ u.id }}">
+
+                                {{ u.name }} — {{ u.email }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </optgroup>
+
+                        <optgroup label="Company accounts">
+
+                            {% for c in companies %}
+
+                            <option value="company:{{ c.id }}">
+
+                                {{ c.name }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </optgroup>
+
+                    </select>
+
+                    <small>
+                        The account or organization receiving access.
+                    </small>
+
+                </label>
+
+
+                <!-- Product -->
+
+                <label class="guardian-license-field">
+
+                    <span>Product</span>
+
+                    <select name="product">
+
+                        <option value="">
+                            All products — personal developer only
+                        </option>
+
+                        {% for p in products %}
+
+                        <option value="{{ p.slug }}">
+
+                            {{ p.data.get('name', p.slug) }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <small>
+                        Select the software covered by this license.
+                    </small>
+
+                </label>
+
+
+                <!-- License type -->
+
+                <label class="guardian-license-field">
+
+                    <span>License type</span>
+
+                    <select name="kind" required>
+
+                        {% for kind in kinds %}
+
+                        <option value="{{ kind }}"
+                            {% if kind == 'complimentary' %}
+                                selected
+                            {% endif %}>
+
+                            {{ kind|capitalize }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <small>
+                        Determines the purpose of the entitlement.
+                    </small>
+
+                </label>
+
+
+                <!-- Seat count -->
+
+                <label class="guardian-license-field">
+
+                    <span>Seat count</span>
+
+                    <input type="number"
+                           name="seats"
+                           min="1"
+                           max="100000"
+                           value="1"
+                           required>
+
+                    <small>
+                        Personal licenses must have exactly one seat.
+                    </small>
+
+                </label>
+
+
+                <!-- Expiration -->
+
+                <label class="guardian-license-field guardian-license-field-wide">
+
+                    <span>Expiration date and time (UTC)</span>
+
+                    <input type="datetime-local"
+                           name="expires">
+
+                    <small>
+                        Leave blank for permanent licenses.
+                        Subscriptions, trials and tester licenses
+                        require an expiration date.
+                        Lifetime and developer licenses must not expire.
+                    </small>
+
+                </label>
+
+            </div>
+
+
+            <div class="guardian-license-info">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     aria-hidden="true">
+
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 11v6"/>
+                    <path d="M12 7h.01"/>
+
+                </svg>
+
+                <div>
+
+                    <strong>Manual entitlement</strong>
+
+                    <p>
+                        Licenses created here are managed by Guardian
+                        administrators and are independent of Stripe billing.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="guardian-license-form-actions">
+
+                <button class="admin-btn admin-btn-primary"
+                        type="submit">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+
+                    Create license
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- Existing licenses -->
+
+    <div class="guardian-license-section-heading">
+
+        <div>
+
+            <h2>Existing licenses</h2>
+
+            <p class="muted">
+                Review the latest software entitlements
+                issued through Guardian Development.
+            </p>
+
+        </div>
+
+        <span class="guardian-license-count">
+            {{ licenses|length }} records
+        </span>
+
+    </div>
+
+
+    {% for l in licenses %}
+
+        {% set holder = namespace(name='Unknown account', detail='') %}
+
+        {% for u in people if u.id == l.customer_id %}
+
+            {% set holder.name = u.name %}
+            {% set holder.detail = u.email %}
+
+        {% endfor %}
+
+        {% for c in companies if c.id == l.company_id %}
+
+            {% set holder.name = c.name %}
+            {% set holder.detail = 'Company account' %}
+
+        {% endfor %}
+
+
+        {% set product = namespace(name=l.product or 'All products') %}
+
+        {% for p in products if p.slug == l.product %}
+
+            {% set product.name = p.data.get('name', p.slug) %}
+
+        {% endfor %}
+
+
+        <div class="guardian-license-card guardian-license-record">
+
+            <div class="guardian-license-record-header">
+
+                <div class="guardian-license-record-identity">
+
+                    <div class="guardian-license-avatar">
+                        {{ holder.name[0]|upper }}
+                    </div>
+
+                    <div>
+
+                        <h3>{{ holder.name }}</h3>
+
+                        <p class="muted">
+                            {{ holder.detail }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+                {% if l.revoked %}
+
+                    <span class="guardian-license-status status-revoked">
+                        Revoked
+                    </span>
+
+                {% elif l.active %}
+
+                    <span class="guardian-license-status status-active">
+                        Active
+                    </span>
+
+                {% else %}
+
+                    <span class="guardian-license-status status-expired">
+                        Expired
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="guardian-license-record-details">
+
+                <div>
+
+                    <span>License ID</span>
+
+                    <strong>#{{ l.id }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Product</span>
+
+                    <strong>{{ product.name }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>License type</span>
+
+                    <strong>{{ l.kind|capitalize }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Source</span>
+
+                    <strong>{{ l.source|capitalize }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Seats</span>
+
+                    <strong>{{ l.seat_count }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Expiration</span>
+
+                    <strong>
+
+                        {% if l.expires %}
+
+                            {{ l.expires.strftime('%b %d, %Y') }}
+
+                        {% else %}
+
+                            Never
+
+                        {% endif %}
+
+                    </strong>
+
+                    {% if l.expires %}
+
+                    <small>
+                        {{ l.expires.strftime('%H:%M') }} UTC
+                    </small>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+            {% if not l.revoked and l.source == 'manual' %}
+
+            <div class="guardian-license-record-footer">
+
+                <span class="muted">
+                    Manually managed entitlement
+                </span>
+
+                <form method="post"
+                      action="{{ url_for('admin.revoke_license', lid=l.id) }}"
+                      onsubmit="return confirm('Permanently revoke this license? This action cannot be undone.');">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="admin-btn admin-btn-danger"
+                            type="submit">
+
+                        Revoke license
+
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    {% else %}
+
+        <div class="guardian-license-empty">
+
+            <div class="guardian-license-icon">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+
+                    <rect x="3" y="5"
+                          width="18" height="14" rx="3"/>
+
+                    <path d="M7 10h10M7 14h6"/>
+
+                </svg>
+
+            </div>
+
+            <h3>No licenses yet</h3>
+
+            <p class="muted">
+                Create your first license to grant software access.
+            </p>
+
+            <a class="admin-btn admin-btn-primary"
+               href="#create-license">
+
+                Create first license
+
+            </a>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
 {% endblock %}

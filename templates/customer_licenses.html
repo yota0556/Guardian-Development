@@ -1,14 +1,555 @@
 {% extends 'base.html' %}
+
+{% block title %}
+Company Licenses | Guardian Development
+{% endblock %}
+
 {% block content %}
-<section class="wrap section company-management">
-{% include 'customer_navigation.html' %}
-<h1>Company licenses</h1>
-<a class="company-action" href="{{ url_for('accounts.company_dashboard') }}">Return to company</a>
-{% for l in licenses %}
-<div class="personal-feature-panel" style="display:block;margin-top:20px">
-<h3>{{ l.product }} — {{ l.kind }}</h3><p>{{ assignments[l.id]|length }} / {{ l.seat_count }} seats assigned · {{ 'Active' if l.active else 'Inactive' }}</p>
-{% for a in assignments[l.id] %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><input type="hidden" name="customer_id" value="{{ a.customer_id }}">{% for u in people if u.id == a.customer_id %}{{ u.name }} ({{ u.username }}){% endfor %} <button class="company-action" name="action" value="remove">Remove seat</button></form>{% endfor %}
-{% if l.active and assignments[l.id]|length < l.seat_count %}<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><label>Employee<select name="customer_id" required>{% for u in people if u.enabled and u.verified and u.id not in assignments[l.id]|map(attribute='customer_id')|list %}<option value="{{ u.id }}">{{ u.name }} ({{ u.username }})</option>{% endfor %}</select></label><button class="company-action company-action-primary" name="action" value="assign">Assign seat</button></form>{% endif %}
-</div>{% else %}<p>No company licenses yet.</p>{% endfor %}
+
+<section class="wrap section company-management guardian-licensing">
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
+
+    <div class="guardian-license-heading">
+
+        <div>
+
+            <span class="guardian-license-eyebrow">
+                COMPANY MANAGEMENT
+            </span>
+
+            <h1>Software licenses</h1>
+
+            <p class="muted">
+                Manage your organization's software licenses
+                and employee seat assignments.
+            </p>
+
+        </div>
+
+        <a class="company-action"
+           href="{{ url_for('accounts.company_dashboard') }}">
+
+            Return to company
+
+        </a>
+
+    </div>
+
+
+    <!-- Notifications -->
+
+    {% for msg in get_flashed_messages() %}
+
+        <div class="company-notice" role="status">
+            {{ msg }}
+        </div>
+
+    {% endfor %}
+
+
+    <!-- License statistics -->
+
+    {% set totals = namespace(
+        active=0,
+        seats=0,
+        assigned=0
+    ) %}
+
+    {% for l in licenses if l.active %}
+
+        {% set totals.active = totals.active + 1 %}
+
+        {% set totals.seats = totals.seats + l.seat_count %}
+
+        {% set totals.assigned = totals.assigned + assignments[l.id]|length %}
+
+    {% endfor %}
+
+
+    <div class="guardian-license-stat-grid guardian-license-stat-grid-three">
+
+        <div class="guardian-license-stat">
+
+            <span>Active licenses</span>
+
+            <strong>{{ totals.active }}</strong>
+
+            <small>Currently valid licenses</small>
+
+        </div>
+
+        <div class="guardian-license-stat">
+
+            <span>Total seats</span>
+
+            <strong>{{ totals.seats }}</strong>
+
+            <small>
+                {{ totals.assigned }} currently assigned
+            </small>
+
+        </div>
+
+        <div class="guardian-license-stat">
+
+            <span>Available seats</span>
+
+            <strong class="guardian-license-green">
+
+                {{ [totals.seats - totals.assigned, 0]|max }}
+
+            </strong>
+
+            <small>Available for assignment</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Company licenses -->
+
+    <div class="guardian-license-section-heading">
+
+        <div>
+
+            <h2>Company software</h2>
+
+            <p class="muted">
+                View your licenses and manage employee access.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    {% for l in licenses %}
+
+        {% set assigned = assignments[l.id]|length %}
+
+        {% set available = [l.seat_count - assigned, 0]|max %}
+
+        {% set utilization = [
+            (assigned / l.seat_count * 100)|round(1),
+            100
+        ]|min %}
+
+        {% set assigned_ids = assignments[l.id]|map(attribute='customer_id')|list %}
+
+        {% set eligible = namespace(people=[]) %}
+
+        {% for u in people %}
+
+            {% if u.enabled and u.verified and u.id not in assigned_ids %}
+
+                {% set eligible.people = eligible.people + [u] %}
+
+            {% endif %}
+
+        {% endfor %}
+
+
+        <div class="guardian-license-card guardian-company-license">
+
+            <!-- Product information -->
+
+            <div class="guardian-license-record-header">
+
+                <div class="guardian-license-record-identity">
+
+                    <div class="guardian-license-icon">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <circle cx="8" cy="15" r="5"/>
+                            <path d="m11.5 11.5 9-9"/>
+                            <path d="m17 6 3 3"/>
+                            <path d="m14 9 3 3"/>
+
+                        </svg>
+
+                    </div>
+
+                    <div>
+
+                        <h3>
+
+                            {{ l.product|replace('-', ' ')|title }}
+
+                        </h3>
+
+                        <p class="muted">
+
+                            {{ l.kind|capitalize }} license
+
+                            &middot;
+
+                            {% if l.expires %}
+
+                                Expires {{ l.expires.strftime('%b %d, %Y') }}
+
+                            {% else %}
+
+                                Never expires
+
+                            {% endif %}
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                {% if l.revoked %}
+
+                    <span class="guardian-license-status status-revoked">
+                        Revoked
+                    </span>
+
+                {% elif l.active %}
+
+                    <span class="guardian-license-status status-active">
+                        Active
+                    </span>
+
+                {% else %}
+
+                    <span class="guardian-license-status status-expired">
+                        Expired
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- Seat utilization -->
+
+            <div class="guardian-license-utilization">
+
+                <div class="guardian-license-utilization-heading">
+
+                    <span>Seat utilization</span>
+
+                    <strong>
+                        {{ assigned }} / {{ l.seat_count }}
+                    </strong>
+
+                </div>
+
+                <div class="guardian-license-progress"
+                     role="progressbar"
+                     aria-label="Assigned seats"
+                     aria-valuemin="0"
+                     aria-valuemax="{{ l.seat_count }}"
+                     aria-valuenow="{{ [assigned, l.seat_count]|min }}">
+
+                    <div class="guardian-license-progress-fill"
+                         style="width: {{ utilization }}%">
+
+                    </div>
+
+                </div>
+
+                <div class="guardian-license-utilization-footer">
+
+                    {% if not l.active %}
+
+                        <span class="guardian-license-amber">
+                            This license is inactive.
+                        </span>
+
+                    {% elif available == 0 %}
+
+                        <span class="guardian-license-amber">
+                            All seats are currently assigned.
+                        </span>
+
+                    {% else %}
+
+                        <span>
+                            {{ available }} seat{% if available != 1 %}s{% endif %}
+                            available for assignment
+                        </span>
+
+                    {% endif %}
+
+                    <span>{{ utilization }}%</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- Assigned employees -->
+
+            <div class="guardian-license-employees">
+
+                <div class="guardian-license-subheading">
+
+                    <h4>Assigned employees</h4>
+
+                    <span class="guardian-license-count">
+                        {{ assigned }}
+                    </span>
+
+                </div>
+
+
+                {% for a in assignments[l.id] %}
+
+                    {% for u in people if u.id == a.customer_id %}
+
+                    <div class="guardian-license-employee-row">
+
+                        <div class="guardian-license-avatar">
+                            {{ u.name[0]|upper }}
+                        </div>
+
+                        <div class="guardian-license-employee-info">
+
+                            <strong>{{ u.name }}</strong>
+
+                            <span>
+
+                                @{{ u.username }}
+
+                                &middot;
+
+                                {% if u.role == 'owner' %}
+
+                                    Owner
+
+                                {% elif u.role == 'admin' %}
+
+                                    Administrator
+
+                                {% else %}
+
+                                    Employee
+
+                                {% endif %}
+
+                            </span>
+
+                        </div>
+
+                        <form method="post"
+                              onsubmit="return confirm('Remove this employee\\'s software seat?');">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="license_id"
+                                   value="{{ l.id }}">
+
+                            <input type="hidden"
+                                   name="customer_id"
+                                   value="{{ a.customer_id }}">
+
+                            <button class="guardian-license-danger-button"
+                                    type="submit"
+                                    name="action"
+                                    value="remove">
+
+                                Remove seat
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="guardian-license-inline-empty">
+
+                        No employees have been assigned
+                        to this license.
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Assign employee -->
+
+            {% if l.active and available > 0 %}
+
+                <div class="guardian-license-assignment">
+
+                    <h4>Assign a seat</h4>
+
+                    <p class="muted">
+
+                        Grant an employee access to this product.
+
+                    </p>
+
+                    {% if eligible.people %}
+
+                    <form method="post"
+                          class="guardian-license-assignment-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="license_id"
+                               value="{{ l.id }}">
+
+                        <select name="customer_id"
+                                aria-label="Select employee"
+                                required>
+
+                            <option value="">
+                                Select an employee
+                            </option>
+
+                            {% for u in eligible.people %}
+
+                            <option value="{{ u.id }}">
+
+                                {{ u.name }} (@{{ u.username }})
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        <button class="company-action company-action-primary"
+                                type="submit"
+                                name="action"
+                                value="assign">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+
+                                <path d="M12 5v14M5 12h14"/>
+
+                            </svg>
+
+                            Assign seat
+
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    <div class="guardian-license-inline-empty">
+
+                        No eligible employees are available.
+                        Employees must have an active, verified account.
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    {% else %}
+
+        <div class="guardian-license-empty">
+
+            <div class="guardian-license-icon">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="3" y="5"
+                          width="18" height="14" rx="3"/>
+
+                    <path d="M7 10h10M7 14h6"/>
+
+                </svg>
+
+            </div>
+
+            <h3>No company licenses</h3>
+
+            <p class="muted">
+                Your organization's software licenses
+                will appear here once they are available.
+            </p>
+
+            <a class="company-action company-action-primary"
+               href="/products">
+
+                Explore products
+
+            </a>
+
+        </div>
+
+    {% endfor %}
+
+
+    <!-- Licensing information -->
+
+    <div class="guardian-license-info">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v6"/>
+            <path d="M12 7h.01"/>
+
+        </svg>
+
+        <div>
+
+            <strong>About software seats</strong>
+
+            <p>
+                Each assigned seat grants one employee access
+                to the licensed product. Removing a seat makes
+                it available for another employee. Company owners
+                and administrators also require an assigned seat
+                to use licensed software.
+            </p>
+
+        </div>
+
+    </div>
+
 </section>
+
 {% endblock %}

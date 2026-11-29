@@ -6182,3 +6182,998 @@ footer {
 .personal-software-empty .company-action-primary svg {
     flex-shrink: 0;
 }
+
+/* =========================================================
+   GUARDIAN DEVELOPMENT
+   Central Licensing Interface
+   ========================================================= */
+
+.guardian-licensing {
+    --license-surface: #141927;
+    --license-background: #0d1019;
+    --license-border: #292e40;
+    --license-input-border: #34394c;
+    --license-primary: #7774f4;
+    --license-accent: #c49af7;
+    --license-text: #f1f2f7;
+    --license-muted: #aeb3c5;
+    --license-green: #66cf9d;
+    --license-red: #f18c9d;
+    --license-amber: #e5bb73;
+
+    min-width: 0;
+}
+
+
+/* =========================================================
+   Page headings
+   ========================================================= */
+
+.guardian-license-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 28px;
+}
+
+.guardian-license-heading h1 {
+    margin: 8px 0 10px;
+    color: var(--license-text);
+}
+
+.guardian-license-heading p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.guardian-license-heading > div {
+    min-width: 0;
+}
+
+.guardian-license-heading > a {
+    flex-shrink: 0;
+}
+
+.guardian-license-eyebrow {
+    color: var(--license-accent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+}
+
+.guardian-license-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 36px 0 18px;
+}
+
+.guardian-license-section-heading h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    color: var(--license-text);
+}
+
+.guardian-license-section-heading p {
+    margin: 0;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   Statistics
+   ========================================================= */
+
+.guardian-license-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.guardian-license-stat-grid-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guardian-license-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    min-width: 0;
+    padding: 22px;
+
+    background: var(--license-surface);
+    border: 1px solid var(--license-border);
+    border-radius: 12px;
+}
+
+.guardian-license-stat > span {
+    color: var(--license-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.guardian-license-stat > strong {
+    color: var(--license-text);
+    font-size: 32px;
+    font-weight: 650;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.guardian-license-stat > small {
+    color: #858da4;
+    font-size: 12px;
+}
+
+.guardian-license-green {
+    color: var(--license-green) !important;
+}
+
+.guardian-license-amber {
+    color: var(--license-amber) !important;
+}
+
+
+/* =========================================================
+   Management cards
+   ========================================================= */
+
+.guardian-license-card {
+    padding: 26px;
+    margin-bottom: 18px;
+
+    background: var(--license-surface);
+    border: 1px solid var(--license-border);
+    border-radius: 12px;
+
+    min-width: 0;
+}
+
+.guardian-license-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding-bottom: 22px;
+    margin-bottom: 24px;
+
+    border-bottom: 1px solid var(--license-border);
+}
+
+.guardian-license-card-heading h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    color: var(--license-text);
+}
+
+.guardian-license-card-heading p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.guardian-license-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 10px;
+
+    color: var(--license-accent);
+}
+
+.guardian-license-icon svg {
+    width: 23px;
+    height: 23px;
+}
+
+
+/* =========================================================
+   License creation form
+   ========================================================= */
+
+.guardian-license-form {
+    margin: 0;
+}
+
+.guardian-license-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.guardian-license-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    min-width: 0;
+    margin: 0;
+}
+
+.guardian-license-field-wide {
+    grid-column: 1 / -1;
+}
+
+.guardian-license-field > span {
+    color: var(--license-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-license-field > small {
+    color: #858da4;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.guardian-licensing .guardian-license-field input,
+.guardian-licensing .guardian-license-field select,
+.guardian-licensing .guardian-license-assignment-form select {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    margin: 0;
+
+    background: var(--license-background);
+    border: 1px solid var(--license-input-border);
+    border-radius: 7px;
+
+    color: var(--license-text);
+    color-scheme: dark;
+
+    font-family: inherit;
+    font-size: 13px;
+
+    box-sizing: border-box;
+
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.guardian-licensing select {
+    cursor: pointer;
+}
+
+.guardian-licensing select option,
+.guardian-licensing select optgroup {
+    background: var(--license-surface);
+    color: var(--license-text);
+}
+
+.guardian-licensing .guardian-license-field input:focus,
+.guardian-licensing .guardian-license-field select:focus,
+.guardian-licensing .guardian-license-assignment-form select:focus {
+    border-color: var(--license-primary);
+    box-shadow: 0 0 0 3px rgba(119, 116, 244, 0.12);
+    outline: none;
+}
+
+.guardian-license-form-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    margin-top: 24px;
+    padding-top: 20px;
+
+    border-top: 1px solid var(--license-border);
+}
+
+
+/* =========================================================
+   Information panels
+   ========================================================= */
+
+.guardian-license-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+
+    padding: 16px 18px;
+    margin-top: 24px;
+
+    background: rgba(119, 116, 244, 0.07);
+    border: 1px solid rgba(119, 116, 244, 0.20);
+    border-radius: 8px;
+}
+
+.guardian-license-info > svg {
+    width: 21px;
+    height: 21px;
+
+    flex-shrink: 0;
+
+    color: var(--license-accent);
+}
+
+.guardian-license-info strong {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: var(--license-accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-license-info p {
+    margin: 0;
+
+    color: var(--license-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   License records
+   ========================================================= */
+
+.guardian-license-record-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.guardian-license-record-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.guardian-license-record-identity > div:last-child {
+    min-width: 0;
+}
+
+.guardian-license-record-identity h3 {
+    margin: 0 0 5px;
+
+    color: var(--license-text);
+    font-size: 17px;
+
+    overflow-wrap: anywhere;
+}
+
+.guardian-license-record-identity p {
+    margin: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.guardian-license-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.23);
+    border-radius: 8px;
+
+    color: var(--license-accent);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.guardian-license-record-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+
+    padding: 22px 0 0;
+    margin-top: 22px;
+
+    border-top: 1px solid var(--license-border);
+}
+
+.guardian-license-record-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.guardian-license-record-details span {
+    color: #858da4;
+    font-size: 12px;
+}
+
+.guardian-license-record-details strong {
+    color: var(--license-text);
+    font-size: 14px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.guardian-license-record-details small {
+    color: var(--license-muted);
+    font-size: 11px;
+}
+
+.guardian-license-record-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    padding-top: 18px;
+    margin-top: 22px;
+
+    border-top: 1px solid var(--license-border);
+}
+
+.guardian-license-record-footer > span {
+    font-size: 12px;
+}
+
+.guardian-license-record-footer form {
+    margin: 0;
+}
+
+
+/* =========================================================
+   Status indicators
+   ========================================================= */
+
+.guardian-license-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 6px 11px;
+
+    border: 1px solid transparent;
+    border-radius: 6px;
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.guardian-license-status::before {
+    content: "";
+
+    width: 6px;
+    height: 6px;
+
+    background: currentColor;
+    border-radius: 50%;
+}
+
+.guardian-license-status.status-active {
+    background: rgba(102, 207, 157, 0.09);
+    border-color: rgba(102, 207, 157, 0.23);
+    color: var(--license-green);
+}
+
+.guardian-license-status.status-revoked {
+    background: rgba(241, 140, 157, 0.09);
+    border-color: rgba(241, 140, 157, 0.23);
+    color: var(--license-red);
+}
+
+.guardian-license-status.status-expired {
+    background: rgba(229, 187, 115, 0.09);
+    border-color: rgba(229, 187, 115, 0.23);
+    color: var(--license-amber);
+}
+
+.guardian-license-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 6px 10px;
+
+    background: var(--license-background);
+    border: 1px solid var(--license-border);
+    border-radius: 6px;
+
+    color: var(--license-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   Company seat utilization
+   ========================================================= */
+
+.guardian-license-utilization {
+    padding: 22px 0;
+    margin-top: 22px;
+
+    border-top: 1px solid var(--license-border);
+    border-bottom: 1px solid var(--license-border);
+}
+
+.guardian-license-utilization-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 12px;
+}
+
+.guardian-license-utilization-heading span {
+    color: var(--license-muted);
+    font-size: 13px;
+}
+
+.guardian-license-utilization-heading strong {
+    color: var(--license-text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.guardian-license-progress {
+    width: 100%;
+    height: 8px;
+
+    background: var(--license-background);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.guardian-license-progress-fill {
+    height: 100%;
+
+    background: var(--license-primary);
+    border-radius: 20px;
+
+    transition: width 0.25s ease;
+}
+
+.guardian-license-utilization-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-top: 10px;
+
+    color: #858da4;
+    font-size: 12px;
+}
+
+
+/* =========================================================
+   Employee assignments
+   ========================================================= */
+
+.guardian-license-employees {
+    padding-top: 22px;
+}
+
+.guardian-license-subheading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 14px;
+}
+
+.guardian-license-subheading h4,
+.guardian-license-assignment h4 {
+    margin: 0;
+
+    color: var(--license-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.guardian-license-employee-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px 0;
+
+    border-bottom: 1px solid var(--license-border);
+}
+
+.guardian-license-employee-row:last-child {
+    border-bottom: none;
+}
+
+.guardian-license-employee-row .guardian-license-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+}
+
+.guardian-license-employee-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-license-employee-info strong {
+    color: var(--license-text);
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.guardian-license-employee-info span {
+    color: var(--license-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.guardian-license-employee-row form {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.guardian-license-danger-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 36px;
+    padding: 8px 13px;
+
+    background: rgba(241, 140, 157, 0.05);
+    border: 1px solid rgba(241, 140, 157, 0.25);
+    border-radius: 7px;
+
+    color: var(--license-red);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+
+    cursor: pointer;
+    white-space: nowrap;
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.guardian-license-danger-button:hover {
+    background: rgba(241, 140, 157, 0.13);
+    border-color: rgba(241, 140, 157, 0.5);
+}
+
+.guardian-license-danger-button:focus-visible {
+    outline: 2px solid var(--license-red);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   Assign seat form
+   ========================================================= */
+
+.guardian-license-assignment {
+    margin-top: 20px;
+    padding-top: 22px;
+
+    border-top: 1px solid var(--license-border);
+}
+
+.guardian-license-assignment > p {
+    margin: 6px 0 16px;
+    font-size: 12px;
+}
+
+.guardian-license-assignment-form {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    margin: 0;
+}
+
+.guardian-license-assignment-form select {
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-license-assignment-form button {
+    flex-shrink: 0;
+}
+
+.guardian-license-assignment-form button svg {
+    width: 16px;
+    height: 16px;
+}
+
+
+/* =========================================================
+   Empty states
+   ========================================================= */
+
+.guardian-license-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    min-height: 230px;
+    padding: 38px 24px;
+
+    background: var(--license-surface);
+    border: 1px dashed var(--license-input-border);
+    border-radius: 12px;
+
+    text-align: center;
+}
+
+.guardian-license-empty .guardian-license-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+}
+
+.guardian-license-empty .guardian-license-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+.guardian-license-empty h3 {
+    margin: 0;
+    color: var(--license-text);
+    font-size: 18px;
+}
+
+.guardian-license-empty p {
+    max-width: 440px;
+    margin: 0 0 5px;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.guardian-license-inline-empty {
+    padding: 20px 16px;
+
+    background: var(--license-background);
+    border: 1px dashed var(--license-border);
+    border-radius: 8px;
+
+    color: var(--license-muted);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+
+/* =========================================================
+   Consistent licensing buttons
+   ========================================================= */
+
+.guardian-licensing .admin-btn,
+.guardian-licensing .company-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 42px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.guardian-licensing .admin-btn svg,
+.guardian-licensing .company-action svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.guardian-licensing .admin-btn-primary,
+.guardian-licensing .company-action-primary {
+    background: var(--license-primary);
+    border: 1px solid #8986ff;
+    border-radius: 8px;
+
+    color: #ffffff;
+
+    padding: 11px 18px;
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.guardian-licensing .admin-btn-primary:hover,
+.guardian-licensing .company-action-primary:hover {
+    background: #6663e5;
+    border-color: #a09dff;
+
+    color: #ffffff;
+
+    box-shadow: 0 4px 15px rgba(119, 116, 244, 0.15);
+}
+
+.guardian-licensing .admin-btn-danger {
+    background: rgba(241, 140, 157, 0.05);
+    border: 1px solid rgba(241, 140, 157, 0.25);
+    border-radius: 7px;
+
+    color: var(--license-red);
+
+    padding: 10px 15px;
+}
+
+.guardian-licensing .admin-btn-danger:hover {
+    background: rgba(241, 140, 157, 0.13);
+    border-color: rgba(241, 140, 157, 0.5);
+}
+
+.guardian-licensing .admin-btn:focus-visible,
+.guardian-licensing .company-action:focus-visible {
+    outline: 2px solid var(--license-accent);
+    outline-offset: 3px;
+}
+
+#create-license {
+    scroll-margin-top: 100px;
+}
+
+
+/* =========================================================
+   Responsive layout
+   ========================================================= */
+
+@media (max-width: 950px) {
+
+    .guardian-license-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .guardian-license-stat-grid-three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .guardian-license-record-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .guardian-license-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .guardian-license-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .guardian-license-field-wide {
+        grid-column: auto;
+    }
+
+    .guardian-license-card {
+        padding: 20px;
+    }
+
+    .guardian-license-stat {
+        padding: 17px;
+    }
+
+    .guardian-license-stat > strong {
+        font-size: 26px;
+    }
+
+    .guardian-license-stat-grid-three {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .guardian-license-assignment-form {
+        flex-direction: column;
+    }
+
+    .guardian-license-assignment-form button {
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 450px) {
+
+    .guardian-license-stat-grid {
+        gap: 10px;
+    }
+
+    .guardian-license-stat-grid-three {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .guardian-license-stat {
+        padding: 15px;
+    }
+
+    .guardian-license-card {
+        padding: 16px;
+    }
+
+    .guardian-license-record-header {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .guardian-license-record-details {
+        gap: 18px;
+    }
+
+    .guardian-license-record-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .guardian-license-record-footer button {
+        width: 100%;
+    }
+
+    .guardian-license-form-actions button {
+        width: 100%;
+    }
+
+    .guardian-license-employee-row {
+        flex-wrap: wrap;
+    }
+
+    .guardian-license-employee-row form {
+        width: 100%;
+    }
+
+    .guardian-license-employee-row button {
+        width: 100%;
+    }
+
+    .guardian-license-section-heading {
+        align-items: flex-start;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .guardian-licensing *,
+    .guardian-licensing *::before,
+    .guardian-licensing *::after {
+        transition: none !important;
+    }
+
+}
