@@ -27,6 +27,23 @@ from company_billing import (
     is_internal_company
 )
 
+import time
+import stripe
+
+from flask import (
+    request,
+    jsonify,
+    current_app
+)
+
+from management import limiter
+from accounts import accounts
+from billing import stripe_client
+
+from billing_webhooks import (
+    stripe_dict,
+    stripe_id
+)
 
 # =========================================================
 # CONFIGURATION
@@ -575,3 +592,431 @@ def build_seat_change_summary(
         'credit_amount': 0
 
     }
+
+
+# =========================================================
+# STRIPE SUBSCRIPTION VALIDATION
+# =========================================================
+
+def verify_remote_seat_subscription(context):
+
+    account = context['account']
+
+    company = context['company']
+
+    subscription = context['subscription']
+
+    item = context['item']
+
+    price = context['price']
+
+    client = stripe_client()
+
+    remote = stripe_dict(
+        client.v1.subscriptions.retrieve(
+            subscription.stripe_subscription_id
+        )
+    )
+
+    if remote.get('id') != subscription.stripe_subscription_id:
+
+        raise SeatChangeError(
+            'Stripe subscription verification failed.'
+        )
+
+    if stripe_id(remote.get('customer')) != account.stripe_customer_id:
+
+        raise SeatChangeError(
+            'Stripe customer ownership could not be verified.'
+        )
+
+    metadata = remote.get('metadata') or {}
+
+    if (
+
+        metadata.get('guardian_account_type') != 'company'
+
+        or metadata.get('guardian_company_id') != str(company.id)
+
+        or metadata.get('guardian_billing_account_id') != str(account.id)
+
+    ):
+
+        raise SeatChangeError(
+            'Stripe company ownership could not be verified.'
+        )
+
+    if remote.get('status') != 'active':
+
+        raise SeatChangeError(
+            'The Stripe subscription is not active.'
+        )
+
+    if (
+
+        remote.get('cancel_at_period_end')
+
+        or remote.get('cancel_at')
+
+    ):
+
+        raise SeatChangeError(
+            'This subscription is scheduled for cancellation.'
+        )
+
+    if remote.get('pending_update'):
+
+        raise SeatChangeError(
+            'Stripe is already processing a subscription change.'
+        )
+
+    if remote.get('schedule'):
+
+        raise SeatChangeError(
+            'This subscription has a scheduled modification.'
+        )
+
+    if remote.get('collection_method') != 'charge_automatically':
+
+        raise SeatChangeError(
+            'This subscription does not support automatic seat changes.'
+        )
+
+    if remote.get('pause_collection'):
+
+        raise SeatChangeError(
+            'Payment collection is currently paused.'
+        )
+
+    items = remote.get('items') or {}
+
+    remote_items = items.get('data') or []
+
+    if len(remote_items) != 1 or items.get('has_more'):
+
+        raise SeatChangeError(
+            'Subscriptions with multiple items are not supported.'
+        )
+
+    remote_item = remote_items[0]
+
+    if remote_item.get('id') != item.stripe_item_id:
+
+        raise SeatChangeError(
+            'The Stripe subscription item does not match.'
+        )
+
+    if stripe_id(remote_item.get('price')) != price.stripe_price_id:
+
+        raise SeatChangeError(
+            'The Stripe subscription price does not match.'
+        )
+
+    if remote_item.get('quantity') != item.quantity:
+
+        raise SeatChangeError(
+            'Stripe and Guardian seat quantities do not match. '
+            'Please contact support.'
+        )
+
+    latest_invoice_id = stripe_id(
+        remote.get('latest_invoice')
+    )
+
+    if not latest_invoice_id:
+
+        raise SeatChangeError(
+            'The subscription payment could not be verified.'
+        )
+
+    latest_invoice = stripe_dict(
+        client.v1.invoices.retrieve(
+            latest_invoice_id
+        )
+    )
+
+    if latest_invoice.get('status') != 'paid':
+
+        raise SeatChangeError(
+            'The latest subscription invoice has not been paid.'
+        )
+
+    return remote
+
+
+# =========================================================
+# STRIPE SEAT CHANGE PREVIEW
+# =========================================================
+
+SEAT_PREVIEW_VALID_SECONDS = 300
+
+
+def preview_seat_change(
+    context,
+    requested_quantity
+):
+
+    summary = build_seat_change_summary(
+
+        context,
+
+        requested_quantity
+
+    )
+
+    remote = verify_remote_seat_subscription(
+        context
+    )
+
+    subscription = context['subscription']
+
+    account = context['account']
+
+    item = context['item']
+
+    price = context['price']
+
+    proration_date = int(time.time())
+
+    remote_item = remote['items']['data'][0]
+
+    summary.update({
+
+        'proration_date': proration_date,
+
+        'preview_expires_at': (
+
+            proration_date
+            + SEAT_PREVIEW_VALID_SECONDS
+
+        ),
+
+        'current_period_end': (
+
+            remote_item.get('current_period_end')
+            or remote.get('current_period_end')
+
+        ),
+
+        'immediate_subtotal': 0,
+
+        'immediate_tax': 0,
+
+        'immediate_amount': 0,
+
+        'requires_payment': False,
+
+        'preview_source': 'guardian',
+
+        'recurring_amount_is_base_price': True
+
+    })
+
+    # Seat reductions never create prorated credits.
+    # No Stripe invoice preview is necessary.
+
+    if summary['direction'] == 'decrease':
+
+        summary['requires_payment_preview'] = False
+
+        return summary
+
+    # Seat increases use Stripe's actual proration engine.
+
+    client = stripe_client()
+
+    preview = stripe_dict(
+
+        client.v1.invoices.create_preview(
+
+            params={
+
+                'customer': account.stripe_customer_id,
+
+                'subscription': (
+                    subscription.stripe_subscription_id
+                ),
+
+                'preview_mode': 'next',
+
+                'subscription_details': {
+
+                    'items': [
+
+                        {
+
+                            'id': item.stripe_item_id,
+
+                            'quantity': (
+                                summary['requested_quantity']
+                            )
+
+                        }
+
+                    ],
+
+                    'proration_behavior': 'always_invoice',
+
+                    'proration_date': proration_date
+
+                }
+
+            }
+
+        )
+
+    )
+
+    currency = (
+        preview.get('currency') or ''
+    ).lower()
+
+    if currency != price.currency.lower():
+
+        raise SeatChangeError(
+            'Stripe returned an unexpected invoice currency.'
+        )
+
+    if stripe_id(preview.get('customer')) != account.stripe_customer_id:
+
+        raise SeatChangeError(
+            'Stripe returned an unexpected invoice customer.'
+        )
+
+    amount_due = preview.get('amount_due')
+
+    subtotal = preview.get('subtotal')
+
+    total = preview.get('total')
+
+    if (
+
+        not isinstance(amount_due, int)
+
+        or not isinstance(subtotal, int)
+
+        or not isinstance(total, int)
+
+        or amount_due < 0
+
+    ):
+
+        raise SeatChangeError(
+            'Stripe returned an invalid invoice amount.'
+        )
+
+    # Stripe's invoice amount_due is authoritative.
+    # Existing customer credits may reduce the amount due.
+
+    tax_amount = sum(
+
+        int(tax.get('amount') or 0)
+
+        for tax in (
+            preview.get('total_taxes') or []
+        )
+
+    )
+
+    summary.update({
+
+        'immediate_subtotal': subtotal,
+
+        'immediate_tax': tax_amount,
+
+        'immediate_total': total,
+
+        'immediate_amount': amount_due,
+
+        'requires_payment': amount_due > 0,
+
+        'requires_payment_preview': False,
+
+        'preview_source': 'stripe',
+
+        'stripe_preview_id': preview.get('id')
+
+    })
+
+    return summary
+
+
+# =========================================================
+# COMPANY SEAT PREVIEW ENDPOINT
+# =========================================================
+
+@accounts.get(
+    '/company/billing/seats/<int:item_id>/preview'
+)
+@limiter.limit('20 per minute')
+def company_seat_preview(item_id):
+
+    try:
+
+        context = get_seat_change_context(
+
+            item_id,
+
+            lock=False
+
+        )
+
+        requested_quantity = request.args.get(
+            'quantity'
+        )
+
+        summary = preview_seat_change(
+
+            context,
+
+            requested_quantity
+
+        )
+
+        response = jsonify({
+
+            'success': True,
+
+            'preview': summary
+
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response
+
+    except SeatChangeError as exc:
+
+        response = jsonify({
+
+            'success': False,
+
+            'error': str(exc)
+
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response, 400
+
+    except stripe.StripeError:
+
+        current_app.logger.exception(
+            'Stripe company seat preview failed.'
+        )
+
+        response = jsonify({
+
+            'success': False,
+
+            'error': (
+                'Unable to calculate the seat adjustment price. '
+                'Please try again shortly.'
+            )
+
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response, 502
+
