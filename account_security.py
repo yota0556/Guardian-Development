@@ -178,7 +178,15 @@ def lock_customer(customer_id):
     return user
 
 
-def revoke_sessions(customer_id, keep_current=False):
+def revoke_sessions(
+    customer_id,
+    keep_current=False,
+    reason='Account security updated'
+):
+
+    from application_security import (
+        revoke_application_access
+    )
 
     query = CustomerSession.query.filter_by(
         customer_id=customer_id
@@ -192,7 +200,19 @@ def revoke_sessions(customer_id, keep_current=False):
             CustomerSession.id != digest(raw)
         )
 
-    query.delete(synchronize_session=False)
+    website_sessions = query.delete(
+        synchronize_session=False
+    )
+
+    application_access = revoke_application_access(
+        customer_id,
+        reason=reason
+    )
+
+    return {
+        'website_sessions': website_sessions,
+        **application_access
+    }
 
 
 def revoke_challenges(customer_id):

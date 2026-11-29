@@ -819,11 +819,19 @@ def token(raw):
             if record.purpose == 'activate':
                 user.verified = True
 
-            CustomerSession.query.filter_by(
-                customer_id=user.id
-            ).delete()
+            from account_security import (
+                revoke_sessions,
+                revoke_challenges
+            )
 
-            from account_security import revoke_challenges
+            revoke_sessions(
+                user.id,
+                reason=(
+                    'Account activated'
+                    if record.purpose == 'activate'
+                    else 'Account password reset'
+                )
+            )
 
             revoke_challenges(user.id)
 
@@ -1362,13 +1370,27 @@ def employee_action(uid, action):
 
     target = employee_target(actor, uid)
 
+    from account_security import (
+        revoke_sessions,
+        revoke_challenges
+    )
+
+    application_revocations = None
+
+
+    # =====================================================
+    # DISABLE EMPLOYEE
+    # =====================================================
+
     if action == 'disable':
 
         target.enabled = False
 
-        # Release all assigned software licenses.
-
-        from licensing import Assignment, License, record
+        from licensing import (
+            Assignment,
+            License,
+            record
+        )
 
         assignments = (
             Assignment.query
@@ -1392,23 +1414,30 @@ def employee_action(uid, action):
                 lic,
                 actor.name,
                 'Released seat on employee disable',
+
                 actor_type='company',
                 actor_id=actor.id,
+
                 before={
                     'assigned_customer': target.id,
                     'employee_name': target.name
                 },
+
                 after={
                     'assigned_customer': None
                 },
+
                 reason='Employee account disabled'
             )
 
-        # Revoke existing account sessions.
 
-        CustomerSession.query.filter_by(
-            customer_id=uid
-        ).delete()
+        # Revoke website and application sessions.
+
+        application_revocations = revoke_sessions(
+            target.id,
+            reason='Employee account disabled'
+        )
+
 
         # Revoke outstanding account tokens.
 
@@ -1416,52 +1445,93 @@ def employee_action(uid, action):
             customer_id=uid
         ).delete()
 
+
         # Revoke pending two-factor challenges.
 
-        from account_security import revoke_challenges
-
         revoke_challenges(target.id)
+
+
+    # =====================================================
+    # ENABLE EMPLOYEE
+    # =====================================================
 
     elif action == 'enable':
 
         target.enabled = True
 
+
+    # =====================================================
+    # REVOKE EMPLOYEE SESSIONS
+    # =====================================================
+
     elif action == 'sessions':
 
-        CustomerSession.query.filter_by(
-            customer_id=uid
-        ).delete()
-
-        from account_security import revoke_challenges
+        application_revocations = revoke_sessions(
+            target.id,
+            reason='Sessions revoked by company administrator'
+        )
 
         revoke_challenges(target.id)
+
+
+    # =====================================================
+    # ACCOUNT ACTIVATION / PASSWORD RESET
+    # =====================================================
 
     elif action in ('activate', 'reset'):
 
         if not target.enabled:
+
             abort(400)
 
         if action == 'activate' and target.password != '!':
+
             abort(400)
 
         if action == 'reset' and not target.verified:
+
             abort(400)
+
 
     else:
 
         abort(400)
 
-    # Record the employee management action.
+
+    # =====================================================
+    # AUDIT LOGGING
+    # =====================================================
+
+    audit_message = f'{action} employee {uid}'
+
+    if application_revocations is not None:
+
+        audit_message += (
+            '; website sessions revoked='
+            f'{application_revocations["website_sessions"]}'
+
+            '; application sessions revoked='
+            f'{application_revocations["application_sessions"]}'
+
+            '; application authorizations denied='
+            f'{application_revocations["application_authorizations"]}'
+        )
 
     log_company(
         actor,
-        f'{action} employee {uid}'
+        audit_message
     )
 
-    # Commit employee changes, seat removals and audit
-    # records together in a single transaction.
+
+    # Commit employee changes, license assignments,
+    # application revocations and audit records together.
 
     db.session.commit()
+
+
+    # =====================================================
+    # SEND ACCOUNT EMAIL
+    # =====================================================
 
     if action in ('activate', 'reset'):
 

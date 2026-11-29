@@ -268,30 +268,54 @@ def target_customer_ids(target_type, target):
 # Session revocation
 # =========================================================
 
-def revoke_target_sessions(customer_ids):
+def revoke_target_sessions(
+    customer_ids,
+    reason='Guardian administrative security action'
+):
 
-    from account_security import CustomerLoginChallenge
+    from account_security import (
+        CustomerLoginChallenge
+    )
+
+    from application_security import (
+        revoke_application_access
+    )
 
     if not customer_ids:
 
         return {
             'sessions': 0,
-            'challenges': 0
+            'challenges': 0,
+            'application_sessions': 0,
+            'application_authorizations': 0
         }
 
     sessions = CustomerSession.query.filter(
-        CustomerSession.customer_id.in_(customer_ids)
-    ).delete(synchronize_session=False)
+        CustomerSession.customer_id.in_(
+            customer_ids
+        )
+    ).delete(
+        synchronize_session=False
+    )
 
     challenges = CustomerLoginChallenge.query.filter(
-        CustomerLoginChallenge.customer_id.in_(customer_ids)
-    ).delete(synchronize_session=False)
+        CustomerLoginChallenge.customer_id.in_(
+            customer_ids
+        )
+    ).delete(
+        synchronize_session=False
+    )
+
+    application_access = revoke_application_access(
+        customer_ids,
+        reason=reason
+    )
 
     return {
         'sessions': sessions,
-        'challenges': challenges
+        'challenges': challenges,
+        **application_access
     }
-
 
 # =========================================================
 # Guardian administrative actions
@@ -328,7 +352,10 @@ def suspend_target(target_type, target_id, reason):
 
     db.session.add(suspension)
 
-    revoked = revoke_target_sessions(customer_ids)
+    revoked = revoke_target_sessions(
+        customer_ids,
+        reason='Account suspended by Guardian'
+    )
 
     record_customer_action(
         target_type,
@@ -378,7 +405,10 @@ def revoke_target_access(target_type, target_id, reason):
         target
     )
 
-    revoked = revoke_target_sessions(customer_ids)
+    revoked = revoke_target_sessions(
+        customer_ids,
+        reason='Sessions revoked by Guardian'
+    )
 
     record_customer_action(
         target_type,

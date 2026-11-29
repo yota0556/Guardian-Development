@@ -7,7 +7,8 @@ from flask import (
     render_template,
     g,
     url_for,
-    current_app
+    current_app,
+    session
 )
 
 from management import (
@@ -18,7 +19,12 @@ from management import (
     Product
 )
 
-from accounts import accounts, Customer
+from accounts import (
+    accounts,
+    Customer,
+    CustomerSession,
+    digest
+)
 
 from customer_admin import account_available
 
@@ -417,6 +423,52 @@ def application_device_start():
 # =========================================================
 # BROWSER AUTHORIZATION
 # =========================================================
+def lock_browser_application_customer():
+
+    current_customer = g.customer
+
+    if not current_customer:
+
+        return None
+
+    user = (
+        Customer.query
+        .filter_by(id=current_customer.id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+
+    if not user or not account_available(user):
+
+        return None
+
+    raw = session.get('customer_session')
+
+    if not raw:
+
+        return None
+
+    active_session = (
+        CustomerSession.query
+        .filter_by(
+            id=digest(raw),
+            customer_id=user.id
+        )
+        .populate_existing()
+        .first()
+    )
+
+    if (
+        not active_session
+        or active_session.expires <= now()
+    ):
+
+        return None
+
+    g.customer = user
+
+    return user
 
 @accounts.route(
     '/application/authorize',
@@ -426,7 +478,13 @@ def application_device_start():
 @limiter.limit('10 per minute', methods=['POST'])
 def application_authorize():
 
-    user = g.customer
+    if request.method == 'POST':
+
+        user = lock_browser_application_customer()
+
+    else:
+
+        user = g.customer
 
     if request.method == 'POST':
 
@@ -736,6 +794,92 @@ def register_application_device(user, authorization):
 # =========================================================
 # APPLICATION AUTHORIZATION POLLING
 # =========================================================
+def lock_poll_authorization(raw_device_code):
+
+    token_hash = hash_application_token(
+        raw_device_code
+    )
+
+    initial = (
+        ApplicationAuthorization.query
+        .filter_by(device_code_hash=token_hash)
+        .first()
+    )
+
+    if not initial:
+
+        return None
+
+    expected_customer_id = initial.customer_id
+
+
+    # Lock the customer before locking the authorization
+    # whenever the authorization belongs to a customer.
+
+    if expected_customer_id:
+
+        (
+            Customer.query
+            .filter_by(id=expected_customer_id)
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
+
+    authorization = (
+        ApplicationAuthorization.query
+        .filter_by(device_code_hash=token_hash)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+
+    if not authorization:
+
+        return None
+
+
+    # Browser approval may have occurred between the
+    # initial lookup and acquisition of the row lock.
+    #
+    # Release the authorization lock before acquiring
+    # the newly associated customer lock.
+
+    if authorization.customer_id != expected_customer_id:
+
+        expected_customer_id = authorization.customer_id
+
+        db.session.rollback()
+
+        if expected_customer_id:
+
+            (
+                Customer.query
+                .filter_by(id=expected_customer_id)
+                .populate_existing()
+                .with_for_update()
+                .first()
+            )
+
+        authorization = (
+            ApplicationAuthorization.query
+            .filter_by(device_code_hash=token_hash)
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
+
+        if not authorization:
+
+            return None
+
+        if authorization.customer_id != expected_customer_id:
+
+            db.session.rollback()
+
+            return None
+
+    return authorization
 
 @api.post('/auth/device/poll')
 @csrf.exempt
@@ -761,16 +905,8 @@ def application_device_poll():
     # Lock authorization
     # -----------------------------------------------------
 
-    authorization = (
-
-        ApplicationAuthorization.query.filter_by(
-
-            device_code_hash=hash_application_token(
-                raw_device_code
-            )
-
-        ).with_for_update().first()
-
+    authorization = lock_poll_authorization(
+        raw_device_code
     )
 
     if not authorization:
