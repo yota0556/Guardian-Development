@@ -239,8 +239,58 @@ My Account | Guardian Development
 
         </p>
 
-        <a class="btn" href="/products">
-            Explore products
+        <!-- Explore products button -->
+
+        <a class="company-action company-action-primary"
+           href="/products">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="17"
+                 height="17"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <rect x="3" y="3"
+                      width="7" height="7"
+                      rx="1"/>
+
+                <rect x="14" y="3"
+                      width="7" height="7"
+                      rx="1"/>
+
+                <rect x="3" y="14"
+                      width="7" height="7"
+                      rx="1"/>
+
+                <rect x="14" y="14"
+                      width="7" height="7"
+                      rx="1"/>
+
+            </svg>
+
+            <span>Explore products</span>
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="16"
+                 height="16"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+
+            </svg>
+
         </a>
 
     </div>
@@ -280,7 +330,7 @@ My Account | Guardian Development
         </div>
 
         <a class="company-action"
-        href="{{ url_for('accounts.company_dashboard') }}">
+           href="{{ url_for('accounts.company_dashboard') }}">
 
             Manage company
 

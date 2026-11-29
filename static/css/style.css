@@ -6161,3 +6161,24 @@ footer {
     height: 46px;
     padding-left: 46px;
 }
+
+/* Software library primary action */
+
+.personal-software-empty .company-action-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 22px;
+    margin: 10px auto 0;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.personal-software-empty .company-action-primary svg {
+    flex-shrink: 0;
+}
