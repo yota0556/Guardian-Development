@@ -680,3 +680,206 @@ class BillingWebhookEvent(db.Model):
         ),
 
     )
+
+
+# =========================================================
+# COMPANY SUBSCRIPTION SEAT CHANGES
+# =========================================================
+
+class BillingSeatChange(db.Model):
+
+    __tablename__ = 'guardian_billing_seat_change'
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    subscription_item_id = db.Column(
+        db.Integer,
+        db.ForeignKey(
+            'guardian_billing_subscription_item.id'
+        ),
+        nullable=False,
+        index=True
+    )
+
+    initiated_by = db.Column(
+        db.String(32),
+        db.ForeignKey('customer_account.id'),
+        nullable=False,
+        index=True
+    )
+
+    previous_quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    requested_quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    direction = db.Column(
+        db.String(20),
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(30),
+        nullable=False,
+        default='pending',
+        index=True
+    )
+
+    currency = db.Column(
+        db.String(3),
+        nullable=False,
+        default='usd'
+    )
+
+    estimated_amount = db.Column(
+        db.Integer
+    )
+
+    amount_paid = db.Column(
+        db.Integer
+    )
+
+    proration_date = db.Column(
+        db.DateTime
+    )
+
+    stripe_invoice_id = db.Column(
+        db.String(255),
+        unique=True,
+        index=True
+    )
+
+    stripe_payment_intent_id = db.Column(
+        db.String(255),
+        unique=True,
+        index=True
+    )
+
+    idempotency_key = db.Column(
+        db.String(255),
+        nullable=False,
+        unique=True
+    )
+
+    last_error = db.Column(
+        db.Text
+    )
+
+    created = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now
+    )
+
+    updated = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now,
+        onupdate=now
+    )
+
+    expires = db.Column(
+        db.DateTime
+    )
+
+    completed = db.Column(
+        db.DateTime
+    )
+
+    __table_args__ = (
+
+        db.CheckConstraint(
+            'previous_quantity >= 1 '
+            'AND previous_quantity <= 100000',
+            name='ck_seat_change_previous_quantity'
+        ),
+
+        db.CheckConstraint(
+            'requested_quantity >= 1 '
+            'AND requested_quantity <= 100000',
+            name='ck_seat_change_requested_quantity'
+        ),
+
+        db.CheckConstraint(
+            '('
+            "direction = 'increase' "
+            'AND requested_quantity > previous_quantity'
+            ') OR ('
+            "direction = 'decrease' "
+            'AND requested_quantity < previous_quantity'
+            ')',
+            name='ck_seat_change_direction'
+        ),
+
+        db.CheckConstraint(
+            "status IN ("
+            "'pending', "
+            "'processing', "
+            "'awaiting_payment', "
+            "'completed', "
+            "'failed', "
+            "'expired', "
+            "'canceled', "
+            "'requires_review'"
+            ")",
+            name='ck_seat_change_status'
+        ),
+
+        db.CheckConstraint(
+            'estimated_amount IS NULL '
+            'OR estimated_amount >= 0',
+            name='ck_seat_change_estimated_amount'
+        ),
+
+        db.CheckConstraint(
+            'amount_paid IS NULL '
+            'OR amount_paid >= 0',
+            name='ck_seat_change_amount_paid'
+        ),
+
+        db.Index(
+            'uq_active_subscription_seat_change',
+            'subscription_item_id',
+            unique=True,
+            postgresql_where=db.text(
+                "status IN ("
+                "'pending', "
+                "'processing', "
+                "'awaiting_payment', "
+                "'requires_review'"
+                ")"
+            )
+        ),
+
+    )
+
+    @property
+    def quantity_difference(self):
+
+        return (
+            self.requested_quantity
+            - self.previous_quantity
+        )
+
+    @property
+    def pending(self):
+
+        return self.status in (
+
+            'pending',
+
+            'processing',
+
+            'awaiting_payment',
+
+            'requires_review'
+
+        )
