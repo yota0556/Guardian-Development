@@ -696,7 +696,7 @@ def billing_promotions():
     # DASHBOARD STATISTICS
     # =====================================================
 
-    stats = {
+    promotion_stats = {
 
         'total': sum(
             not row['archived']
@@ -873,7 +873,7 @@ def billing_promotions():
 
         status=status,
 
-        stats=stats,
+        promotion_stats=promotion_stats,
 
         suggestions=suggestions,
 

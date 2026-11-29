@@ -64,22 +64,22 @@ Create and manage promotional codes for Guardian products.
 
     <div class="gp-stat">
         <span>Total promotions</span>
-        <strong>{{ stats.total }}</strong>
+        <strong>{{ promotion_stats.total }}</strong>
     </div>
 
     <div class="gp-stat">
         <span>Active promotions</span>
-        <strong>{{ stats.active }}</strong>
+        <strong>{{ promotion_stats.active }}</strong>
     </div>
 
     <div class="gp-stat">
         <span>Disabled promotions</span>
-        <strong>{{ stats.disabled }}</strong>
+        <strong>{{ promotion_stats.disabled }}</strong>
     </div>
 
     <div class="gp-stat">
         <span>Total redemptions</span>
-        <strong>{{ stats.redeemed }}</strong>
+        <strong>{{ promotion_stats.redeemed }}</strong>
     </div>
 
 </div>
@@ -93,7 +93,7 @@ Create and manage promotional codes for Guardian products.
            per_page=pagination.per_page
        ) }}">
 
-        Promotions ({{ stats.total }})
+        Promotions ({{ promotion_stats.total }})
 
     </a>
 
@@ -105,7 +105,7 @@ Create and manage promotional codes for Guardian products.
            per_page=pagination.per_page
        ) }}">
 
-        Archived ({{ stats.archived }})
+        Archived ({{ promotion_stats.archived }})
 
     </a>
 

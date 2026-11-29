@@ -1,4 +1,3 @@
-
 {% extends 'admin_base.html' %}
 
 {% block title %}
@@ -50,7 +49,15 @@ Billing Administration | Guardian Development
 
     {% include 'admin_billing_navigation.html' %}
 
-    {% if stats is defined %}
+    {% if stats is defined
+        and stats is not none
+        and stats.active_subscriptions is defined
+        and stats.mrr is defined
+        and stats.mrr is number
+        and stats.past_due_subscriptions is defined
+        and stats.pending_checkouts is defined
+        and stats.failed_events is defined
+    %}
 
         <div class="bm-stats">
 
