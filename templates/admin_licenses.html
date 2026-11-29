@@ -1,0 +1,16 @@
+{% extends 'admin_base.html' %}
+{% block admin_content %}
+<h1>License management</h1>
+<p class="muted">Create manual entitlements. Expiration times are UTC.</p>
+<form method="post" class="panel admin-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Account or company<select name="holder" required><option value="">Choose holder</option>{% for u in people %}<option value="person:{{ u.id }}">{{ u.name }} — {{ u.email }}</option>{% endfor %}{% for c in companies %}<option value="company:{{ c.id }}">Company: {{ c.name }} ({{ c.id }})</option>{% endfor %}</select></label>
+<label>Product<select name="product"><option value="">All products (personal developer only)</option>{% for p in products %}<option value="{{ p.slug }}">{{ p.data.get('name',p.slug) }}</option>{% endfor %}</select></label>
+<label>Type<select name="kind">{% for kind in kinds %}<option value="{{ kind }}">{{ kind|capitalize }}</option>{% endfor %}</select></label>
+<label>Seats<input name="seats" type="number" min="1" max="100000" value="1" required></label>
+<label>Expiration (UTC; blank for permanent)<input name="expires" type="datetime-local"></label>
+<button class="admin-btn admin-btn-primary" type="submit">Create license</button>
+</form>
+<h2>Recent licenses (up to 200)</h2>
+{% for l in licenses %}<div class="panel"><h3>#{{ l.id }} — {{ l.product or 'All products' }}</h3><p>{{ l.kind }} · {{ l.source }} · {{ l.seat_count }} seats · {{ 'Active' if l.active else 'Inactive' }}</p><p>Holder: {{ l.customer_id or l.company_id }} · Expires: {{ l.expires or 'Never' }}</p>{% if not l.revoked and l.source == 'manual' %}<form method="post" action="{{ url_for('admin.revoke_license',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-btn admin-btn-danger" type="submit">Revoke permanently</button></form>{% endif %}</div>{% else %}<p>No licenses yet.</p>{% endfor %}
+{% endblock %}

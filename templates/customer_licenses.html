@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap section company-management">
+{% include 'customer_navigation.html' %}
+<h1>Company licenses</h1>
+<a class="company-action" href="{{ url_for('accounts.company_dashboard') }}">Return to company</a>
+{% for l in licenses %}
+<div class="personal-feature-panel" style="display:block;margin-top:20px">
+<h3>{{ l.product }} — {{ l.kind }}</h3><p>{{ assignments[l.id]|length }} / {{ l.seat_count }} seats assigned · {{ 'Active' if l.active else 'Inactive' }}</p>
+{% for a in assignments[l.id] %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><input type="hidden" name="customer_id" value="{{ a.customer_id }}">{% for u in people if u.id == a.customer_id %}{{ u.name }} ({{ u.username }}){% endfor %} <button class="company-action" name="action" value="remove">Remove seat</button></form>{% endfor %}
+{% if l.active and assignments[l.id]|length < l.seat_count %}<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><label>Employee<select name="customer_id" required>{% for u in people if u.enabled and u.verified and u.id not in assignments[l.id]|map(attribute='customer_id')|list %}<option value="{{ u.id }}">{{ u.name }} ({{ u.username }})</option>{% endfor %}</select></label><button class="company-action company-action-primary" name="action" value="assign">Assign seat</button></form>{% endif %}
+</div>{% else %}<p>No company licenses yet.</p>{% endfor %}
+</section>
+{% endblock %}

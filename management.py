@@ -397,6 +397,10 @@ def edit_product(slug=None):
             abort(400)
 
         data['access'] = access
+        limit = request.form.get('max_active_sessions', 1, type=int)
+        if not 1 <= limit <= 100:
+            abort(400)
+        data['max_active_sessions'] = limit
 
         # Product features.
         data['features'] = [

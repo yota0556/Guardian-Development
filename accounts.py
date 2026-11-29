@@ -863,8 +863,11 @@ def dashboard():
 
         db.session.commit()
 
+    from licensing import library, entitlements
     return render_template(
         'customer_dashboard.html',
+        software=library(g.customer),
+        license_count=len(entitlements(g.customer)),
         u=g.customer,
         company=company,
         code=code
@@ -1345,6 +1348,11 @@ def employee_action(uid, action):
     if action == 'disable':
 
         target.enabled = False
+        from licensing import Assignment, License, record
+        for assignment in Assignment.query.filter_by(customer_id=uid).all():
+            lic = db.session.get(License, assignment.license_id)
+            record(lic, actor.id, "Released seat on employee disable " + uid)
+            db.session.delete(assignment)
 
         CustomerSession.query.filter_by(
             customer_id=uid

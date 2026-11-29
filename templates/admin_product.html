@@ -96,6 +96,9 @@
     </label>
 
 
+    <label>Maximum active application sessions per user
+        <input type="number" name="max_active_sessions" min="1" max="100" required value="{{ p.data.get('max_active_sessions', 1) if p else 1 }}">
+    </label>
     <!-- Product Description -->
 
     <label>

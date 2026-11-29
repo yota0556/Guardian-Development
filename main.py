@@ -7,8 +7,9 @@ from management import (init, catalog, db, Release, limiter, latest_stable_relea
 
 load_dotenv(Path(__file__).with_name('.env'))
 app = Flask(__name__)
-init(app)
 from accounts import accounts
+import licensing
+init(app)
 app.register_blueprint(accounts)
 
 @app.context_processor

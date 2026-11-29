@@ -93,10 +93,10 @@ My Account | Guardian Development
 
             </span>
 
-            <strong>—</strong>
+            <strong>{{ license_count }}</strong>
 
             <small class="personal-stat-detail">
-                Licensing coming soon
+                Active license grants
             </small>
 
         </div>
@@ -187,6 +187,11 @@ My Account | Guardian Development
 
     </div>
 
+    {% if software %}
+    {% for product in software %}
+    <div class="personal-feature-panel"><div><h3>{{ product.data.get('name', product.slug) }}</h3><p class="muted">Licensed access</p></div>{% if product.visible %}<a class="company-action" href="{{ url_for('product', slug=product.slug) }}">View product</a>{% endif %}</div>
+    {% endfor %}
+    {% else %}
     <div class="personal-software-empty">
 
         <div class="personal-empty-icon">
@@ -226,14 +231,12 @@ My Account | Guardian Development
             {% if company %}
 
                 Software assigned to your account
-                will appear here once licensing
-                becomes available.
+                will appear here when a license is assigned.
 
             {% else %}
 
                 Your purchased and activated software
-                will appear here once licensing
-                becomes available.
+                will appear here when a license is assigned.
 
             {% endif %}
 
@@ -296,6 +299,7 @@ My Account | Guardian Development
     </div>
 
 
+    {% endif %}
     <!-- Company management -->
 
     {% if company and u.role in ('owner', 'admin') %}
@@ -338,6 +342,7 @@ My Account | Guardian Development
 
     </div>
 
+    <div class="personal-feature-panel"><div><h3>Company licenses</h3><p class="muted">Assign and revoke software seats.</p></div><a class="company-action" href="{{ url_for('accounts.company_licenses') }}">Manage licenses</a></div>
     {% endif %}
 
 
