@@ -5,6 +5,7 @@ import os
 
 from flask import abort
 from seat_invoice import verify_seat_adjustment_invoice
+from billing_revenue import preview_recurring_revenue
 
 from management import db
 
@@ -813,6 +814,99 @@ def verify_remote_seat_subscription(context):
 
     return remote
 
+# =========================================================
+# DISCOUNT-AWARE RECURRING SEAT PRICING
+# =========================================================
+
+def add_recurring_seat_pricing(context, summary):
+
+    account = context['account']
+
+    subscription = context['subscription']
+
+    item = context['item']
+
+    price = context['price']
+
+    try:
+
+        current = preview_recurring_revenue(
+
+            account,
+
+            subscription,
+
+            item,
+
+            price,
+
+            quantity=item.quantity
+
+        )
+
+        requested = preview_recurring_revenue(
+
+            account,
+
+            subscription,
+
+            item,
+
+            price,
+
+            quantity=summary['requested_quantity']
+
+        )
+
+    except ValueError as exc:
+
+        raise SeatChangeError(
+
+            'Unable to verify recurring subscription pricing. '
+            'Please try again shortly.'
+
+        ) from exc
+
+    summary.update({
+
+        'current_recurring_base_amount': (
+            current['gross_amount']
+        ),
+
+        'current_recurring_discount': (
+            current['discount_amount']
+        ),
+
+        'current_recurring_amount': (
+            current['net_amount']
+        ),
+
+        'new_recurring_base_amount': (
+            requested['gross_amount']
+        ),
+
+        'new_recurring_discount': (
+            requested['discount_amount']
+        ),
+
+        'new_recurring_amount': (
+            requested['net_amount']
+        ),
+
+        'recurring_difference': (
+
+            requested['net_amount']
+            - current['net_amount']
+
+        ),
+
+        'recurring_amount_is_base_price': False,
+
+        'recurring_preview_source': 'stripe'
+
+    })
+
+    return summary
 
 # =========================================================
 # STRIPE SEAT CHANGE PREVIEW
@@ -848,6 +942,7 @@ def preview_seat_change(
     price = context['price']
 
     if proration_date is None:
+
         proration_date = int(time.time())
 
     remote_item = remote['items']['data'][0]
@@ -884,8 +979,24 @@ def preview_seat_change(
 
     })
 
-    # Seat reductions never create prorated credits.
-    # No Stripe invoice preview is necessary.
+    # =====================================================
+    # DISCOUNT-AWARE RECURRING PRICING
+    # =====================================================
+
+    summary = add_recurring_seat_pricing(
+
+        context,
+
+        summary
+
+    )
+
+    # =====================================================
+    # SEAT REDUCTIONS
+    # =====================================================
+
+    # Reductions never create prorated refunds or credits.
+    # The recurring preview only estimates future pricing.
 
     if summary['direction'] == 'decrease':
 
@@ -893,7 +1004,9 @@ def preview_seat_change(
 
         return summary
 
-    # Seat increases use Stripe's actual proration engine.
+    # =====================================================
+    # SEAT INCREASES
+    # =====================================================
 
     client = stripe_client()
 
@@ -946,13 +1059,19 @@ def preview_seat_change(
     if currency != price.currency.lower():
 
         raise SeatChangeError(
+
             'Stripe returned an unexpected invoice currency.'
+
         )
 
-    if stripe_id(preview.get('customer')) != account.stripe_customer_id:
+    if stripe_id(preview.get('customer')) != (
+        account.stripe_customer_id
+    ):
 
         raise SeatChangeError(
+
             'Stripe returned an unexpected invoice customer.'
+
         )
 
     amount_due = preview.get('amount_due')
@@ -963,22 +1082,24 @@ def preview_seat_change(
 
     if (
 
-        not isinstance(amount_due, int)
+        type(amount_due) is not int
 
-        or not isinstance(subtotal, int)
+        or type(subtotal) is not int
 
-        or not isinstance(total, int)
+        or type(total) is not int
 
         or amount_due < 0
 
     ):
 
         raise SeatChangeError(
+
             'Stripe returned an invalid invoice amount.'
+
         )
 
-    # Stripe's invoice amount_due is authoritative.
-    # Existing customer credits may reduce the amount due.
+    # Stripe's amount_due remains authoritative.
+    # Discounts and account credits may reduce this to $0.
 
     tax_amount = sum(
 
@@ -1011,7 +1132,6 @@ def preview_seat_change(
     })
 
     return summary
-
 
 # =========================================================
 # COMPANY SEAT PREVIEW ENDPOINT

@@ -982,8 +982,12 @@ Company Billing | Guardian Development
 
             <p>
 
-                Prices displayed on this page exclude
-                discounts, taxes and prorated adjustments.
+                Listed subscription prices exclude discounts,
+                taxes and prorated adjustments.
+
+                Seat adjustment previews include applicable
+                recurring discounts and estimated immediate
+                charges calculated by Stripe.
 
             </p>
 
@@ -1475,7 +1479,6 @@ Company Billing | Guardian Development
 
         </div>
 
-
         <div class="gc-seat-stat">
 
             <span>Assigned</span>
@@ -1483,7 +1486,6 @@ Company Billing | Guardian Development
             <strong id="gc-seat-assigned">0</strong>
 
         </div>
-
 
         <div class="gc-seat-stat">
 
@@ -1520,13 +1522,11 @@ Company Billing | Guardian Development
 
                 </button>
 
-
                 <input type="number"
                        id="gc-seat-quantity"
                        class="gc-quantity-input"
                        step="1"
                        inputmode="numeric">
-
 
                 <button type="button"
                         class="gc-quantity-button"
@@ -1538,7 +1538,6 @@ Company Billing | Guardian Development
                 </button>
 
             </div>
-
 
             <small id="gc-seat-limits"
                    class="muted">
@@ -1574,13 +1573,42 @@ Company Billing | Guardian Development
                 </div>
 
 
+                <!-- Undiscounted recurring price -->
+
                 <div class="gc-adjustment-row">
+
+                    <span>New recurring base price</span>
+
+                    <strong id="gc-seat-new-base"></strong>
+
+                </div>
+
+
+                <!-- Applicable recurring discounts -->
+
+                <div class="gc-adjustment-row">
+
+                    <span>Recurring discounts</span>
+
+                    <strong id="gc-seat-recurring-discount"
+                            class="gc-seat-discount">
+                    </strong>
+
+                </div>
+
+
+                <!-- Discounted recurring price -->
+
+                <div class="gc-adjustment-row gc-seat-net-row">
 
                     <span>New recurring cost</span>
 
                     <strong id="gc-seat-new-cost"></strong>
 
                 </div>
+
+
+                <div class="gb-divider"></div>
 
 
                 <div class="gc-adjustment-row">
@@ -1613,11 +1641,15 @@ Company Billing | Guardian Development
                 </div>
 
 
-                <small class="muted">
+                <small class="muted gc-seat-pricing-note">
 
-                    Recurring amounts reflect the base
-                    subscription price before applicable
-                    taxes or discounts.
+                    Recurring amounts are estimated by Stripe
+                    and reflect applicable recurring discounts.
+
+                    Temporary discounts may expire before
+                    future renewals. Taxes, account credits
+                    and one-time charges are not included
+                    in the recurring pricing estimate.
 
                 </small>
 

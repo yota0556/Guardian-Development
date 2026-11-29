@@ -800,3 +800,23 @@
     }
 
 }
+
+/* =========================================================
+   DISCOUNTED SEAT PRICING
+   ========================================================= */
+
+.gc-adjustment-row .gc-seat-discount {
+    color: #c49af7;
+}
+
+.gc-adjustment-row.gc-seat-net-row {
+    padding-top: 15px;
+    margin-top: 8px;
+    border-top: 1px solid #292e40;
+}
+
+.gc-seat-net-row strong {
+    color: #86efac;
+    font-size: 18px;
+    font-weight: 700;
+}
