@@ -751,12 +751,9 @@ def paid_invoice_period(invoice, context):
 
     price = context['price']
 
-    lines = client.v1.invoices.list_lines(
-
+    lines = client.v1.invoices.lines.list(
         invoice['id'],
-
         params={'limit': 100}
-
     )
 
     paid_periods = []
