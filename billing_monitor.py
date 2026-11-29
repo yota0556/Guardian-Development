@@ -27,6 +27,15 @@ from billing import (
 
 from licensing import License
 
+from datetime import timedelta
+from decimal import Decimal
+
+from billing import (
+    BillingRevenueEstimate,
+    reconciliation_interval,
+    now
+)
+
 
 # =========================================================
 # CONFIGURATION
@@ -171,56 +180,209 @@ def billing_statistics():
         .count()
     )
 
-    # Estimated recurring revenue from locally synchronized
-    # active USD subscriptions. Not actual collected revenue.
+    # =====================================================
+    # RECURRING REVENUE
+    # =====================================================
 
     recurring_items = (
+
         db.session.query(
+
             BillingSubscriptionItem,
-            BillingPrice
+
+            BillingPrice,
+
+            BillingRevenueEstimate
+
         )
+
         .join(
+
             BillingSubscription,
+
             BillingSubscription.id
             == BillingSubscriptionItem.subscription_id
+
         )
+
         .join(
+
             BillingPrice,
+
             BillingPrice.id
             == BillingSubscriptionItem.billing_price_id
+
         )
+
+        .outerjoin(
+
+            BillingRevenueEstimate,
+
+            BillingRevenueEstimate.subscription_item_id
+            == BillingSubscriptionItem.id
+
+        )
+
         .filter(
+
             BillingSubscription.status == 'active',
+
             BillingSubscriptionItem.active.is_(True),
+
+            BillingSubscription.cancel_at_period_end.is_(
+                False
+            ),
+
+            BillingSubscription.cancel_at.is_(None),
+
             BillingPrice.billing_type == 'subscription',
+
             BillingPrice.currency == 'usd'
+
         )
+
         .all()
+
     )
 
-    mrr = 0
+    gross_mrr = Decimal('0')
 
-    for item, price in recurring_items:
+    discount_mrr = Decimal('0')
 
-        amount = (
-            price.amount
-            * item.quantity
-        )
+    net_mrr = Decimal('0')
+
+    synchronized_items = 0
+
+    pending_revenue_items = 0
+
+    stale_revenue_items = 0
+
+    cutoff = now() - timedelta(
+
+        seconds=reconciliation_interval() * 2
+
+    )
+
+    # =====================================================
+    # NORMALIZE BILLING INTERVALS
+    # =====================================================
+
+    for item, price, estimate in recurring_items:
 
         interval_count = max(
+
             1,
-            price.interval_count
+
+            price.interval_count or 1
+
         )
 
         if price.interval == 'month':
 
-            mrr += amount / interval_count
+            divisor = Decimal(interval_count)
 
         elif price.interval == 'year':
 
-            mrr += amount / (
+            divisor = Decimal(
                 12 * interval_count
             )
+
+        else:
+
+            continue
+
+        base_amount = (
+
+            Decimal(price.amount)
+            * item.quantity
+
+        )
+
+        gross_mrr += base_amount / divisor
+
+        # =================================================
+        # VALIDATE STORED REVENUE ESTIMATE
+        # =================================================
+
+        if (
+
+            not estimate
+
+            or estimate.quantity != item.quantity
+
+            or estimate.currency != price.currency
+
+            or estimate.gross_amount != base_amount
+
+            or estimate.renewal_at != item.current_period_end
+
+        ):
+
+            pending_revenue_items += 1
+
+            continue
+
+        if estimate.synchronized_at < cutoff:
+
+            stale_revenue_items += 1
+
+            continue
+
+        # =================================================
+        # DISCOUNTED REVENUE
+        # =================================================
+
+        discount_mrr += (
+
+            Decimal(estimate.discount_amount)
+            / divisor
+
+        )
+
+        net_mrr += (
+
+            Decimal(estimate.net_amount)
+            / divisor
+
+        )
+
+        synchronized_items += 1
+
+    # =====================================================
+    # REVENUE COMPLETENESS
+    # =====================================================
+
+    revenue_complete = (
+
+        pending_revenue_items == 0
+
+        and stale_revenue_items == 0
+
+    )
+
+    gross_mrr = round(
+
+        gross_mrr / Decimal('100'),
+
+        2
+
+    )
+
+    discount_mrr = round(
+
+        discount_mrr / Decimal('100'),
+
+        2
+
+    )
+
+    net_mrr = round(
+
+        net_mrr / Decimal('100'),
+
+        2
+
+    )
 
     return {
 
@@ -234,7 +396,32 @@ def billing_statistics():
 
         'processed_events': processed_events,
 
-        'mrr': round(mrr / 100, 2)
+        'gross_mrr': gross_mrr,
+
+        'discount_mrr': discount_mrr,
+
+        'net_mrr': net_mrr,
+
+        # Preserve compatibility with existing templates.
+        'mrr': gross_mrr,
+
+        'revenue_complete': revenue_complete,
+
+        'synchronized_revenue_items': synchronized_items,
+
+        'pending_revenue_items': pending_revenue_items,
+
+        'stale_revenue_items': stale_revenue_items,
+
+        'total_revenue_items': (
+
+            synchronized_items
+
+            + pending_revenue_items
+
+            + stale_revenue_items
+
+        )
 
     }
 

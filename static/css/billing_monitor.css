@@ -459,3 +459,158 @@
     }
 
 }
+
+
+/* =========================================================
+   RECURRING REVENUE
+   ========================================================= */
+
+.bm-revenue-section {
+    margin-bottom: 24px;
+}
+
+.bm-revenue-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.bm-revenue-heading h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #f1f2f8;
+}
+
+.bm-revenue-heading p {
+    margin: 0;
+    color: #aeb3c5;
+    font-size: 13px;
+}
+
+.bm-revenue-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.bm-revenue-card {
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 10px;
+    padding: 22px;
+}
+
+.bm-revenue-card > span {
+    display: block;
+    font-size: 13px;
+    color: #aeb3c5;
+    margin-bottom: 12px;
+}
+
+.bm-revenue-card strong {
+    display: block;
+    font-size: 32px;
+    font-weight: 700;
+    color: #f1f2f8;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.bm-revenue-card small {
+    display: block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #aeb3c5;
+    line-height: 1.5;
+}
+
+.bm-revenue-card .bm-revenue-discount {
+    color: #c49af7;
+}
+
+.bm-revenue-card .bm-revenue-net {
+    color: #86efac;
+}
+
+.bm-revenue-card .bm-revenue-unavailable {
+    color: #aeb3c5;
+    font-size: 24px;
+}
+
+
+/* =========================================================
+   SYNCHRONIZATION STATUS
+   ========================================================= */
+
+.bm-revenue-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 11px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.bm-revenue-status.synchronized {
+    background: rgba(134, 239, 172, .09);
+    color: #86efac;
+}
+
+.bm-revenue-status.pending {
+    background: rgba(251, 191, 36, .09);
+    color: #fbbf24;
+}
+
+.bm-revenue-footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #aeb3c5;
+}
+
+.bm-revenue-warning {
+    color: #fbbf24;
+}
+
+.bm-revenue-note {
+    margin: 10px 0 0;
+    color: #858ba0;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .bm-revenue-card {
+        padding: 16px;
+    }
+
+    .bm-revenue-card strong {
+        font-size: 25px;
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .bm-revenue-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bm-revenue-card strong {
+        font-size: 28px;
+    }
+
+}

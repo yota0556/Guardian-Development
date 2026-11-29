@@ -1,3 +1,4 @@
+
 {% extends 'admin_base.html' %}
 
 {% block title %}
@@ -59,6 +60,164 @@ Billing Administration | Guardian Development
         and stats.failed_events is defined
     %}
 
+        {% if stats.gross_mrr is defined
+            and stats.discount_mrr is defined
+            and stats.net_mrr is defined
+            and stats.revenue_complete is defined
+        %}
+
+            <div class="bm-revenue-section">
+
+                <div class="bm-revenue-heading">
+
+                    <div>
+
+                        <h2>Recurring revenue</h2>
+
+                        <p>
+                            Estimated recurring revenue,
+                            normalized to monthly amounts.
+                        </p>
+
+                    </div>
+
+                    {% if stats.revenue_complete %}
+
+                        <span class="bm-revenue-status synchronized">
+
+                            Synchronized
+
+                        </span>
+
+                    {% else %}
+
+                        <span class="bm-revenue-status pending">
+
+                            Synchronization pending
+
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="bm-revenue-grid">
+
+                    <div class="bm-revenue-card">
+
+                        <span>Gross MRR</span>
+
+                        <strong>
+
+                            ${{ "%.2f"|format(stats.gross_mrr) }}
+
+                        </strong>
+
+                        <small>
+                            Before recurring discounts
+                        </small>
+
+                    </div>
+
+                    <div class="bm-revenue-card">
+
+                        <span>Recurring discounts</span>
+
+                        {% if stats.revenue_complete %}
+
+                            <strong class="bm-revenue-discount">
+
+                                -${{ "%.2f"|format(stats.discount_mrr) }}
+
+                            </strong>
+
+                        {% else %}
+
+                            <strong class="bm-revenue-unavailable">
+                                Pending
+                            </strong>
+
+                        {% endif %}
+
+                        <small>
+                            Monthly value of applicable discounts
+                        </small>
+
+                    </div>
+
+                    <div class="bm-revenue-card">
+
+                        <span>Net MRR</span>
+
+                        {% if stats.revenue_complete %}
+
+                            <strong class="bm-revenue-net">
+
+                                ${{ "%.2f"|format(stats.net_mrr) }}
+
+                            </strong>
+
+                        {% else %}
+
+                            <strong class="bm-revenue-unavailable">
+                                Pending
+                            </strong>
+
+                        {% endif %}
+
+                        <small>
+                            After recurring discounts
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <div class="bm-revenue-footer">
+
+                    <span>
+
+                        {{ stats.synchronized_revenue_items }}
+
+                        of
+
+                        {{ stats.total_revenue_items }}
+
+                        subscription items synchronized.
+
+                    </span>
+
+                    {% if not stats.revenue_complete %}
+
+                        <span class="bm-revenue-warning">
+
+                            {{ stats.pending_revenue_items }}
+                            pending,
+
+                            {{ stats.stale_revenue_items }}
+                            outdated.
+
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="bm-revenue-note">
+
+                    Revenue estimates exclude taxes,
+                    account credits, one-time charges,
+                    and subscriptions scheduled to cancel.
+
+                    These figures do not represent
+                    actual collected revenue.
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
         <div class="bm-stats">
 
             <div class="bm-stat">
@@ -71,15 +230,19 @@ Billing Administration | Guardian Development
 
             </div>
 
-            <div class="bm-stat">
+            {% if stats.gross_mrr is not defined %}
 
-                <span>Estimated MRR</span>
+                <div class="bm-stat">
 
-                <strong>
-                    ${{ "%.2f"|format(stats.mrr) }}
-                </strong>
+                    <span>Estimated MRR</span>
 
-            </div>
+                    <strong>
+                        ${{ "%.2f"|format(stats.mrr) }}
+                    </strong>
+
+                </div>
+
+            {% endif %}
 
             <div class="bm-stat">
 
