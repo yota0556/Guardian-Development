@@ -32,6 +32,7 @@ import billing_promotions
 import application_licensing
 import application_auth
 import application_access
+import application_admin
 from seat_reconciliation import (
     register_seat_reconciliation_commands
 )

@@ -1,0 +1,747 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}
+Application Management | Guardian Development
+{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/application_admin.css') }}">
+
+<script defer
+        src="{{ url_for('static', filename='js/application_admin.js') }}">
+</script>
+
+<div class="gam-heading">
+
+    <div>
+
+        <div class="gam-eyebrow">
+            SOFTWARE LICENSING
+        </div>
+
+        <h1>Application Management</h1>
+
+        <p>
+            Monitor registered devices, manage application sessions
+            and control software access.
+        </p>
+
+    </div>
+
+    <a href="{{ request.full_path }}"
+       class="gam-button gam-secondary">
+        Refresh
+    </a>
+
+</div>
+
+
+<!-- Statistics -->
+
+<div class="gam-stats">
+
+    <div class="gam-stat">
+        <span>Registered devices</span>
+        <strong>{{ stats.devices }}</strong>
+    </div>
+
+    <div class="gam-stat">
+        <span>Active sessions</span>
+        <strong class="gam-green">
+            {{ stats.active_sessions }}
+        </strong>
+    </div>
+
+    <div class="gam-stat">
+        <span>Disabled devices</span>
+        <strong>{{ stats.disabled_devices }}</strong>
+    </div>
+
+    <div class="gam-stat">
+        <span>Revoked sessions</span>
+        <strong>{{ stats.revoked_sessions }}</strong>
+    </div>
+
+    <div class="gam-stat">
+        <span>Expired sessions</span>
+        <strong>{{ stats.expired_sessions }}</strong>
+    </div>
+
+</div>
+
+
+<!-- Navigation -->
+
+<nav class="gam-tabs">
+
+    <a href="{{ url_for('admin.applications', tab='sessions') }}"
+       class="{{ 'active' if filters.tab == 'sessions' else '' }}">
+
+        Application sessions
+
+    </a>
+
+    <a href="{{ url_for('admin.applications', tab='devices') }}"
+       class="{{ 'active' if filters.tab == 'devices' else '' }}">
+
+        Registered devices
+
+    </a>
+
+</nav>
+
+
+<div class="gam-panel">
+
+    <!-- Filters -->
+
+    <form method="get"
+          action="{{ url_for('admin.applications') }}"
+          class="gam-filters">
+
+        <input type="hidden"
+               name="tab"
+               value="{{ filters.tab }}">
+
+        <input type="search"
+               name="q"
+               value="{{ filters.search }}"
+               placeholder="Search customer, company, device..."
+               maxlength="150"
+               aria-label="Search applications">
+
+        <select name="status"
+                aria-label="Filter status">
+
+            <option value="all"
+                    {{ 'selected' if filters.status == 'all' else '' }}>
+                All statuses
+            </option>
+
+            {% if filters.tab == 'sessions' %}
+
+                {% for status in ['active', 'revoked', 'expired'] %}
+
+                    <option value="{{ status }}"
+                            {{ 'selected' if filters.status == status else '' }}>
+
+                        {{ status | capitalize }}
+
+                    </option>
+
+                {% endfor %}
+
+            {% else %}
+
+                {% for status in ['enabled', 'disabled'] %}
+
+                    <option value="{{ status }}"
+                            {{ 'selected' if filters.status == status else '' }}>
+
+                        {{ status | capitalize }}
+
+                    </option>
+
+                {% endfor %}
+
+            {% endif %}
+
+        </select>
+
+        <select name="per_page"
+                aria-label="Results per page">
+
+            {% for size in page_sizes %}
+
+                <option value="{{ size }}"
+                        {{ 'selected' if filters.per_page == size else '' }}>
+
+                    {{ size }} per page
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit"
+                class="gam-button">
+
+            Search
+
+        </button>
+
+        <a href="{{ url_for('admin.applications', tab=filters.tab) }}"
+           class="gam-button gam-secondary">
+
+            Clear
+
+        </a>
+
+    </form>
+
+
+    <div class="gam-table-wrap">
+
+        {% if filters.tab == 'sessions' %}
+
+        <!-- Application Sessions -->
+
+        <table class="gam-table">
+
+            <thead>
+
+                <tr>
+                    <th>Customer</th>
+                    <th>Application</th>
+                    <th>Device</th>
+                    <th>Status</th>
+                    <th>Last heartbeat</th>
+                    <th>Last verification</th>
+                    <th>Expires</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for session, device, customer, company in pagination.items %}
+
+                <tr>
+
+                    <td>
+
+                        <a class="gam-customer"
+                           href="{{ url_for('admin.customer_detail', customer_id=customer.id) }}">
+
+                            {{ customer.name }}
+
+                        </a>
+
+                        <small>{{ customer.username }}</small>
+
+                        {% if company %}
+
+                            <a class="gam-company"
+                               href="{{ url_for('admin.company_detail', company_id=company.id) }}">
+
+                                {{ company.name }}
+
+                            </a>
+
+                        {% else %}
+
+                            <small>Personal account</small>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <strong>{{ session.product }}</strong>
+
+                        <small>
+                            Version {{ session.application_version }}
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        <strong>{{ device.name }}</strong>
+
+                        <small>{{ device.platform }}</small>
+
+                    </td>
+
+                    <td>
+
+                        {% if session.revoked %}
+
+                            <span class="gam-status gam-status-red">
+                                Revoked
+                            </span>
+
+                            <small class="gam-reason">
+                                {{ session.revoked_reason or '' }}
+                            </small>
+
+                        {% elif session.expires <= timestamp %}
+
+                            <span class="gam-status gam-status-neutral">
+                                Expired
+                            </span>
+
+                        {% else %}
+
+                            <span class="gam-status gam-status-green">
+                                Active
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if session.last_heartbeat %}
+
+                            {{ session.last_heartbeat.strftime('%b %d, %Y') }}
+
+                            <small>
+                                {{ session.last_heartbeat.strftime('%H:%M:%S') }} UTC
+                            </small>
+
+                        {% else %}
+
+                            Never
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if session.last_verified %}
+
+                            {{ session.last_verified.strftime('%b %d, %Y') }}
+
+                            <small>
+                                {{ session.last_verified.strftime('%H:%M:%S') }} UTC
+                            </small>
+
+                        {% else %}
+
+                            Never
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ session.expires.strftime('%b %d, %Y') }}
+
+                        <small>
+                            {{ session.expires.strftime('%H:%M') }} UTC
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        <div class="gam-actions">
+
+                            {% if not session.revoked %}
+
+                            <button type="button"
+                                    class="gam-button gam-danger gam-small"
+                                    data-gam-action
+                                    data-url="{{ url_for('admin.application_revoke_session', session_id=session.id) }}"
+                                    data-title="Revoke application session"
+                                    data-description="Revoke {{ session.product }} on {{ device.name }} for {{ customer.name }}?"
+                                    data-confirm="Revoke session"
+                                    data-danger="true">
+
+                                Revoke
+
+                            </button>
+
+                            {% endif %}
+
+                            <button type="button"
+                                    class="gam-button gam-secondary gam-small"
+                                    data-gam-action
+                                    data-url="{{ url_for('admin.application_revoke_customer_sessions', customer_id=customer.id) }}"
+                                    data-title="Revoke all customer sessions"
+                                    data-description="Revoke every application session belonging to {{ customer.name }}?"
+                                    data-confirm="Revoke all sessions"
+                                    data-danger="true">
+
+                                Revoke all
+
+                            </button>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="8"
+                        class="gam-empty">
+
+                        No application sessions found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+        <!-- Registered Devices -->
+
+        <table class="gam-table">
+
+            <thead>
+
+                <tr>
+                    <th>Device</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Active sessions</th>
+                    <th>Registered</th>
+                    <th>Last activity</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for device, customer, company in pagination.items %}
+
+                <tr>
+
+                    <td>
+
+                        <strong>{{ device.name }}</strong>
+
+                        <small>{{ device.platform }}</small>
+
+                        <small class="gam-device-id">
+                            {{ device.id[:12] }}...
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        <a class="gam-customer"
+                           href="{{ url_for('admin.customer_detail', customer_id=customer.id) }}">
+
+                            {{ customer.name }}
+
+                        </a>
+
+                        <small>{{ customer.username }}</small>
+
+                        {% if company %}
+
+                            <a class="gam-company"
+                               href="{{ url_for('admin.company_detail', company_id=company.id) }}">
+
+                                {{ company.name }}
+
+                            </a>
+
+                        {% else %}
+
+                            <small>Personal account</small>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if device.enabled %}
+
+                            <span class="gam-status gam-status-green">
+                                Enabled
+                            </span>
+
+                        {% else %}
+
+                            <span class="gam-status gam-status-red">
+                                Disabled
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ device_session_counts.get(device.id, 0) }}
+
+                    </td>
+
+                    <td>
+
+                        {{ device.created.strftime('%b %d, %Y') }}
+
+                        <small>
+                            {{ device.created.strftime('%H:%M') }} UTC
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        {{ device.last_seen.strftime('%b %d, %Y') }}
+
+                        <small>
+                            {{ device.last_seen.strftime('%H:%M:%S') }} UTC
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        <div class="gam-actions">
+
+                            {% if device.enabled %}
+
+                            <button type="button"
+                                    class="gam-button gam-danger gam-small"
+                                    data-gam-action
+                                    data-url="{{ url_for('admin.application_device_status', device_id=device.id) }}"
+                                    data-action="disable"
+                                    data-title="Disable registered device"
+                                    data-description="Disable {{ device.name }} and revoke every application session on this registered device?"
+                                    data-confirm="Disable device"
+                                    data-danger="true">
+
+                                Disable
+
+                            </button>
+
+                            {% else %}
+
+                            <button type="button"
+                                    class="gam-button gam-small"
+                                    data-gam-action
+                                    data-url="{{ url_for('admin.application_device_status', device_id=device.id) }}"
+                                    data-action="enable"
+                                    data-title="Enable registered device"
+                                    data-description="Allow {{ device.name }} to authorize Guardian applications again?"
+                                    data-confirm="Enable device">
+
+                                Enable
+
+                            </button>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="7"
+                        class="gam-empty">
+
+                        No registered devices found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Pagination -->
+
+    <div class="gam-pagination">
+
+        <span>
+
+            {% if pagination.total %}
+
+                Showing
+                {{ (pagination.page - 1) * pagination.per_page + 1 }}
+                –
+                {{ [pagination.page * pagination.per_page, pagination.total] | min }}
+                of {{ pagination.total }}
+
+            {% else %}
+
+                No results
+
+            {% endif %}
+
+        </span>
+
+        <div class="gam-page-buttons">
+
+            {% if pagination.has_prev %}
+
+                <a class="gam-button gam-secondary gam-small"
+                   href="{{ url_for('admin.applications',
+                       tab=filters.tab,
+                       q=filters.search,
+                       status=filters.status,
+                       per_page=filters.per_page,
+                       page=pagination.prev_num) }}">
+
+                    Previous
+
+                </a>
+
+            {% endif %}
+
+            {% for page_number in pagination.iter_pages() %}
+
+                {% if page_number %}
+
+                    <a class="gam-button gam-small {{ '' if page_number == pagination.page else 'gam-secondary' }}"
+                       href="{{ url_for('admin.applications',
+                           tab=filters.tab,
+                           q=filters.search,
+                           status=filters.status,
+                           per_page=filters.per_page,
+                           page=page_number) }}">
+
+                        {{ page_number }}
+
+                    </a>
+
+                {% else %}
+
+                    <span>...</span>
+
+                {% endif %}
+
+            {% endfor %}
+
+            {% if pagination.has_next %}
+
+                <a class="gam-button gam-secondary gam-small"
+                   href="{{ url_for('admin.applications',
+                       tab=filters.tab,
+                       q=filters.search,
+                       status=filters.status,
+                       per_page=filters.per_page,
+                       page=pagination.next_num) }}">
+
+                    Next
+
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<p class="gam-footnote">
+
+    Active sessions are unrevoked, unexpired authentication sessions.
+    An active session does not necessarily indicate that an application
+    is currently running or that its software license remains valid.
+    All timestamps are displayed in UTC.
+
+</p>
+
+
+<!-- Administrative Action Dialog -->
+
+<dialog id="gam-action-dialog"
+        class="gam-dialog"
+        aria-labelledby="gam-dialog-title">
+
+    <form method="post"
+          id="gam-action-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               id="gam-dialog-action">
+
+        <div class="gam-dialog-heading">
+
+            <h2 id="gam-dialog-title">
+                Administrative action
+            </h2>
+
+            <button type="button"
+                    class="gam-dialog-close"
+                    data-gam-close
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <p id="gam-dialog-description"></p>
+
+        <label for="gam-dialog-reason">
+
+            Reason for this action
+
+        </label>
+
+        <textarea id="gam-dialog-reason"
+                  name="reason"
+                  maxlength="2000"
+                  rows="4"
+                  placeholder="Enter an administrative reason..."
+                  required></textarea>
+
+        <small>
+
+            This action will be recorded in the customer audit history.
+
+        </small>
+
+        <div class="gam-dialog-buttons">
+
+            <button type="button"
+                    class="gam-button gam-secondary"
+                    data-gam-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    id="gam-dialog-confirm"
+                    class="gam-button">
+
+                Confirm
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+{% endblock %}
