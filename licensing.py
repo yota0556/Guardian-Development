@@ -270,3 +270,110 @@ def search_license_holders():
               .replace('%', '\\%')
               .replace('_', '\\_')
     )
+
+    pattern = f'%{escaped}%'
+
+    # Search personal accounts.
+
+    people = (
+        Customer.query
+        .filter(Customer.company_id.is_(None))
+        .filter(
+            or_(
+                Customer.name.ilike(pattern, escape='\\'),
+                Customer.username.ilike(pattern, escape='\\'),
+                Customer.email.ilike(pattern, escape='\\')
+            )
+        )
+        .order_by(Customer.name, Customer.id)
+        .limit(10)
+        .all()
+    )
+
+    # Search company accounts.
+
+    companies = (
+        db.session.query(Company, CompanyCode.code)
+        .outerjoin(
+            CompanyCode,
+            CompanyCode.company_id == Company.id
+        )
+        .filter(
+            or_(
+                Company.name.ilike(pattern, escape='\\'),
+                CompanyCode.code.ilike(pattern, escape='\\')
+            )
+        )
+        .order_by(Company.name, Company.id)
+        .limit(10)
+        .all()
+    )
+
+    results = []
+    term = search.casefold()
+
+    # Build personal account results.
+
+    for person in people:
+
+        if not person.enabled:
+            status = 'Disabled'
+        elif not person.verified:
+            status = 'Pending verification'
+        else:
+            status = 'Active'
+
+        exact = term in (
+            person.name.casefold(),
+            person.username.casefold(),
+            person.email.casefold()
+        )
+
+        results.append({
+            'value': f'person:{person.id}',
+            'type': 'Personal',
+            'name': person.name,
+            'detail': f'@{person.username} · {person.email}',
+            'status': status,
+            '_exact': exact
+        })
+
+    # Build company account results.
+
+    for company, code in companies:
+
+        exact = (
+            company.name.casefold() == term
+            or code == search
+        )
+
+        results.append({
+            'value': f'company:{company.id}',
+            'type': 'Company',
+            'name': company.name,
+            'detail': (
+                f'Company ID: {code}'
+                if code else 'Company account'
+            ),
+            'status': '',
+            '_exact': exact
+        })
+
+    # Prioritize exact matches.
+
+    results.sort(
+        key=lambda item: (
+            not item['_exact'],
+            item['name'].casefold(),
+            item['value']
+        )
+    )
+
+    results = results[:10]
+
+    # Remove internal sorting metadata.
+
+    for item in results:
+        item.pop('_exact', None)
+
+    return respond(results)
