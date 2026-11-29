@@ -1,0 +1,765 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+My Software | Guardian Development
+{% endblock %}
+
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_billing.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_software.css') }}">
+
+
+<section class="wrap section company-management gb-billing-page gs-software-page"
+         data-suggestions-url="{{ url_for('accounts.software_suggestions') }}">
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- =================================================
+         PAGE HEADING
+         ================================================= -->
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                GUARDIAN SOFTWARE
+            </span>
+
+            <h1>My Software</h1>
+
+            <p class="muted">
+
+                Access, download and manage your
+                Guardian Development software.
+
+            </p>
+
+        </div>
+
+        {% if not g.customer.company_id %}
+
+            <a href="{{ url_for('accounts.billing_store') }}"
+            class="gb-secondary-button">
+
+                Manage billing
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- =================================================
+         NOTIFICATIONS
+         ================================================= -->
+
+    {% for message in get_flashed_messages() %}
+
+        <div class="gb-notice" role="status">
+
+            {{ message }}
+
+        </div>
+
+    {% endfor %}
+
+
+    <!-- =================================================
+         SOFTWARE STATISTICS
+         ================================================= -->
+
+    <div class="gb-stat-grid">
+
+        <div class="gb-stat-card">
+
+            <span>Available products</span>
+
+            <strong class="gb-stat-active">
+
+                {{ stats.products }}
+
+            </strong>
+
+            <small>
+
+                Software you currently have access to
+
+            </small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Subscription products</span>
+
+            <strong>
+
+                {{ stats.subscriptions }}
+
+            </strong>
+
+            <small>
+
+                Products with active Stripe subscription licenses
+
+            </small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Non-expiring access</span>
+
+            <strong>
+
+                {{ stats.non_expiring }}
+
+            </strong>
+
+            <small>
+
+                Products without a license expiration date
+
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         SOFTWARE LIBRARY
+         ================================================= -->
+
+    <section class="gs-library" id="software-library">
+
+        <div class="gb-section-heading">
+
+            <h2>Your software</h2>
+
+            <p>
+
+                View your licensed products and download
+                available software releases.
+
+            </p>
+
+        </div>
+
+
+        <!-- Search and license filters -->
+
+        <form method="get"
+              action="{{ url_for('accounts.software_library') }}#software-library"
+              class="gb-search-toolbar"
+              id="gs-search-form">
+
+            <input type="hidden"
+                   name="page"
+                   value="1">
+
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="19"
+                         height="19"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <circle cx="11" cy="11" r="7"/>
+
+                        <path d="m20 20-4-4"/>
+
+                    </svg>
+
+                    <input type="search"
+                           name="q"
+                           id="gs-software-search"
+                           value="{{ search }}"
+                           placeholder="Search your software..."
+                           aria-label="Search your software"
+                           autocomplete="off"
+                           maxlength="150">
+
+                </div>
+
+                <div class="gb-suggestions"
+                     id="gs-software-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+
+            <!-- License type filter -->
+
+            <select name="kind"
+                    id="gs-license-filter"
+                    class="gb-filter-select"
+                    aria-label="Filter by license type">
+
+                <option value="all"
+                        {% if kind == 'all' %}selected{% endif %}>
+
+                    All license types
+
+                </option>
+
+                {% for value, label in license_labels.items() %}
+
+                    <option value="{{ value }}"
+                            {% if kind == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <button type="submit"
+                    class="gb-search-button">
+
+                Search
+
+            </button>
+
+
+            {% if search or kind != 'all' %}
+
+                <a href="{{ url_for('accounts.software_library') }}#software-library"
+                   class="gb-clear-search">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- =============================================
+             SOFTWARE PRODUCT CARDS
+             ============================================= -->
+
+        {% if software %}
+
+            <div class="gs-software-grid">
+
+                {% for row in software %}
+
+                    <article class="gs-software-card">
+
+
+                        <!-- Product heading -->
+
+                        <div class="gs-card-heading">
+
+                            <div class="gs-product-icon">
+
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="26"
+                                     height="26"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.6"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+
+                                    <path d="m3.3 7 8.7 5 8.7-5"/>
+
+                                    <path d="M12 22V12"/>
+
+                                </svg>
+
+                            </div>
+
+                            <div class="gs-product-heading">
+
+                                <h3>{{ row.name }}</h3>
+
+                                <span class="gs-product-publisher">
+
+                                    Guardian Development
+
+                                </span>
+
+                            </div>
+
+                            <span class="gs-access-status">
+
+                                <span class="gs-status-dot"></span>
+
+                                Active
+
+                            </span>
+
+                        </div>
+
+
+                        <!-- Product description -->
+
+                        {% if row.description %}
+
+                            <p class="gs-product-description">
+
+                                {{ row.description | striptags | truncate(180) }}
+
+                            </p>
+
+                        {% endif %}
+
+
+                        <!-- License types -->
+
+                        <div class="gs-license-types">
+
+                            {% for license_type in row.license_types %}
+
+                                <span class="gs-license-badge">
+
+                                    {{ license_type }}
+
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+
+                        <div class="gs-card-divider"></div>
+
+
+                        <!-- Software information -->
+
+                        <div class="gs-product-information">
+
+                            <div class="gs-information-item">
+
+                                <span>Latest version</span>
+
+                                <strong>
+
+                                    {% if row.latest_release %}
+
+                                        v{{ row.latest_release.version }}
+
+                                    {% else %}
+
+                                        Not yet released
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div class="gs-information-item">
+
+                                <span>License expiration</span>
+
+                                <strong>
+
+                                    {% if row.permanent %}
+
+                                        No expiration
+
+                                    {% elif row.expires %}
+
+                                        {{ row.expires.strftime(
+                                            '%b %d, %Y'
+                                        ) }}
+
+                                    {% else %}
+
+                                        Unavailable
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div class="gs-information-item">
+
+                                <span>Active licenses</span>
+
+                                <strong>
+
+                                    {{ row.license_count }}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div class="gs-information-item">
+
+                                <span>Available releases</span>
+
+                                <strong>
+
+                                    {{ row.release_count }}
+
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Product actions -->
+
+                        <div class="gs-card-actions">
+
+                            {% if row.latest_release %}
+
+                                <form method="post"
+                                      action="{{ url_for(
+                                          'accounts.software_download',
+                                          slug=row.slug,
+                                          release_id=row.latest_release.id
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="gs-download-button">
+
+                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                             width="18"
+                                             height="18"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+
+                                            <path d="M12 3v12"/>
+
+                                            <path d="m7 10 5 5 5-5"/>
+
+                                            <path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
+
+                                        </svg>
+
+                                        Download
+
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <button type="button"
+                                        class="gs-download-button gs-disabled-button"
+                                        disabled>
+
+                                    Coming soon
+
+                                </button>
+
+                            {% endif %}
+
+
+                            <a href="{{ url_for(
+                                'accounts.software_detail',
+                                slug=row.slug
+                            ) }}"
+                               class="gs-details-button">
+
+                                View details
+
+                            </a>
+
+                        </div>
+
+
+                        <!-- Subscription management -->
+
+                        {% if row.has_subscription and not g.customer.company_id %}
+
+                            <div class="gs-card-footer">
+
+                                <a href="{{ url_for(
+                                    'accounts.billing_store',
+                                    q=row.name,
+                                    status='ongoing'
+                                ) }}#subscriptions">
+
+                                    Manage subscription &rarr;
+
+                                </a>
+
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- =========================================
+                 PAGINATION
+                 ========================================= -->
+
+            <div class="gb-pagination">
+
+                <span class="gb-pagination-info">
+
+                    Showing {{ pagination.first }}–{{ pagination.last }}
+                    of {{ pagination.total }} products
+
+                </span>
+
+                {% if pagination.pages > 1 %}
+
+                    <div class="gb-pagination-buttons">
+
+                        {% if pagination.has_prev %}
+
+                            <a class="gb-page-button"
+                               href="{{ url_for(
+                                   'accounts.software_library',
+                                   q=search,
+                                   kind=kind,
+                                   page=pagination.prev_num
+                               ) }}#software-library">
+
+                                &larr; Previous
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="gb-page-button gb-page-disabled">
+
+                                &larr; Previous
+
+                            </span>
+
+                        {% endif %}
+
+
+                        <span class="gb-page-current">
+
+                            {{ pagination.page }} / {{ pagination.pages }}
+
+                        </span>
+
+
+                        {% if pagination.has_next %}
+
+                            <a class="gb-page-button"
+                               href="{{ url_for(
+                                   'accounts.software_library',
+                                   q=search,
+                                   kind=kind,
+                                   page=pagination.next_num
+                               ) }}#software-library">
+
+                                Next &rarr;
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="gb-page-button gb-page-disabled">
+
+                                Next &rarr;
+
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+        {% else %}
+
+
+            <!-- =========================================
+                 EMPTY LIBRARY
+                 ========================================= -->
+
+            <div class="gs-empty-state">
+
+                <div class="gs-empty-icon">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="36"
+                         height="36"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.4"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <rect x="3" y="3"
+                              width="18"
+                              height="18"
+                              rx="3"/>
+
+                        <path d="M3 9h18"/>
+
+                        <path d="M9 9v12"/>
+
+                    </svg>
+
+                </div>
+
+
+                {% if search or kind != 'all' %}
+
+                    <h3>No matching software</h3>
+
+                    <p>
+
+                        No products match your current search
+                        or license type filter.
+
+                    </p>
+
+                    <a href="{{ url_for('accounts.software_library') }}"
+                       class="gs-details-button">
+
+                        Clear filters
+
+                    </a>
+
+                {% elif g.customer.company_id %}
+
+                    <h3>No software assigned</h3>
+
+                    <p>
+
+                        Your company administrator can assign
+                        available software licenses to your account.
+
+                        Assigned software will appear here.
+
+                    </p>
+
+                {% else %}
+
+                    <h3>Your software library is empty</h3>
+
+                    <p>
+
+                        Products will appear here when you
+                        purchase a subscription or receive
+                        a software license.
+
+                    </p>
+
+                    <a href="{{ url_for('accounts.billing_store') }}#plans"
+                       class="gs-download-button">
+
+                        Explore available plans
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- =================================================
+         LIBRARY INFORMATION
+         ================================================= -->
+
+    <div class="gs-library-notice">
+
+        <div class="gs-library-notice-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="22"
+                 height="22"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+                <path d="m9 12 2 2 4-4"/>
+
+            </svg>
+
+        </div>
+
+        <div>
+
+            <strong>Your software access</strong>
+
+            <p>
+
+                Your library displays products covered by your
+                currently valid software licenses.
+
+                Available downloads and releases are determined
+                by your account's licensing permissions.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<script src="{{ url_for(
+    'static',
+    filename='js/customer_software.js'
+) }}" defer></script>
+
+{% endblock %}

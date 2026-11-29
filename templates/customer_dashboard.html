@@ -163,19 +163,19 @@ My Account | Guardian Development
 
         <div>
 
-            <h2>My software</h2>
+            <h2>My Software</h2>
 
             <p class="muted">
 
                 {% if company %}
 
-                    Software licenses assigned to you
-                    by your company.
+                    Access and manage software assigned
+                    to you by your company.
 
                 {% else %}
 
-                    Your Guardian Development software
-                    and licenses.
+                    Access, download and manage your
+                    Guardian Development software.
 
                 {% endif %}
 
@@ -184,22 +184,31 @@ My Account | Guardian Development
         </div>
 
         <a class="company-action"
-           href="/products">
-            View all products
+           href="{{ url_for('accounts.software_library') }}">
+
+            View library
+
         </a>
 
     </div>
 
+
     {% if software %}
 
-        {% for product in software %}
+        <!-- Display a maximum of three products -->
+
+        {% for product in software[:3] %}
 
         <div class="personal-feature-panel">
 
             <div>
 
                 <h3>
-                    {{ product.data.get('name', product.slug) }}
+
+                    {{ product.data.get('name')
+                       or product.data.get('title')
+                       or product.slug }}
+
                 </h3>
 
                 <p class="muted">
@@ -208,20 +217,62 @@ My Account | Guardian Development
 
             </div>
 
-            {% if product.visible %}
+            <a class="company-action"
+               href="{{ url_for(
+                   'accounts.software_detail',
+                   slug=product.slug
+               ) }}">
 
-                <a class="company-action"
-                   href="{{ url_for('product', slug=product.slug) }}">
+                View software
 
-                    View product
-
-                </a>
-
-            {% endif %}
+            </a>
 
         </div>
 
         {% endfor %}
+
+
+        <!-- Additional licensed products -->
+
+        {% if software|length > 3 %}
+
+        <div class="personal-feature-panel">
+
+            <div>
+
+                <h3>
+
+                    {{ software|length - 3 }}
+
+                    additional
+                    {% if software|length == 4 %}
+                        product
+                    {% else %}
+                        products
+                    {% endif %}
+
+                </h3>
+
+                <p class="muted">
+
+                    View your complete software library
+                    to access all your licensed products.
+
+                </p>
+
+            </div>
+
+            <a class="company-action"
+               href="{{ url_for('accounts.software_library') }}">
+
+                View all {{ software|length }} products
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
 
     {% else %}
 
@@ -257,25 +308,30 @@ My Account | Guardian Development
 
         </div>
 
-        <h3>Your software library</h3>
+        <h3>Your software library is empty</h3>
 
         <p class="muted">
 
             {% if company %}
 
                 Software assigned to your account
-                will appear here when a license is assigned.
+                will appear here when your company
+                administrator assigns a license.
 
             {% else %}
 
-                Your purchased and activated software
-                will appear here when a license is assigned.
+                Your software will appear here when
+                you purchase a subscription or
+                receive a software license.
 
             {% endif %}
 
         </p>
 
+
         <!-- Explore products button -->
+
+        {% if not company %}
 
         <a class="company-action company-action-primary"
            href="/products">
@@ -328,6 +384,8 @@ My Account | Guardian Development
             </svg>
 
         </a>
+
+        {% endif %}
 
     </div>
 

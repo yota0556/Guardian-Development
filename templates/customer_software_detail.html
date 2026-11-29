@@ -1,0 +1,711 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+{{ software.name }} | Guardian Development
+{% endblock %}
+
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_billing.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_software.css') }}">
+
+
+<section class="wrap section company-management gb-billing-page gs-software-page">
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- =================================================
+         BACK TO SOFTWARE LIBRARY
+         ================================================= -->
+
+    <a href="{{ url_for('accounts.software_library') }}"
+       class="gs-back-link">
+
+        &larr; Back to My Software
+
+    </a>
+
+
+    <!-- =================================================
+         PRODUCT HEADER
+         ================================================= -->
+
+    <div class="gs-product-hero">
+
+        <div class="gs-hero-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="42"
+                 height="42"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+
+                <path d="m3.3 7 8.7 5 8.7-5"/>
+
+                <path d="M12 22V12"/>
+
+            </svg>
+
+        </div>
+
+
+        <div class="gs-hero-information">
+
+            <span class="customer-section-label">
+                GUARDIAN SOFTWARE
+            </span>
+
+            <h1>{{ software.name }}</h1>
+
+            {% if software.description %}
+
+                <p>
+                    {{ software.description | striptags }}
+                </p>
+
+            {% endif %}
+
+            <div class="gs-license-types">
+
+                {% for license_type in software.license_types %}
+
+                    <span class="gs-license-badge">
+
+                        {{ license_type }}
+
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <div class="gs-hero-actions">
+
+            <span class="gs-access-status">
+
+                <span class="gs-status-dot"></span>
+
+                Active access
+
+            </span>
+
+            {% if software.latest_release %}
+
+                <form method="post"
+                      action="{{ url_for(
+                          'accounts.software_download',
+                          slug=software.slug,
+                          release_id=software.latest_release.id
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="gs-download-button">
+
+                        Download latest version
+
+                    </button>
+
+                </form>
+
+                <small>
+
+                    Version {{ software.latest_release.version }}
+
+                </small>
+
+            {% else %}
+
+                <button type="button"
+                        class="gs-download-button gs-disabled-button"
+                        disabled>
+
+                    Coming soon
+
+                </button>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         NOTIFICATIONS
+         ================================================= -->
+
+    {% for message in get_flashed_messages() %}
+
+        <div class="gb-notice" role="status">
+
+            {{ message }}
+
+        </div>
+
+    {% endfor %}
+
+
+    <!-- =================================================
+         PRODUCT STATISTICS
+         ================================================= -->
+
+    <div class="gb-stat-grid">
+
+        <div class="gb-stat-card">
+
+            <span>Latest version</span>
+
+            <strong>
+
+                {% if software.latest_release %}
+
+                    {{ software.latest_release.version }}
+
+                {% else %}
+
+                    Unreleased
+
+                {% endif %}
+
+            </strong>
+
+            <small>Latest stable release</small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Active licenses</span>
+
+            <strong class="gb-stat-active">
+
+                {{ software.license_count }}
+
+            </strong>
+
+            <small>Licenses granting software access</small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Access expiration</span>
+
+            <strong class="gs-expiration-stat">
+
+                {% if software.permanent %}
+
+                    No expiration
+
+                {% elif software.expires %}
+
+                    {{ software.expires.strftime('%b %d, %Y') }}
+
+                {% else %}
+
+                    Unavailable
+
+                {% endif %}
+
+            </strong>
+
+            <small>Based on your current licenses</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         LICENSE INFORMATION
+         ================================================= -->
+
+    <section class="gs-detail-section"
+             id="licenses">
+
+        <div class="gb-section-heading">
+
+            <h2>Your licenses</h2>
+
+            <p>
+
+                View the individual licenses currently
+                granting access to this product.
+
+            </p>
+
+        </div>
+
+
+        <div class="gs-license-list">
+
+            {% for license in software.licenses %}
+
+                <article class="gs-license-card">
+
+                    <div class="gs-license-card-heading">
+
+                        <div>
+
+                            <h3>
+
+                                {{ license_labels.get(
+                                    license.kind,
+                                    license.kind | title
+                                ) }}
+
+                                License
+
+                            </h3>
+
+                            <span class="gs-license-reference">
+
+                                License #{{ license.id }}
+
+                            </span>
+
+                        </div>
+
+                        <span class="gs-access-status">
+
+                            <span class="gs-status-dot"></span>
+
+                            Active
+
+                        </span>
+
+                    </div>
+
+
+                    <div class="gs-license-information">
+
+                        <div class="gs-information-item">
+
+                            <span>License source</span>
+
+                            <strong>
+
+                                {% if license.source == 'stripe' %}
+
+                                    Paid subscription
+
+                                {% elif license.source == 'manual' %}
+
+                                    Guardian Development
+
+                                {% else %}
+
+                                    {{ license.source | title }}
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gs-information-item">
+
+                            <span>Issued</span>
+
+                            <strong>
+
+                                {% if license.created %}
+
+                                    {{ license.created.strftime(
+                                        '%b %d, %Y'
+                                    ) }}
+
+                                {% else %}
+
+                                    Unavailable
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gs-information-item">
+
+                            <span>Expiration</span>
+
+                            <strong>
+
+                                {% if license.expires %}
+
+                                    {{ license.expires.strftime(
+                                        '%b %d, %Y'
+                                    ) }}
+
+                                {% else %}
+
+                                    No expiration
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gs-information-item">
+
+                            <span>License ownership</span>
+
+                            <strong>
+
+                                {% if license.company_id %}
+
+                                    Company
+
+                                {% else %}
+
+                                    Personal
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gs-information-item">
+
+                            <span>Product coverage</span>
+
+                            <strong>
+
+                                {% if license.product is none %}
+
+                                    All authorized products
+
+                                {% else %}
+
+                                    {{ software.name }}
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gs-information-item">
+
+                            <span>License status</span>
+
+                            <strong class="gb-stat-active">
+
+                                Valid
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    {% if license.source == 'stripe'
+                          and not g.customer.company_id %}
+
+                        <div class="gs-license-card-footer">
+
+                            <a href="{{ url_for(
+                                'accounts.billing_store',
+                                q=software.name,
+                                status='ongoing'
+                            ) }}#subscriptions"
+                               class="gs-details-button">
+
+                                Manage subscription
+
+                            </a>
+
+                        </div>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         AVAILABLE SOFTWARE RELEASES
+         ================================================= -->
+
+    <section class="gs-detail-section"
+             id="releases">
+
+        <div class="gb-section-heading">
+
+            <h2>Available releases</h2>
+
+            <p>
+
+                Download the latest stable version or
+                access previous published releases.
+
+            </p>
+
+        </div>
+
+
+        {% if releases %}
+
+            <div class="gs-release-list">
+
+                {% for release in releases %}
+
+                    <article class="gs-release-row">
+
+                        <div class="gs-release-icon">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 width="22"
+                                 height="22"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+
+                                <path d="M14 2v6h6"/>
+
+                                <path d="M12 11v7"/>
+
+                                <path d="m9 15 3 3 3-3"/>
+
+                            </svg>
+
+                        </div>
+
+
+                        <div class="gs-release-information">
+
+                            <div class="gs-release-title">
+
+                                <strong>
+
+                                    Version {{ release.version }}
+
+                                </strong>
+
+                                {% if loop.first %}
+
+                                    <span class="gs-latest-badge">
+
+                                        Latest
+
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+                            <span>
+
+                                Stable release
+
+                            </span>
+
+                        </div>
+
+
+                        <form method="post"
+                              action="{{ url_for(
+                                  'accounts.software_download',
+                                  slug=software.slug,
+                                  release_id=release.id
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit"
+                                    class="{% if loop.first %}gs-download-button{% else %}gs-details-button{% endif %}">
+
+                                Download
+
+                            </button>
+
+                        </form>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="gs-empty-state">
+
+                <h3>No releases available</h3>
+
+                <p>
+
+                    This product does not currently have
+                    any published stable releases.
+
+                    Available versions will appear here
+                    when they are released.
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- =================================================
+         DEVICE MANAGEMENT
+         ================================================= -->
+
+    <section class="gs-detail-section"
+             id="devices">
+
+        <div class="gb-section-heading">
+
+            <h2>Device management</h2>
+
+            <p>
+
+                Manage devices authorized to use your software.
+
+            </p>
+
+        </div>
+
+
+        <div class="gs-device-placeholder">
+
+            <div class="gs-device-icon">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="32"
+                     height="32"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="2" y="3"
+                          width="20"
+                          height="14"
+                          rx="2"/>
+
+                    <path d="M8 21h8"/>
+
+                    <path d="M12 17v4"/>
+
+                </svg>
+
+            </div>
+
+            <div>
+
+                <h3>Device management coming soon</h3>
+
+                <p>
+
+                    Once Guardian application authentication
+                    is available, you will be able to view
+                    and manage your authorized devices here.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         SOFTWARE ACCESS INFORMATION
+         ================================================= -->
+
+    <div class="gs-library-notice">
+
+        <div class="gs-library-notice-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="22"
+                 height="22"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+                <path d="m9 12 2 2 4-4"/>
+
+            </svg>
+
+        </div>
+
+        <div>
+
+            <strong>Software licensing</strong>
+
+            <p>
+
+                Downloading software does not create an
+                additional license or extend your existing
+                license expiration date.
+
+                Your access remains subject to your valid
+                Guardian Development licenses.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
