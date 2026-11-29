@@ -31,7 +31,24 @@
                 Dashboard
 
             </a>
+            
+            <a href="{{ url_for('admin.customers') }}"
+                class="admin-btn {{ 'active' if request.endpoint in (
+                    'admin.customers',
+                    'admin.customer_detail',
+                    'admin.company_detail'
+                ) else '' }}">
 
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="7" r="3"/>
+                    <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
+                    <path d="M16 4a3 3 0 0 1 0 6"/>
+                    <path d="M17 13a5 5 0 0 1 4 5v3"/>
+                </svg>
+
+                Customers
+
+            </a>
 
             <a class="admin-btn" href="{{ url_for('admin.licenses') }}">Licenses</a>
             <!-- New Product -->

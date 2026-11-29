@@ -33,7 +33,7 @@ from accounts import (
     now,
     digest
 )
-
+from accounts import account_available
 
 # =========================================================
 # Database models
@@ -158,17 +158,24 @@ def has_2fa(customer_id):
 
 def require_customer():
 
-    if not g.customer:
+    user = g.customer
+
+    if not account_available(user):
         abort(403)
 
-    return g.customer
+    return user
 
 
 def lock_customer(customer_id):
 
-    return Customer.query.filter_by(
+    user = Customer.query.filter_by(
         id=customer_id
     ).populate_existing().with_for_update().first_or_404()
+
+    if not account_available(user):
+        abort(403)
+
+    return user
 
 
 def revoke_sessions(customer_id, keep_current=False):
@@ -310,6 +317,8 @@ def verify_factor(record, code):
 # =========================================================
 
 def complete_login(user):
+    if not account_available(user):
+        abort(403)
 
     old_session = session.pop(
         'customer_session',
@@ -349,7 +358,7 @@ def begin_login(user):
 
     user = lock_customer(user.id)
 
-    if not user.enabled or not user.verified:
+    if not account_available(user):
         abort(403)
 
     if not has_2fa(user.id):
@@ -474,6 +483,27 @@ def register_security(accounts):
                 url_for('accounts.signin')
             )
 
+        user = db.session.get(
+            Customer,
+            challenge.customer_id
+        )
+
+        if not account_available(user):
+
+            db.session.delete(challenge)
+            db.session.commit()
+
+            session.pop(
+                'customer_login_challenge',
+                None
+            )
+
+            flash('Unable to complete sign in.')
+
+            return redirect(
+                url_for('accounts.signin')
+            )
+
         if request.method == 'POST':
 
             user = lock_customer(
@@ -488,8 +518,7 @@ def register_security(accounts):
                 not challenge
                 or challenge.expires <= now()
                 or challenge.attempts >= 5
-                or not user.enabled
-                or not user.verified
+                or not account_available(user)
             ):
                 abort(403)
 

@@ -1,0 +1,160 @@
+
+<div class="ca-table-wrap">
+
+    <table class="ca-table">
+
+        <thead>
+            <tr>
+                <th>Account</th>
+                <th>Type</th>
+                <th>Company / Employees</th>
+                <th>Status</th>
+                <th class="ca-align-right">Manage</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for row in rows %}
+
+            <tr>
+
+                <td>
+                    <div class="ca-account">
+
+                        <div class="ca-avatar">
+                            {{ row.name[:2] | upper }}
+                        </div>
+
+                        <div>
+                            <strong>{{ row.name }}</strong>
+
+                            <small>
+                                {% if row.username %}
+                                    @{{ row.username }} ·
+                                {% endif %}
+
+                                {{ row.detail }}
+                            </small>
+                        </div>
+
+                    </div>
+                </td>
+
+                <td>
+                    <span class="ca-type">
+                        {{ row.type }}
+                    </span>
+                </td>
+
+                <td>
+                    {{ row.company or '—' }}
+                </td>
+
+                <td>
+                    <span class="ca-badge
+                        {% if row.status == 'Active' %}
+                            ca-badge-active
+                        {% elif 'suspended' in row.status or row.status == 'Disabled' %}
+                            ca-badge-danger
+                        {% else %}
+                            ca-badge-warning
+                        {% endif %}">
+
+                        {{ row.status }}
+
+                    </span>
+                </td>
+
+                <td class="ca-align-right">
+
+                    {% if row.target_type == 'company' %}
+
+                        <a class="ca-btn ca-small"
+                           href="{{ url_for('admin.company_detail', company_id=row.id) }}">
+                            Manage
+                        </a>
+
+                    {% else %}
+
+                        <a class="ca-btn ca-small"
+                           href="{{ url_for('admin.customer_detail', customer_id=row.id) }}">
+                            Manage
+                        </a>
+
+                    {% endif %}
+
+                </td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="5">
+                    <div class="ca-empty">
+                        <h3>No matching accounts</h3>
+                        <p>Try changing your search or filters.</p>
+                    </div>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+<div class="ca-pagination">
+
+    <span>
+        {% if total %}
+            Showing {{ (page - 1) * per_page + 1 }}
+            – {{ [page * per_page, total] | min }}
+            of {{ total }}
+        {% else %}
+            0 results
+        {% endif %}
+    </span>
+
+    <div class="ca-pagination-buttons">
+
+        {% if page > 1 %}
+
+            <a class="ca-btn ca-small"
+               data-page="{{ page - 1 }}"
+               href="{{ url_for('admin.customers', q=search, type=type_filter, status=status_filter, page=page-1) }}">
+                Previous
+            </a>
+
+        {% else %}
+
+            <button class="ca-btn ca-small" disabled>
+                Previous
+            </button>
+
+        {% endif %}
+
+        <span>Page {{ page }} of {{ pages }}</span>
+
+        {% if page < pages %}
+
+            <a class="ca-btn ca-small"
+               data-page="{{ page + 1 }}"
+               href="{{ url_for('admin.customers', q=search, type=type_filter, status=status_filter, page=page+1) }}">
+                Next
+            </a>
+
+        {% else %}
+
+            <button class="ca-btn ca-small" disabled>
+                Next
+            </button>
+
+        {% endif %}
+
+    </div>
+
+</div>

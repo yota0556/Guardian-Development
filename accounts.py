@@ -56,6 +56,15 @@ def turnstile_context():
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
+def account_available(user, require_verified=True):
+
+    from customer_admin import account_available as check
+
+    return check(
+        user,
+        require_verified=require_verified
+    )
+
 
 class Company(db.Model):
 
@@ -472,16 +481,22 @@ def load():
         digest(raw)
     )
 
-    if customer_session and customer_session.expires > now():
+    if (
+        customer_session
+        and customer_session.expires > now()
+    ):
 
         user = db.session.get(
             Customer,
             customer_session.customer_id
         )
 
-        if user and user.enabled and user.verified:
+        if account_available(user):
 
             g.customer = user
+            return
+
+    session.pop('customer_session', None)
 
 
 @accounts.after_request
@@ -656,9 +671,7 @@ def signin():
         ).with_for_update().first()
 
         if (
-            user
-            and user.enabled
-            and user.verified
+            account_available(user)
             and user.password != '!'
             and len(password) <= 256
             and check_password_hash(
@@ -757,7 +770,10 @@ def token(raw):
             id=record.customer_id
         ).with_for_update().first()
 
-        if not user or not user.enabled:
+        if not account_available(
+            user,
+            require_verified=False
+        ):
             abort(404)
 
         record = CustomerToken.query.filter_by(
@@ -830,7 +846,10 @@ def token(raw):
         record.customer_id
     )
 
-    if not user or not user.enabled:
+    if not account_available(
+        user,
+        require_verified=False
+    ):
         abort(404)
 
     return render_template(
@@ -904,9 +923,7 @@ def company_admin():
     ).populate_existing().with_for_update().first()
 
     if (
-        not user
-        or not user.enabled
-        or not user.verified
+        not account_available(user)
         or not user.company_id
         or user.role not in ('owner', 'admin')
     ):

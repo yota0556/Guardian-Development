@@ -6,6 +6,7 @@ import os
 from management import (init, catalog, db, Release, limiter, latest_stable_release, public_download_url)
 import licensing
 from accounts import accounts
+import customer_admin
 
 load_dotenv(Path(__file__).with_name('.env'))
 app = Flask(__name__)
@@ -176,6 +177,6 @@ def migrate_license_audit_command():
     licensing.migrate_license_audit()
 
     print("License audit migration complete.")
-    
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.getenv('PORT', '8080')))

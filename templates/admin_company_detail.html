@@ -1,0 +1,567 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}{{ company.name }} | Company Management{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_admin.css') }}">
+
+<div class="ca-page">
+
+    <a class="ca-back" href="{{ url_for('admin.customers') }}">
+        &larr; Back to customers
+    </a>
+
+    <div class="ca-heading">
+
+        <div class="ca-account">
+
+            <div class="ca-avatar ca-avatar-large">
+                {{ company.name[:2] | upper }}
+            </div>
+
+            <div>
+                <span class="ca-eyebrow">COMPANY ACCOUNT</span>
+                <h1>{{ company.name }}</h1>
+                <p>Company management and license utilization.</p>
+            </div>
+
+        </div>
+
+        <span class="ca-badge
+            {{ 'ca-badge-danger' if suspension else 'ca-badge-active' }}">
+            {{ status }}
+        </span>
+
+    </div>
+
+    {% if suspension %}
+
+    <div class="ca-notice ca-danger">
+        <strong>This company is suspended by Guardian.</strong>
+        <p>{{ suspension.reason }}</p>
+        <small>
+            Suspended {{ suspension.created.strftime('%b %d, %Y at %H:%M') }} UTC
+        </small>
+    </div>
+
+    {% endif %}
+
+    <div class="ca-stats">
+
+        <div class="ca-stat">
+            <span>Total employees</span>
+            <strong>{{ stats.employees }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Active employees</span>
+            <strong>{{ stats.active_employees }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Active licenses</span>
+            <strong>{{ stats.active_licenses }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Assigned seats</span>
+            <strong>{{ stats.assigned_seats }} / {{ stats.seats }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Available seats</span>
+            <strong>{{ stats.seats - stats.assigned_seats }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Active sessions</span>
+            <strong>{{ stats.sessions }}</strong>
+        </div>
+
+    </div>
+
+    <div class="ca-two-columns">
+
+        <section class="ca-panel">
+
+            <div class="ca-panel-heading">
+                <h2>Company information</h2>
+            </div>
+
+            <dl class="ca-info">
+
+                <dt>Company name</dt>
+                <dd>{{ company.name }}</dd>
+
+                <dt>Company code</dt>
+                <dd>{{ code.code if code else 'Not assigned' }}</dd>
+
+                <dt>Internal ID</dt>
+                <dd class="ca-mono">{{ company.id }}</dd>
+
+                <dt>Account status</dt>
+                <dd>{{ status }}</dd>
+
+                <dt>Total licenses</dt>
+                <dd>{{ stats.licenses }}</dd>
+
+                <dt>Total employees</dt>
+                <dd>{{ stats.employees }}</dd>
+
+            </dl>
+
+        </section>
+
+        <section class="ca-panel">
+
+            <div class="ca-panel-heading">
+                <div>
+                    <h2>Administrative actions</h2>
+                    <p>Actions here can affect the entire organization.</p>
+                </div>
+            </div>
+
+            <form method="post" class="ca-action-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label for="company-action">Action</label>
+
+                <select name="action"
+                        id="company-action"
+                        required>
+
+                    <option value="note">
+                        Add administrative note
+                    </option>
+
+                    <option value="revoke_sessions">
+                        Revoke all employee sessions
+                    </option>
+
+                    {% if suspension %}
+
+                    <option value="reinstate">
+                        Reinstate company
+                    </option>
+
+                    {% else %}
+
+                    <option value="suspend">
+                        Suspend entire company
+                    </option>
+
+                    {% endif %}
+
+                </select>
+
+                <label for="company-reason">Reason or note</label>
+
+                <textarea name="reason"
+                          id="company-reason"
+                          rows="4"
+                          maxlength="2000"
+                          required
+                          placeholder="Enter the reason for this action..."></textarea>
+
+                <p class="ca-muted">
+                    Company suspension restricts all employee accounts.
+                    Licenses and existing assignments are preserved.
+                </p>
+
+                <label class="ca-confirm">
+                    <input type="checkbox" required>
+                    I confirm the selected company-wide action.
+                </label>
+
+                <button type="submit" class="ca-btn ca-primary">
+                    Apply action
+                </button>
+
+            </form>
+
+        </section>
+
+    </div>
+
+    <section class="ca-panel">
+
+        <div class="ca-panel-heading">
+            <div>
+                <h2>Company employees</h2>
+                <p>{{ stats.employees }} registered accounts</p>
+            </div>
+        </div>
+
+        <div class="ca-table-wrap">
+
+            <table class="ca-table">
+
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Role</th>
+                        <th>Verified</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for employee in employees %}
+
+                    {% set employee_status = employee_statuses[employee.id] %}
+
+                    <tr>
+
+                        <td>
+                            <div class="ca-account">
+
+                                <div class="ca-avatar">
+                                    {{ employee.name[:2] | upper }}
+                                </div>
+
+                                <div>
+                                    <strong>{{ employee.name }}</strong>
+                                    <small>{{ employee.email }}</small>
+                                </div>
+
+                            </div>
+                        </td>
+
+                        <td>{{ employee.role | title }}</td>
+
+                        <td>
+                            {{ 'Yes' if employee.verified else 'No' }}
+                        </td>
+
+                        <td>
+                            <span class="ca-badge
+                                {% if employee_status == 'Active' %}
+                                    ca-badge-active
+                                {% elif 'suspended' in employee_status or employee_status == 'Disabled' %}
+                                    ca-badge-danger
+                                {% else %}
+                                    ca-badge-warning
+                                {% endif %}">
+
+                                {{ employee_status }}
+
+                            </span>
+                        </td>
+
+                        <td class="ca-align-right">
+                            <a class="ca-btn ca-small"
+                               href="{{ url_for('admin.customer_detail', customer_id=employee.id) }}">
+                                Manage
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="ca-empty">
+                            No registered employees.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <section class="ca-panel">
+
+        <div class="ca-panel-heading">
+            <div>
+                <h2>Company licenses</h2>
+                <p>License status and seat utilization.</p>
+            </div>
+
+            <a class="ca-btn" href="{{ url_for('admin.licenses') }}">
+                License management
+            </a>
+        </div>
+
+        {% if suspension %}
+        <div class="ca-notice">
+            License and seat statistics reflect the underlying licenses.
+            Employee access is currently blocked by company suspension.
+        </div>
+        {% endif %}
+
+        <div class="ca-table-wrap">
+
+            <table class="ca-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Type</th>
+                        <th>Source</th>
+                        <th>Seat utilization</th>
+                        <th>Expiration (UTC)</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for lic in licenses %}
+
+                    {% set used = assignments.get(lic.id, 0) %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ lic.product or 'All products' }}</strong>
+                            <small>License #{{ lic.id }}</small>
+                        </td>
+
+                        <td>{{ lic.kind | title }}</td>
+
+                        <td>{{ lic.source | title }}</td>
+
+                        <td>
+
+                            <div class="ca-seat-usage">
+
+                                <span>
+                                    {{ used }} / {{ lic.seat_count }}
+                                </span>
+
+                                <progress
+                                    class="ca-progress"
+                                    value="{{ used }}"
+                                    max="{{ lic.seat_count }}"
+                                    aria-label="Assigned seats">
+                                </progress>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+                            {{ lic.expires.strftime('%b %d, %Y %H:%M') if lic.expires else 'Never' }}
+                        </td>
+
+                        <td>
+
+                            {% if lic.revoked %}
+                                <span class="ca-badge ca-badge-danger">Revoked</span>
+                            {% elif lic.suspended %}
+                                <span class="ca-badge ca-badge-danger">Suspended</span>
+                            {% elif lic.active %}
+                                <span class="ca-badge ca-badge-active">Active</span>
+                            {% else %}
+                                <span class="ca-badge ca-badge-warning">Expired</span>
+                            {% endif %}
+
+                        </td>
+
+                        <td class="ca-align-right">
+                            <a class="ca-btn ca-small"
+                               href="{{ url_for('admin.license_detail', lid=lic.id) }}">
+                                Manage
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="7" class="ca-empty">
+                            No company licenses.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <section class="ca-panel">
+
+        <div class="ca-panel-heading">
+            <div>
+                <h2>Guardian administrative history</h2>
+                <p>Internal administrative actions and company notes.</p>
+            </div>
+        </div>
+
+        <form method="get" class="ca-audit-search">
+
+            <input type="search"
+                   name="audit_q"
+                   value="{{ audit_q }}"
+                   maxlength="150"
+                   aria-label="Search administrative history"
+                   placeholder="Search administrative history...">
+
+            <button class="ca-btn" type="submit">
+                Search
+            </button>
+
+        </form>
+
+        <div class="ca-table-wrap">
+
+            <table class="ca-table">
+
+                <thead>
+                    <tr>
+                        <th>Date (UTC)</th>
+                        <th>Administrator</th>
+                        <th>Action</th>
+                        <th>Reason / Note</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for entry in history.items %}
+
+                    <tr>
+
+                        <td>
+                            {{ entry.created.strftime('%b %d, %Y %H:%M') }}
+                        </td>
+
+                        <td>{{ entry.actor_name }}</td>
+
+                        <td>
+                            {{ entry.action | replace('_', ' ') | title }}
+                        </td>
+
+                        <td class="ca-note">{{ entry.reason }}</td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="4" class="ca-empty">
+                            No matching administrative history.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="ca-pagination">
+
+            <span>{{ history.total }} records</span>
+
+            <div class="ca-pagination-buttons">
+
+                {% if history.has_prev %}
+                <a class="ca-btn ca-small"
+                   href="{{ url_for('admin.company_detail', company_id=company.id, audit_q=audit_q, audit_page=history.prev_num) }}">
+                    Previous
+                </a>
+                {% endif %}
+
+                <span>
+                    Page {{ history.page }} of {{ history.pages or 1 }}
+                </span>
+
+                {% if history.has_next %}
+                <a class="ca-btn ca-small"
+                   href="{{ url_for('admin.company_detail', company_id=company.id, audit_q=audit_q, audit_page=history.next_num) }}">
+                    Next
+                </a>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="ca-panel">
+
+        <div class="ca-panel-heading">
+            <div>
+                <h2>Company activity</h2>
+                <p>Most recent 50 actions recorded within the company.</p>
+            </div>
+        </div>
+
+        <div class="ca-table-wrap">
+
+            <table class="ca-table">
+
+                <thead>
+                    <tr>
+                        <th>Date (UTC)</th>
+                        <th>Actor ID</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for entry in company_activity %}
+
+                    <tr>
+
+                        <td>
+                            {{ entry.created.strftime('%b %d, %Y %H:%M') }}
+                        </td>
+
+                        <td class="ca-mono">
+                            {{ entry.actor_id or 'System' }}
+                        </td>
+
+                        <td class="ca-note">
+                            {{ entry.action }}
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="3" class="ca-empty">
+                            No company activity recorded.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

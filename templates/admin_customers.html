@@ -1,0 +1,164 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}Customers | Guardian Development{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_admin.css') }}">
+
+<div class="ca-page">
+
+    <div class="ca-heading">
+        <div>
+            <span class="ca-eyebrow">ACCOUNT MANAGEMENT</span>
+            <h1>Customers</h1>
+            <p>Manage personal accounts, companies, employees and account access.</p>
+        </div>
+    </div>
+
+    <div class="ca-stats">
+
+        <div class="ca-stat">
+            <span>Personal accounts</span>
+            <strong>{{ stats.personal }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Companies</span>
+            <strong>{{ stats.companies }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Employees</span>
+            <strong>{{ stats.employees }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Suspensions</span>
+            <strong class="ca-red">{{ stats.suspended }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Pending verification</span>
+            <strong>{{ stats.pending }}</strong>
+        </div>
+
+        <div class="ca-stat">
+            <span>Active sessions</span>
+            <strong>{{ stats.sessions }}</strong>
+        </div>
+
+    </div>
+
+    <section class="ca-panel">
+
+        <div class="ca-panel-heading">
+            <div>
+                <h2>Customer directory</h2>
+                <p id="ca-result-count" aria-live="polite">
+                    {{ total }} matching accounts
+                </p>
+            </div>
+        </div>
+
+        <form id="ca-search-form"
+              class="ca-filters"
+              method="get"
+              action="{{ url_for('admin.customers') }}"
+              data-search-url="{{ url_for('admin.search_customers') }}">
+
+            <div class="ca-search-field">
+                <label for="ca-search">Search customers</label>
+
+                <input type="search"
+                       id="ca-search"
+                       name="q"
+                       value="{{ search }}"
+                       maxlength="150"
+                       placeholder="Name, username, email or company ID..."
+                       autocomplete="off">
+            </div>
+
+            <div>
+                <label for="ca-type">Account type</label>
+
+                <select id="ca-type" name="type">
+                    <option value="">All accounts</option>
+
+                    <option value="personal"
+                        {{ 'selected' if type_filter == 'personal' }}>
+                        Personal
+                    </option>
+
+                    <option value="company"
+                        {{ 'selected' if type_filter == 'company' }}>
+                        Companies
+                    </option>
+
+                    <option value="employee"
+                        {{ 'selected' if type_filter == 'employee' }}>
+                        Employees
+                    </option>
+                </select>
+            </div>
+
+            <div>
+                <label for="ca-status">Status</label>
+
+                <select id="ca-status" name="status">
+                    <option value="">All statuses</option>
+
+                    <option value="active"
+                        {{ 'selected' if status_filter == 'active' }}>
+                        Active
+                    </option>
+
+                    <option value="suspended"
+                        {{ 'selected' if status_filter == 'suspended' }}>
+                        Suspended
+                    </option>
+
+                    <option value="disabled"
+                        {{ 'selected' if status_filter == 'disabled' }}>
+                        Disabled
+                    </option>
+
+                    <option value="pending"
+                        {{ 'selected' if status_filter == 'pending' }}>
+                        Pending verification
+                    </option>
+                </select>
+            </div>
+
+            <button type="submit" class="ca-btn ca-primary">
+                Search
+            </button>
+
+            <button type="button"
+                    id="ca-clear-search"
+                    class="ca-btn">
+                Clear
+            </button>
+
+        </form>
+
+        <div id="ca-search-error"
+             class="ca-notice ca-danger"
+             role="alert"
+             hidden>
+        </div>
+
+        <div id="ca-results">
+            {% include "admin_customer_results.html" %}
+        </div>
+
+    </section>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/customer_admin_search.js') }}"
+        defer></script>
+
+{% endblock %}

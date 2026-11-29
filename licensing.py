@@ -16,6 +16,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import or_, and_, case, func, text
 
 from management import db, admin, Product, limiter
+from accounts import account_available
 
 from accounts import (
     Customer,
@@ -450,11 +451,7 @@ def change_license(
 
 def entitlements(user):
 
-    if (
-        not user
-        or not user.enabled
-        or not user.verified
-    ):
+    if not account_available(user):
         return []
 
     assigned = (
@@ -1171,9 +1168,18 @@ def search_license_holders():
 
     results = []
 
+    from customer_admin import (
+        is_guardian_suspended,
+        get_suspension
+    )
+
     for person in people:
 
-        if not person.enabled:
+        if is_guardian_suspended(person):
+
+            status = 'Guardian suspended'
+
+        elif not person.enabled:
 
             status = 'Disabled'
 
@@ -1216,6 +1222,11 @@ def search_license_holders():
             or code == search
         )
 
+        suspension = get_suspension(
+            'company',
+            company.id
+        )
+
         results.append({
 
             'value': f'company:{company.id}',
@@ -1229,7 +1240,10 @@ def search_license_holders():
                 if code else 'Company account'
             ),
 
-            'status': '',
+            'status': (
+                'Guardian suspended'
+                if suspension else 'Active'
+            ),
 
             '_exact': exact
 
@@ -1665,8 +1679,7 @@ def company_licenses():
 
             if (
                 not lic.active
-                or not user.enabled
-                or not user.verified
+                or not account_available(user)
             ):
 
                 abort(400)
