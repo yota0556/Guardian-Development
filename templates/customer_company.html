@@ -138,9 +138,11 @@ Company Dashboard | Guardian Development
               action="{{ url_for('accounts.company_dashboard') }}"
               class="company-filter-form">
 
-            <!-- Search field -->
 
-            <div class="company-search-field">
+            <!-- Live employee search -->
+
+            <div class="company-search-field"
+                 id="employee-search-wrapper">
 
                 <svg xmlns="http://www.w3.org/2000/svg"
                      width="19"
@@ -159,11 +161,36 @@ Company Dashboard | Guardian Development
                 </svg>
 
                 <input type="search"
+                       id="employee-search"
                        name="q"
                        value="{{ search }}"
                        maxlength="150"
+                       autocomplete="off"
                        aria-label="Search employees"
+                       aria-controls="employee-suggestions"
+                       data-suggestions-url="{{ url_for(
+                           'accounts.employee_suggestions'
+                       ) }}"
                        placeholder="Search name, username or email...">
+
+
+                <!-- Dynamic search suggestions -->
+
+                <div id="employee-suggestions"
+                     class="company-search-suggestions"
+                     aria-label="Employee suggestions"
+                     hidden>
+
+                </div>
+
+
+                <!-- Accessibility announcements -->
+
+                <span id="employee-search-announcement"
+                      class="company-search-sr-only"
+                      aria-live="polite">
+
+                </span>
 
             </div>
 
@@ -171,6 +198,7 @@ Company Dashboard | Guardian Development
             <!-- Filter controls -->
 
             <div class="company-filter-controls">
+
 
                 <!-- Role filter -->
 
@@ -343,11 +371,17 @@ Company Dashboard | Guardian Development
 
             <div class="company-employee-header">
 
+
+                <!-- Employee avatar -->
+
                 <div class="company-employee-avatar">
 
                     {{ e.name[0] | upper }}
 
                 </div>
+
+
+                <!-- Employee identity -->
 
                 <div class="company-employee-identity">
 
@@ -447,6 +481,7 @@ Company Dashboard | Guardian Development
                   ) %}
 
             <div class="company-employee-actions">
+
 
                 <!-- Edit employee -->
 
@@ -902,6 +937,7 @@ Company Dashboard | Guardian Development
                 <p>
 
                     Actor:
+
                     {{ audit_actors.get(
                         log.actor_id,
                         log.actor_id
@@ -940,5 +976,13 @@ Company Dashboard | Guardian Development
     </div>
 
 </section>
+
+
+<!-- Live employee search functionality -->
+
+<script src="{{ url_for(
+    'static',
+    filename='js/employee_search.js'
+) }}" defer></script>
 
 {% endblock %}

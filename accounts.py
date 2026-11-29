@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr
 from captcha import verify_turnstile
+from flask import jsonify
+from sqlalchemy import or_
 
 from flask import (
     Blueprint,
@@ -1409,6 +1411,143 @@ def employee_action(uid, action):
     return redirect(
         url_for('accounts.company_dashboard')
     )
+
+@accounts.get('/company/employees/suggestions')
+@limiter.limit('120 per minute')
+def employee_suggestions():
+
+    actor = company_admin()
+
+    search = request.args.get(
+        'q', ''
+    ).strip()[:150]
+
+    role_filter = request.args.get(
+        'role', 'all'
+    )
+
+    status_filter = request.args.get(
+        'status', 'all'
+    )
+
+    def respond(results):
+
+        response = jsonify(results)
+
+        response.headers['Cache-Control'] = (
+            'no-store, private'
+        )
+
+        return response
+
+    # Require at least two characters.
+
+    if len(search) < 2:
+        return respond([])
+
+    # Restrict all results to the administrator's company.
+
+    query = Customer.query.filter_by(
+        company_id=actor.company_id
+    )
+
+    # Escape SQL wildcard characters.
+
+    escaped = (
+        search
+        .replace('\\', '\\\\')
+        .replace('%', '\\%')
+        .replace('_', '\\_')
+    )
+
+    pattern = f'%{escaped}%'
+
+    query = query.filter(
+        or_(
+            Customer.name.ilike(
+                pattern, escape='\\'
+            ),
+            Customer.username.ilike(
+                pattern, escape='\\'
+            ),
+            Customer.email.ilike(
+                pattern, escape='\\'
+            )
+        )
+    )
+
+    # Apply the existing role filter.
+
+    if role_filter in ('owner', 'admin', 'member'):
+
+        query = query.filter_by(
+            role=role_filter
+        )
+
+    # Apply the existing status filter.
+
+    if status_filter == 'active':
+
+        query = query.filter_by(
+            enabled=True,
+            verified=True
+        )
+
+    elif status_filter == 'pending':
+
+        query = query.filter_by(
+            enabled=True,
+            verified=False
+        )
+
+    elif status_filter == 'disabled':
+
+        query = query.filter_by(
+            enabled=False
+        )
+
+    # Limit autocomplete results.
+
+    employees = query.with_entities(
+        Customer.name,
+        Customer.username,
+        Customer.email,
+        Customer.role,
+        Customer.enabled,
+        Customer.verified
+    ).order_by(
+        db.func.lower(Customer.name),
+        Customer.id
+    ).limit(8).all()
+
+    results = []
+
+    for employee in employees:
+
+        if not employee.enabled:
+            status = 'Disabled'
+
+        elif not employee.verified:
+            status = 'Pending activation'
+
+        else:
+            status = 'Active'
+
+        results.append({
+            'name': employee.name,
+            'username': employee.username,
+            'email': employee.email,
+
+            'role': (
+                'Employee'
+                if employee.role == 'member'
+                else employee.role.capitalize()
+            ),
+
+            'status': status
+        })
+
+    return respond(results)
 
 from account_settings import register_settings
 from account_security import register_security
