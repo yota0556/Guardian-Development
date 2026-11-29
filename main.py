@@ -22,6 +22,7 @@ import customer_admin
 import billing
 import billing_admin
 import billing_checkout
+import billing_webhooks
 
 load_dotenv(Path(__file__).with_name('.env'))
 
