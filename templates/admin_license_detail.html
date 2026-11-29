@@ -1,0 +1,1543 @@
+{% extends 'admin_base.html' %}
+
+{% block admin_content %}
+
+{% set status = 'revoked' if lic.revoked else
+    'suspended' if lic.suspended else
+    'active' if lic.active else 'expired' %}
+
+{% set product_name = product.data.get('name', product.slug)
+    if product else 'All products' %}
+
+{% set actor_labels = {
+    'administrator': 'Administrator',
+    'company': 'Company administrator',
+    'stripe': 'Stripe',
+    'system': 'System',
+    'legacy': 'Legacy'
+} %}
+
+{% set field_labels = {
+    'kind': 'License type',
+    'seat_count': 'Seat count',
+    'expires': 'Expiration',
+    'suspended': 'Suspended',
+    'revoked': 'Revoked',
+    'assigned_customer': 'Assigned customer',
+    'employee_name': 'Employee name'
+} %}
+
+<div class="guardian-licensing guardian-license-detail">
+
+    <!-- Page heading -->
+
+    <div class="guardian-detail-heading">
+
+        <div>
+
+            <a href="{{ url_for('admin.licenses') }}"
+               class="guardian-detail-back">
+
+                <svg width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="m12 19-7-7 7-7"/>
+                    <path d="M5 12h14"/>
+
+                </svg>
+
+                Back to licenses
+
+            </a>
+
+            <div class="guardian-license-eyebrow">
+                LICENSE MANAGEMENT
+            </div>
+
+            <h1>Manage license</h1>
+
+            <p>
+                Manage software access, license configuration,
+                seat assignments and activity history.
+            </p>
+
+        </div>
+
+        <div class="guardian-detail-id">
+            License #{{ lic.id }}
+        </div>
+
+    </div>
+
+
+    <!-- Flash messages -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+
+        {% for category, message in messages %}
+
+            <div class="guardian-detail-alert
+                {{ 'guardian-detail-alert-error'
+                    if category == 'error'
+                    else 'guardian-detail-alert-success' }}">
+
+                {{ message }}
+
+            </div>
+
+        {% endfor %}
+
+    {% endwith %}
+
+
+    <!-- License overview -->
+
+    <section class="guardian-license-card">
+
+        <div class="guardian-detail-overview">
+
+            <div class="guardian-detail-product">
+
+                <div class="guardian-detail-product-icon">
+
+                    <svg width="28" height="28" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <path d="M3 9h18"/>
+                        <path d="M9 9v12"/>
+
+                    </svg>
+
+                </div>
+
+                <div>
+
+                    <h2>{{ product_name }}</h2>
+
+                    <p>
+
+                        {{ 'Company license'
+                            if lic.company_id
+                            else 'Personal license' }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <span class="guardian-license-status status-{{ status }}">
+
+                <span class="guardian-detail-status-dot"></span>
+
+                {{ status | capitalize }}
+
+            </span>
+
+        </div>
+
+
+        <div class="guardian-detail-overview-grid">
+
+            <div class="guardian-detail-field">
+
+                <span>License holder</span>
+
+                <strong>
+                    {{ holder.name if holder else 'Unknown account' }}
+                </strong>
+
+                {% if holder and lic.customer_id %}
+
+                    <small>{{ holder.email }}</small>
+
+                {% endif %}
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>Account type</span>
+
+                <strong>
+                    {{ 'Company' if lic.company_id else 'Personal' }}
+                </strong>
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>License type</span>
+
+                <strong>{{ lic.kind | capitalize }}</strong>
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>License source</span>
+
+                <strong>
+
+                    {{ 'Stripe'
+                        if lic.source == 'stripe'
+                        else 'Manual' }}
+
+                </strong>
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>Licensed seats</span>
+
+                <strong>{{ '{:,}'.format(lic.seat_count) }}</strong>
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>Expiration</span>
+
+                <strong>
+
+                    {% if lic.expires %}
+
+                        {{ lic.expires.strftime('%b %d, %Y') }}
+
+                    {% else %}
+
+                        Never
+
+                    {% endif %}
+
+                </strong>
+
+                {% if lic.expires %}
+
+                    <small>
+                        {{ lic.expires.strftime('%H:%M') }} UTC
+                    </small>
+
+                {% endif %}
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>Created</span>
+
+                <strong>
+                    {{ lic.created.strftime('%b %d, %Y') }}
+                </strong>
+
+                <small>
+                    {{ lic.created.strftime('%H:%M') }} UTC
+                </small>
+
+            </div>
+
+            <div class="guardian-detail-field">
+
+                <span>License ID</span>
+
+                <strong>#{{ lic.id }}</strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Status information -->
+
+    {% if lic.revoked %}
+
+        <div class="guardian-detail-notice notice-danger">
+
+            <svg width="22" height="22" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round">
+
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 8v4"/>
+                <path d="M12 16h.01"/>
+
+            </svg>
+
+            <div>
+
+                <strong>This license has been permanently revoked.</strong>
+
+                <p>
+                    Software access has been removed.
+                    This license cannot be reinstated or modified.
+                    Its audit history remains available.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% elif lic.suspended %}
+
+        <div class="guardian-detail-notice notice-warning">
+
+            <svg width="22" height="22" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round">
+
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M10 8v8"/>
+                <path d="M14 8v8"/>
+
+            </svg>
+
+            <div>
+
+                <strong>This license is currently suspended.</strong>
+
+                <p>
+                    This license does not currently grant software access.
+                    Reinstating it restores eligibility, provided the
+                    license has not expired.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% elif not lic.active %}
+
+        <div class="guardian-detail-notice notice-warning">
+
+            <svg width="22" height="22" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round">
+
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+
+            </svg>
+
+            <div>
+
+                <strong>This license has expired.</strong>
+
+                <p>
+                    This license no longer grants software access.
+                    Manual licenses can be renewed by updating
+                    their expiration date.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Configuration and management -->
+
+    <div class="guardian-detail-management-grid">
+
+        <!-- Configuration -->
+
+        <section class="guardian-license-card">
+
+            <div class="guardian-detail-section-heading">
+
+                <div class="guardian-detail-section-icon">
+
+                    <svg width="22" height="22" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round">
+
+                        <path d="M4 7h16"/>
+                        <path d="M4 12h16"/>
+                        <path d="M4 17h16"/>
+
+                        <circle cx="8" cy="7" r="2"/>
+                        <circle cx="16" cy="12" r="2"/>
+                        <circle cx="10" cy="17" r="2"/>
+
+                    </svg>
+
+                </div>
+
+                <div>
+
+                    <h2>License configuration</h2>
+
+                    <p>Manage the terms of this license.</p>
+
+                </div>
+
+            </div>
+
+            {% if lic.source == 'manual' and not lic.revoked %}
+
+                <form method="POST"
+                      action="{{ url_for('admin.license_detail', lid=lic.id) }}"
+                      class="guardian-detail-form">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="action"
+                           value="edit">
+
+                    <div class="guardian-detail-input">
+
+                        <label for="license-kind">License type</label>
+
+                        <select id="license-kind" name="kind" required>
+
+                            {% for kind in kinds %}
+
+                                {% if lic.product or kind == 'developer' %}
+
+                                    <option value="{{ kind }}"
+                                        {% if lic.kind == kind %}selected{% endif %}>
+
+                                        {{ kind | capitalize }}
+
+                                    </option>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="guardian-detail-input">
+
+                        <label for="license-seats">Seat count</label>
+
+                        <input type="number"
+                               id="license-seats"
+                               name="seats"
+                               value="{{ lic.seat_count }}"
+                               min="{{ [assigned | length, 1] | max }}"
+                               max="{{ 1 if lic.customer_id else 100000 }}"
+                               {% if lic.customer_id %}readonly{% endif %}
+                               required>
+
+                        <small>
+
+                            {% if lic.customer_id %}
+
+                                Personal licenses are limited to one seat.
+
+                            {% else %}
+
+                                Cannot be reduced below the number
+                                of assigned employees.
+
+                            {% endif %}
+
+                        </small>
+
+                    </div>
+
+                    <div class="guardian-detail-input">
+
+                        <label for="license-expires">
+                            Expiration date (UTC)
+                        </label>
+
+                        <input type="datetime-local"
+                               id="license-expires"
+                               name="expires"
+                               step="any"
+                               value="{{ lic.expires.isoformat()
+                                   if lic.expires else '' }}">
+
+                        <small>
+                            Leave empty for a non-expiring license
+                            where the selected license type permits it.
+                        </small>
+
+                    </div>
+
+                    <div class="guardian-detail-input">
+
+                        <label for="license-edit-reason">
+                            Reason for change
+                        </label>
+
+                        <textarea id="license-edit-reason"
+                                  name="reason"
+                                  rows="3"
+                                  maxlength="2000"
+                                  placeholder="Explain why this license is being modified..."
+                                  required></textarea>
+
+                        <small>
+                            This reason will be recorded in the audit history.
+                        </small>
+
+                    </div>
+
+                    <button type="submit"
+                            class="guardian-detail-button detail-primary">
+
+                        <svg width="17" height="17" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round"
+                             stroke-linejoin="round">
+
+                            <path d="m20 6-11 11-5-5"/>
+
+                        </svg>
+
+                        Save changes
+
+                    </button>
+
+                </form>
+
+            {% elif lic.revoked %}
+
+                <div class="guardian-detail-readonly">
+
+                    <strong>Configuration locked</strong>
+
+                    <p>
+                        Permanently revoked licenses cannot be modified.
+                    </p>
+
+                </div>
+
+            {% else %}
+
+                <div class="guardian-detail-readonly">
+
+                    <strong>Managed by Stripe</strong>
+
+                    <p>
+                        License type, seat count and expiration are
+                        controlled by the associated billing subscription.
+                    </p>
+
+                    <p>
+                        Administrative suspension remains available
+                        independently of billing.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- License actions -->
+
+        <section class="guardian-license-card">
+
+            <div class="guardian-detail-section-heading">
+
+                <div class="guardian-detail-section-icon">
+
+                    <svg width="22" height="22" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+                    </svg>
+
+                </div>
+
+                <div>
+
+                    <h2>License actions</h2>
+
+                    <p>Control access granted by this license.</p>
+
+                </div>
+
+            </div>
+
+            {% if not lic.revoked %}
+
+                <!-- Suspend or reinstate -->
+
+                <div class="guardian-detail-action-panel
+                    {{ 'action-success'
+                        if lic.suspended
+                        else 'action-warning' }}">
+
+                    <h3>
+
+                        {{ 'Reinstate license'
+                            if lic.suspended
+                            else 'Suspend license' }}
+
+                    </h3>
+
+                    <p>
+
+                        {% if lic.suspended %}
+
+                            Remove the administrative suspension.
+                            Normal expiration and entitlement
+                            requirements will still apply.
+
+                        {% else %}
+
+                            Temporarily remove access granted by
+                            this license without deleting the license
+                            or its existing seat assignments.
+
+                        {% endif %}
+
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for('admin.license_detail', lid=lic.id) }}"
+                          class="guardian-detail-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="{{ 'reinstate'
+                                   if lic.suspended
+                                   else 'suspend' }}">
+
+                        <div class="guardian-detail-input">
+
+                            <label for="suspension-reason">
+                                Reason
+                            </label>
+
+                            <textarea id="suspension-reason"
+                                      name="reason"
+                                      rows="2"
+                                      maxlength="2000"
+                                      placeholder="Enter a reason..."
+                                      required></textarea>
+
+                        </div>
+
+                        <button type="submit"
+                                class="guardian-detail-button
+                                {{ 'detail-success'
+                                    if lic.suspended
+                                    else 'detail-warning' }}">
+
+                            {{ 'Reinstate license'
+                                if lic.suspended
+                                else 'Suspend license' }}
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- Permanent revocation -->
+
+                {% if lic.source == 'manual' %}
+
+                    <div class="guardian-detail-action-panel action-danger">
+
+                        <h3>Permanently revoke license</h3>
+
+                        <p>
+                            Permanently remove access granted by this
+                            license. This action cannot be reversed.
+                            The license and its audit history will be retained.
+                        </p>
+
+                        <details class="guardian-detail-revoke">
+
+                            <summary>
+                                Revoke license
+                            </summary>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin.license_detail', lid=lic.id) }}"
+                                  class="guardian-detail-form">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="revoke">
+
+                                <div class="guardian-detail-input">
+
+                                    <label for="revocation-reason">
+                                        Reason for revocation
+                                    </label>
+
+                                    <textarea id="revocation-reason"
+                                              name="reason"
+                                              rows="3"
+                                              maxlength="2000"
+                                              placeholder="Explain why this license is being revoked..."
+                                              required></textarea>
+
+                                </div>
+
+                                <label class="guardian-detail-confirm">
+
+                                    <input type="checkbox" required>
+
+                                    <span>
+                                        I understand that this action
+                                        cannot be reversed.
+                                    </span>
+
+                                </label>
+
+                                <button type="submit"
+                                        class="guardian-detail-button detail-danger">
+
+                                    Permanently revoke
+
+                                </button>
+
+                            </form>
+
+                        </details>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="guardian-detail-readonly">
+
+                        <strong>Stripe-managed license</strong>
+
+                        <p>
+                            Permanent billing changes must be handled
+                            through the billing system. Use suspension
+                            to administratively restrict access.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            {% else %}
+
+                <div class="guardian-detail-readonly">
+
+                    <strong>No actions available</strong>
+
+                    <p>
+                        This license has been permanently revoked.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </div>
+
+
+    <!-- Company seat assignments -->
+
+    {% if lic.company_id %}
+
+        {% set assigned_count = assigned | length %}
+        {% set available_count = [lic.seat_count - assigned_count, 0] | max %}
+        {% set utilization = [100, assigned_count * 100 / lic.seat_count] | min %}
+
+        <section class="guardian-license-card">
+
+            <div class="guardian-detail-section-heading">
+
+                <div class="guardian-detail-section-icon">
+
+                    <svg width="22" height="22" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.9"/>
+                        <path d="M16 3.1a4 4 0 0 1 0 7.8"/>
+
+                    </svg>
+
+                </div>
+
+                <div>
+
+                    <h2>Seat assignments</h2>
+
+                    <p>Employees assigned to this company license.</p>
+
+                </div>
+
+            </div>
+
+            <div class="guardian-detail-seat-stats">
+
+                <div>
+
+                    <span>Total seats</span>
+
+                    <strong>{{ lic.seat_count }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Assigned seats</span>
+
+                    <strong>{{ assigned_count }}</strong>
+
+                </div>
+
+                <div>
+
+                    <span>Unassigned seats</span>
+
+                    <strong class="guardian-detail-green">
+                        {{ available_count }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <div class="guardian-detail-utilization">
+
+                <div class="guardian-detail-utilization-heading">
+
+                    <span>Seat utilization</span>
+
+                    <strong>{{ utilization | round | int }}%</strong>
+
+                </div>
+
+                <div class="guardian-detail-progress">
+
+                    <div style="width: {{ utilization }}%;"></div>
+
+                </div>
+
+            </div>
+
+            {% if assigned %}
+
+                <div class="guardian-detail-employee-list">
+
+                    {% for employee in assigned %}
+
+                        <div class="guardian-detail-employee">
+
+                            <div class="guardian-detail-avatar">
+
+                                {{ employee.name[:1] | upper }}
+
+                            </div>
+
+                            <div class="guardian-detail-employee-info">
+
+                                <strong>{{ employee.name }}</strong>
+
+                                <span>{{ employee.email }}</span>
+
+                            </div>
+
+                            <span class="guardian-detail-employee-role">
+
+                                {{ employee.role | capitalize }}
+
+                            </span>
+
+                            <span class="guardian-license-status
+                                {{ 'status-active'
+                                    if employee.enabled and employee.verified
+                                    else 'status-suspended' }}">
+
+                                {% if not employee.enabled %}
+
+                                    Disabled
+
+                                {% elif not employee.verified %}
+
+                                    Pending
+
+                                {% else %}
+
+                                    Active account
+
+                                {% endif %}
+
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="guardian-detail-empty">
+
+                    No employees are currently assigned to this license.
+
+                </div>
+
+            {% endif %}
+
+            <p class="guardian-detail-footnote">
+
+                Seat assignments are managed by authorized
+                company administrators. An assigned seat does not
+                grant access while its license is suspended,
+                expired or revoked.
+
+            </p>
+
+        </section>
+
+    {% endif %}
+
+
+    <!-- Administrative notes -->
+
+    <section class="guardian-license-card">
+
+        <div class="guardian-detail-section-heading">
+
+            <div class="guardian-detail-section-icon">
+
+                <svg width="22" height="22" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <path d="M14 2v6h6"/>
+                    <path d="M8 13h8"/>
+                    <path d="M8 17h8"/>
+
+                </svg>
+
+            </div>
+
+            <div>
+
+                <h2>Administrative notes</h2>
+
+                <p>Add internal context without modifying the license.</p>
+
+            </div>
+
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('admin.license_detail', lid=lic.id) }}"
+              class="guardian-detail-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="note">
+
+            <div class="guardian-detail-input">
+
+                <label for="administrative-note">New note</label>
+
+                <textarea id="administrative-note"
+                          name="reason"
+                          rows="4"
+                          maxlength="2000"
+                          placeholder="Add an internal note about this license..."
+                          required></textarea>
+
+                <small>
+                    Notes are retained in the permanent audit history.
+                </small>
+
+            </div>
+
+            <div class="guardian-detail-form-footer">
+
+                <button type="submit"
+                        class="guardian-detail-button detail-primary">
+
+                    Add note
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- Audit history -->
+
+    <section class="guardian-license-card" id="license-audit-history">
+
+        <div class="guardian-detail-section-heading">
+
+            <div class="guardian-detail-section-icon">
+
+                <svg width="22" height="22" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.7 3"/>
+                    <path d="M3 3v6h6"/>
+                    <path d="M12 7v5l3 2"/>
+
+                </svg>
+
+            </div>
+
+            <div>
+
+                <h2>Audit history</h2>
+
+                <p>
+                    Administrative changes, billing activity,
+                    seat assignments and internal notes.
+                </p>
+
+            </div>
+
+            <span class="guardian-detail-audit-count">
+
+                {{ '{:,}'.format(history.total) }} records
+
+            </span>
+
+        </div>
+
+
+        <!-- Audit search -->
+
+        <form method="GET"
+              action="{{ url_for('admin.license_detail', lid=lic.id) }}#license-audit-history"
+              class="guardian-detail-audit-filters">
+
+            <div class="guardian-detail-input">
+
+                <label for="audit-search">Search activity</label>
+
+                <input type="search"
+                       id="audit-search"
+                       name="q"
+                       value="{{ q }}"
+                       maxlength="150"
+                       placeholder="Search actions, actors or notes...">
+
+            </div>
+
+            <div class="guardian-detail-input">
+
+                <label for="audit-actor">Actor type</label>
+
+                <select id="audit-actor" name="actor_type">
+
+                    <option value="">All actor types</option>
+
+                    {% for value, label in actor_labels.items() %}
+
+                        <option value="{{ value }}"
+                            {% if actor_type == value %}selected{% endif %}>
+
+                            {{ label }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <button type="submit"
+                    class="guardian-detail-button detail-primary">
+
+                Search
+
+            </button>
+
+            <a href="{{ url_for('admin.license_detail', lid=lic.id) }}#license-audit-history"
+               class="guardian-detail-button detail-secondary">
+
+                Clear
+
+            </a>
+
+        </form>
+
+
+        <!-- Audit records -->
+
+        {% if history.items %}
+
+            <div class="guardian-detail-timeline">
+
+                {% for entry in history.items %}
+
+                    {% set entry_type = entry.actor_type or 'legacy' %}
+
+                    <article class="guardian-detail-audit-entry">
+
+                        <div class="guardian-detail-timeline-icon
+                                    actor-{{ entry_type }}">
+
+                            {% if entry_type == 'stripe' %}
+
+                                <svg width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round">
+
+                                    <rect x="2" y="5" width="20" height="14" rx="3"/>
+                                    <path d="M2 10h20"/>
+                                    <path d="M6 15h4"/>
+
+                                </svg>
+
+                            {% elif entry_type == 'system' %}
+
+                                <svg width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round">
+
+                                    <rect x="3" y="4" width="18" height="7" rx="2"/>
+                                    <rect x="3" y="13" width="18" height="7" rx="2"/>
+                                    <path d="M7 7.5h.01"/>
+                                    <path d="M7 16.5h.01"/>
+
+                                </svg>
+
+                            {% elif entry_type == 'company' %}
+
+                                <svg width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round">
+
+                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                    <path d="M8 7h.01M16 7h.01"/>
+                                    <path d="M8 12h.01M16 12h.01"/>
+                                    <path d="M10 21v-5h4v5"/>
+
+                                </svg>
+
+                            {% else %}
+
+                                <svg width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round">
+
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+
+                                </svg>
+
+                            {% endif %}
+
+                        </div>
+
+                        <div class="guardian-detail-audit-body">
+
+                            <div class="guardian-detail-audit-header">
+
+                                <div>
+
+                                    <h3>{{ entry.action }}</h3>
+
+                                    <div class="guardian-detail-audit-meta">
+
+                                        <span class="guardian-detail-actor
+                                                     actor-{{ entry_type }}">
+
+                                            {{ actor_labels.get(
+                                                entry_type,
+                                                entry_type | capitalize
+                                            ) }}
+
+                                        </span>
+
+                                        <span>
+
+                                            {{ entry.actor_name or entry.actor }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <time>
+
+                                    {{ entry.created.strftime(
+                                        '%b %d, %Y · %H:%M:%S'
+                                    ) }} UTC
+
+                                </time>
+
+                            </div>
+
+
+                            <!-- Changed values -->
+
+                            {% set before = entry.before_values or {} %}
+                            {% set after = entry.after_values or {} %}
+
+                            {% if before or after %}
+
+                                <div class="guardian-detail-changes">
+
+                                    {% for key, value in after.items() %}
+
+                                        {% if key not in before
+                                              or before.get(key) != value %}
+
+                                            <div class="guardian-detail-change">
+
+                                                <span class="guardian-detail-change-label">
+
+                                                    {{ field_labels.get(
+                                                        key,
+                                                        key | replace('_', ' ') | capitalize
+                                                    ) }}
+
+                                                </span>
+
+                                                <div class="guardian-detail-change-values">
+
+                                                    <span class="change-before">
+
+                                                        {% if key not in before %}
+
+                                                            —
+
+                                                        {% elif before[key] is none %}
+
+                                                            None
+
+                                                        {% elif before[key] is sameas true %}
+
+                                                            Yes
+
+                                                        {% elif before[key] is sameas false %}
+
+                                                            No
+
+                                                        {% else %}
+
+                                                            {{ before[key] }}
+
+                                                        {% endif %}
+
+                                                    </span>
+
+                                                    <svg width="15" height="15"
+                                                         viewBox="0 0 24 24"
+                                                         fill="none"
+                                                         stroke="currentColor"
+                                                         stroke-width="2">
+
+                                                        <path d="M5 12h14"/>
+                                                        <path d="m12 5 7 7-7 7"/>
+
+                                                    </svg>
+
+                                                    <span class="change-after">
+
+                                                        {% if value is none %}
+
+                                                            None
+
+                                                        {% elif value is sameas true %}
+
+                                                            Yes
+
+                                                        {% elif value is sameas false %}
+
+                                                            No
+
+                                                        {% else %}
+
+                                                            {{ value }}
+
+                                                        {% endif %}
+
+                                                    </span>
+
+                                                </div>
+
+                                            </div>
+
+                                        {% endif %}
+
+                                    {% endfor %}
+
+                                    {% for key, value in before.items() %}
+
+                                        {% if key not in after %}
+
+                                            <div class="guardian-detail-change">
+
+                                                <span class="guardian-detail-change-label">
+
+                                                    {{ field_labels.get(
+                                                        key,
+                                                        key | replace('_', ' ') | capitalize
+                                                    ) }}
+
+                                                </span>
+
+                                                <div class="guardian-detail-change-values">
+
+                                                    <span class="change-before">
+                                                        {{ value if value is not none else 'None' }}
+                                                    </span>
+
+                                                    <span>→</span>
+
+                                                    <span class="change-after">—</span>
+
+                                                </div>
+
+                                            </div>
+
+                                        {% endif %}
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endif %}
+
+
+                            <!-- Reason or note -->
+
+                            {% if entry.reason %}
+
+                                <div class="guardian-detail-audit-reason">
+
+                                    <strong>
+
+                                        {{ 'Note'
+                                            if entry.action == 'Administrative note'
+                                            else 'Reason' }}
+
+                                    </strong>
+
+                                    <p>{{ entry.reason }}</p>
+
+                                </div>
+
+                            {% endif %}
+
+
+                            <!-- Audit metadata -->
+
+                            <details class="guardian-detail-audit-metadata">
+
+                                <summary>Record details</summary>
+
+                                <div>
+
+                                    <span>Audit record</span>
+
+                                    <code>#{{ entry.id }}</code>
+
+                                </div>
+
+                                {% if entry.actor_id %}
+
+                                    <div>
+
+                                        <span>Actor ID</span>
+
+                                        <code>{{ entry.actor_id }}</code>
+
+                                    </div>
+
+                                {% endif %}
+
+                                {% if entry.external_event_id %}
+
+                                    <div>
+
+                                        <span>External event ID</span>
+
+                                        <code>{{ entry.external_event_id }}</code>
+
+                                    </div>
+
+                                {% endif %}
+
+                            </details>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Audit pagination -->
+
+            <div class="guardian-detail-pagination">
+
+                <span>
+
+                    Showing {{ (history.page - 1) * history.per_page + 1 }}
+                    –
+                    {{ (history.page - 1) * history.per_page + history.items | length }}
+                    of {{ history.total }} records
+
+                </span>
+
+                {% if history.pages > 1 %}
+
+                    <div class="guardian-detail-page-buttons">
+
+                        {% if history.has_prev %}
+
+                            <a href="{{ url_for(
+                                'admin.license_detail',
+                                lid=lic.id,
+                                page=history.prev_num,
+                                q=q,
+                                actor_type=actor_type
+                            ) }}#license-audit-history">
+
+                                Previous
+
+                            </a>
+
+                        {% endif %}
+
+                        {% for page_number in history.iter_pages(
+                            left_edge=1,
+                            right_edge=1,
+                            left_current=2,
+                            right_current=2
+                        ) %}
+
+                            {% if page_number %}
+
+                                <a href="{{ url_for(
+                                    'admin.license_detail',
+                                    lid=lic.id,
+                                    page=page_number,
+                                    q=q,
+                                    actor_type=actor_type
+                                ) }}#license-audit-history"
+
+                                class="{{ 'active'
+                                    if page_number == history.page else '' }}"
+
+                                {% if page_number == history.page %}
+                                    aria-current="page"
+                                {% endif %}>
+
+                                    {{ page_number }}
+
+                                </a>
+
+                            {% else %}
+
+                                <span>…</span>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                        {% if history.has_next %}
+
+                            <a href="{{ url_for(
+                                'admin.license_detail',
+                                lid=lic.id,
+                                page=history.next_num,
+                                q=q,
+                                actor_type=actor_type
+                            ) }}#license-audit-history">
+
+                                Next
+
+                            </a>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% else %}
+
+            <div class="guardian-detail-empty">
+
+                <strong>
+
+                    {{ 'No matching audit records'
+                        if q or actor_type
+                        else 'No audit activity yet' }}
+
+                </strong>
+
+                <p>
+
+                    {% if q or actor_type %}
+
+                        Try changing your search or actor filter.
+
+                    {% else %}
+
+                        License activity will appear here
+                        as changes are recorded.
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/license_detail.js') }}"
+        defer></script>
+
+{% endblock %}
