@@ -3,6 +3,7 @@ import stripe
 
 from datetime import timedelta
 from flask import current_app
+from seat_recovery import recover_missing_seat_invoice
 
 from management import db
 
@@ -137,10 +138,39 @@ def reconcile_seat_change(change_id):
 
     if not change.stripe_invoice_id:
 
-        # Do not associate an arbitrary subscription
-        # invoice with an interrupted adjustment.
+        recovered = recover_missing_seat_invoice(
+            change,
+            item,
+            subscription,
+            account
+        )
 
-        return 'requires_review'
+        if not recovered:
+            return 'requires_review'
+
+        change = db.session.get(
+            BillingSeatChange,
+            change_id
+        )
+
+        if not change:
+            return 'missing'
+
+        if change.status not in (
+            'processing',
+            'awaiting_payment',
+            'requires_review'
+        ):
+            return change.status
+
+        if not change.stripe_invoice_id:
+            return 'requires_review'
+
+        # Refresh the current Stripe subscription.
+        # Payment may have completed during recovery.
+
+        return reconcile_seat_change(change_id)
+
 
     invoice = stripe_dict(
         client.v1.invoices.retrieve(
