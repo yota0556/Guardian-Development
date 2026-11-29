@@ -49,14 +49,18 @@ def stripe_mode():
     return 'unconfigured'
 
 
-def require_test_mode():
+def require_stripe_configuration():
 
-    if stripe_mode() != 'test':
+    mode = stripe_mode()
+
+    if mode not in ('test', 'live'):
 
         raise ValueError(
-            'Stripe pricing development currently '
-            'requires a test-mode API key.'
+            'Stripe is not configured. '
+            'Check your STRIPE_SECRET_KEY environment variable.'
         )
+
+    return mode
 
 
 def product_name(product):
@@ -239,7 +243,7 @@ def parse_price_form():
 
 def publish_price(price):
 
-    require_test_mode()
+    require_stripe_configuration()
 
     if price.active:
         raise ValueError('This plan is already published.')
@@ -407,7 +411,7 @@ def publish_price(price):
 
 def retire_price(price):
 
-    require_test_mode()
+    require_stripe_configuration()
 
     if not price.active:
         raise ValueError('This plan is not active.')
@@ -509,7 +513,7 @@ def billing_test_connection():
 
     try:
 
-        require_test_mode()
+        mode = require_stripe_configuration()
 
         client = stripe_client()
 
@@ -518,7 +522,8 @@ def billing_test_connection():
         )
 
         flash(
-            'Stripe test-mode connection successful.',
+            f'Stripe connection successful. '
+            f'Operating in {mode.upper()} mode.',
             'success'
         )
 

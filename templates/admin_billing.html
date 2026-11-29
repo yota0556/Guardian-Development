@@ -10,6 +10,8 @@
 
 <div class="ba-page">
 
+    <!-- Page Heading -->
+
     <div class="ba-heading">
 
         <div>
@@ -25,22 +27,55 @@
 
     </div>
 
+
+    <!-- Stripe Configuration -->
+
     <div class="ba-connection">
 
         <div>
-            <span>Stripe configuration</span>
 
-            <strong class="ba-purple">
-                {{ stripe_mode|capitalize }} mode
-            </strong>
+            <span>Stripe environment</span>
+
+            {% if stripe_mode == 'live' %}
+
+                <strong class="ba-badge ba-green">
+                    Live mode
+                </strong>
+
+            {% elif stripe_mode == 'test' %}
+
+                <strong class="ba-badge ba-yellow">
+                    Test mode
+                </strong>
+
+            {% else %}
+
+                <strong class="ba-badge ba-red">
+                    Not configured
+                </strong>
+
+            {% endif %}
+
         </div>
 
         <div>
+
             <span>Public checkout</span>
 
-            <strong>
-                {{ 'Enabled' if billing_enabled else 'Disabled' }}
-            </strong>
+            {% if billing_enabled %}
+
+                <strong class="ba-badge ba-green">
+                    Enabled
+                </strong>
+
+            {% else %}
+
+                <strong class="ba-badge ba-yellow">
+                    Disabled
+                </strong>
+
+            {% endif %}
+
         </div>
 
         <form method="post"
@@ -51,12 +86,103 @@
                    value="{{ csrf_token() }}">
 
             <button class="ba-btn" type="submit">
+
                 Test connection
+
             </button>
 
         </form>
 
+        {% if stripe_mode in ('test', 'live') %}
+
+            <a class="ba-btn"
+               href="https://dashboard.stripe.com/{{ 'test/' if stripe_mode == 'test' else '' }}products"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                Open Stripe dashboard
+
+            </a>
+
+        {% endif %}
+
     </div>
+
+
+    <!-- Environment Notice -->
+
+    {% if stripe_mode == 'live' %}
+
+        <div class="ba-notice"
+             style="border-color: rgba(234, 196, 119, 0.25);
+                    background: rgba(234, 196, 119, 0.06);">
+
+            <strong style="color: #eac477;">
+                Live Stripe environment
+            </strong>
+
+            <p style="margin: 6px 0 0;">
+
+                Products and pricing plans published here will be
+                created in your live Stripe account. Payments
+                processed through live checkout will involve
+                real money.
+
+            </p>
+
+            {% if not billing_enabled %}
+
+                <p style="margin: 6px 0 0;">
+
+                    Public checkout is currently disabled.
+                    You can still create and manage pricing plans.
+
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% elif stripe_mode == 'test' %}
+
+        <div class="ba-notice">
+
+            <strong style="color: #c49af7;">
+                Stripe test environment
+            </strong>
+
+            <p style="margin: 6px 0 0;">
+
+                Products and prices are being created in Stripe's
+                test environment. No real payments will be processed.
+
+            </p>
+
+        </div>
+
+    {% else %}
+
+        <div class="ba-notice"
+             style="border-color: rgba(255, 133, 143, 0.25);
+                    background: rgba(255, 133, 143, 0.06);">
+
+            <strong style="color: #ff858f;">
+                Stripe is not configured
+            </strong>
+
+            <p style="margin: 6px 0 0;">
+
+                Check the STRIPE_SECRET_KEY environment variable
+                in your Railway configuration.
+
+            </p>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Billing Statistics -->
 
     <div class="ba-stats">
 
@@ -82,6 +208,9 @@
 
     </div>
 
+
+    <!-- Pricing Plans -->
+
     <section class="ba-panel">
 
         <div class="ba-panel-heading">
@@ -99,14 +228,17 @@
             <table class="ba-table">
 
                 <thead>
+
                     <tr>
                         <th>Product / Plan</th>
                         <th>Price</th>
                         <th>Audience</th>
                         <th>Status</th>
                         <th>Visibility</th>
+                        <th>Stripe</th>
                         <th></th>
                     </tr>
+
                 </thead>
 
                 <tbody>
@@ -115,13 +247,20 @@
 
                     <tr>
 
+                        <!-- Product and Plan Name -->
+
                         <td>
+
                             <strong>
                                 {{ products.get(price.product, price.product) }}
                             </strong>
 
                             <small>{{ price.name }}</small>
+
                         </td>
+
+
+                        <!-- Pricing -->
 
                         <td>
 
@@ -136,20 +275,52 @@
                                 </strong>
 
                                 {% if price.interval %}
+
                                     / {{ price.interval }}
+
+                                {% elif price.billing_type == 'one_time' %}
+
+                                    <small>One-time purchase</small>
+
                                 {% endif %}
 
                                 {% if price.seat_based %}
+
                                     <small>Per seat</small>
+
                                 {% endif %}
 
                             {% endif %}
 
                         </td>
 
+
+                        <!-- Account Eligibility -->
+
                         <td>
-                            {{ price.audience|capitalize }}
+
+                            {% if price.audience == 'both' %}
+
+                                Personal &amp; company
+
+                            {% elif price.audience == 'personal' %}
+
+                                Personal
+
+                            {% elif price.audience == 'company' %}
+
+                                Company
+
+                            {% else %}
+
+                                {{ price.audience|capitalize }}
+
+                            {% endif %}
+
                         </td>
+
+
+                        <!-- Plan Status -->
 
                         <td>
 
@@ -175,9 +346,54 @@
 
                         </td>
 
+
+                        <!-- Public Visibility -->
+
                         <td>
-                            {{ 'Visible' if price.visible else 'Hidden' }}
+
+                            {% if price.visible %}
+
+                                <span class="ba-badge ba-green">
+                                    Visible
+                                </span>
+
+                            {% else %}
+
+                                <span class="ba-badge ba-yellow">
+                                    Hidden
+                                </span>
+
+                            {% endif %}
+
                         </td>
+
+
+                        <!-- Stripe Record -->
+
+                        <td>
+
+                            {% if price.billing_type == 'free' %}
+
+                                <small>Not required</small>
+
+                            {% elif price.stripe_price_id %}
+
+                                <span class="ba-badge ba-green">
+                                    Linked
+                                </span>
+
+                            {% else %}
+
+                                <span class="ba-badge ba-yellow">
+                                    Not published
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Manage Plan -->
 
                         <td>
 
@@ -220,6 +436,24 @@
         {% endif %}
 
     </section>
+
+
+    <!-- Billing Information -->
+
+    <div class="ba-notice">
+
+        <strong>Pricing management</strong>
+
+        <p style="margin: 6px 0 0;">
+
+            Retiring a pricing plan prevents new purchases without
+            cancelling existing subscriptions. To change the price
+            of a product, create a new pricing plan and retire
+            the previous one.
+
+        </p>
+
+    </div>
 
 </div>
 
