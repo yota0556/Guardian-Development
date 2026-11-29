@@ -19,10 +19,16 @@ import licensing
 from accounts import accounts
 
 import customer_admin
+import billing
+import billing_admin
+import billing_checkout
 
 load_dotenv(Path(__file__).with_name('.env'))
+
 app = Flask(__name__)
+
 init(app)
+
 app.register_blueprint(accounts)
 
 @app.context_processor
