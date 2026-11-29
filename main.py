@@ -29,6 +29,13 @@ load_dotenv(Path(__file__).with_name('.env'))
 
 app = Flask(__name__)
 
+app.config['GUARDIAN_PAYMENT_PROCESSING_READY'] = (
+    os.getenv(
+        'GUARDIAN_PAYMENT_PROCESSING_READY',
+        'false'
+    ).strip().lower() in ('true', '1', 'yes')
+)
+
 init(app)
 
 app.register_blueprint(accounts)
