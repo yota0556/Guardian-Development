@@ -468,3 +468,118 @@
     }
 
 }
+
+/* =========================================================
+   APPLICATION SEARCH AUTOCOMPLETE
+   ========================================================= */
+
+.gam-search-container {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+}
+
+.gam-search-container input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.gam-search-suggestions {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    max-height: 380px;
+    overflow-y: auto;
+    background: #141927;
+    border: 1px solid #343b50;
+    border-radius: 10px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .4);
+}
+
+.gam-search-suggestions[hidden] {
+    display: none;
+}
+
+.gam-search-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 15px;
+    border-bottom: 1px solid #292e40;
+    cursor: pointer;
+    transition: background .12s ease;
+}
+
+.gam-search-option:last-child {
+    border-bottom: 0;
+}
+
+.gam-search-option:hover,
+.gam-search-option.active {
+    background: #242a3b;
+}
+
+.gam-search-information {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.gam-search-information strong {
+    color: #f1f2f8;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.gam-search-information small {
+    color: #aeb3c5;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.gam-search-category {
+    color: #c49af7;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(119, 116, 244, .10);
+    border: 1px solid rgba(119, 116, 244, .22);
+    padding: 5px 8px;
+    border-radius: 5px;
+}
+
+.gam-search-empty {
+    padding: 18px;
+    text-align: center;
+    color: #aeb3c5;
+    font-size: 12px;
+}
+
+/* Prevent the main panel from clipping the dropdown. */
+
+.gam-panel {
+    overflow: visible;
+}
+
+.gam-table-wrap {
+    overflow-x: auto;
+}
+
+@media (max-width: 650px) {
+
+    .gam-search-container {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .gam-search-suggestions {
+        max-height: 280px;
+    }
+
+}

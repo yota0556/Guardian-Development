@@ -611,3 +611,149 @@ def application_device_status(device_id):
         'admin.applications',
         tab='devices'
     ))
+
+# =========================================================
+# APPLICATION SEARCH AUTOCOMPLETE
+# =========================================================
+
+@admin.get('/applications/suggestions')
+@login_required
+@limiter.limit('120 per minute')
+def application_suggestions():
+
+    from flask import jsonify
+
+    filters = application_filters()
+
+    search = filters['search']
+
+    if len(search) < 2:
+
+        return jsonify({
+            'suggestions': []
+        })
+
+    suggestions = []
+
+    seen = set()
+
+    def add_suggestion(value, category, description=''):
+
+        if not value:
+            return
+
+        if search.casefold() not in value.casefold():
+            return
+
+        key = (value.casefold(), category)
+
+        if key in seen:
+            return
+
+        seen.add(key)
+
+        suggestions.append({
+            'value': value,
+            'category': category,
+            'description': description
+        })
+
+    if filters['tab'] == 'sessions':
+
+        rows = application_session_query(
+            filters
+        ).limit(50).all()
+
+        for session, device, customer, company in rows:
+
+            add_suggestion(
+                customer.name,
+                'Customer',
+                customer.username
+            )
+
+            add_suggestion(
+                customer.username,
+                'Username',
+                customer.name
+            )
+
+            if company:
+
+                add_suggestion(
+                    company.name,
+                    'Company'
+                )
+
+            add_suggestion(
+                device.name,
+                'Device',
+                device.platform
+            )
+
+            add_suggestion(
+                session.product,
+                'Application'
+            )
+
+            add_suggestion(
+                session.application_version,
+                'Version',
+                session.product
+            )
+
+    else:
+
+        rows = application_device_query(
+            filters
+        ).limit(50).all()
+
+        for device, customer, company in rows:
+
+            add_suggestion(
+                customer.name,
+                'Customer',
+                customer.username
+            )
+
+            add_suggestion(
+                customer.username,
+                'Username',
+                customer.name
+            )
+
+            if company:
+
+                add_suggestion(
+                    company.name,
+                    'Company'
+                )
+
+            add_suggestion(
+                device.name,
+                'Device',
+                device.platform
+            )
+
+            add_suggestion(
+                device.platform,
+                'Operating system'
+            )
+
+    suggestions.sort(
+        key=lambda item: (
+            not item['value'].casefold().startswith(
+                search.casefold()
+            ),
+            item['value'].casefold(),
+            item['category']
+        )
+    )
+
+    response = jsonify({
+        'suggestions': suggestions[:12]
+    })
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response

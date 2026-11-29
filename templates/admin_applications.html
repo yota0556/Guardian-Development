@@ -13,6 +13,10 @@ Application Management | Guardian Development
         src="{{ url_for('static', filename='js/application_admin.js') }}">
 </script>
 
+<script defer
+        src="{{ url_for('static', filename='js/application_admin_search.js') }}">
+</script>
+
 <div class="gam-heading">
 
     <div>
@@ -105,12 +109,31 @@ Application Management | Guardian Development
                name="tab"
                value="{{ filters.tab }}">
 
-        <input type="search"
-               name="q"
-               value="{{ filters.search }}"
-               placeholder="Search customer, company, device..."
-               maxlength="150"
-               aria-label="Search applications">
+        <div class="gam-search-container"
+            id="gam-search-container"
+            data-suggestions-url="{{ url_for('admin.application_suggestions') }}">
+
+            <input type="search"
+                id="gam-search-input"
+                name="q"
+                value="{{ filters.search }}"
+                placeholder="Search customer, company, device..."
+                maxlength="150"
+                autocomplete="off"
+                spellcheck="false"
+                role="combobox"
+                aria-label="Search applications"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="gam-search-suggestions">
+
+            <div id="gam-search-suggestions"
+                class="gam-search-suggestions"
+                role="listbox"
+                hidden>
+            </div>
+
+        </div>
 
         <select name="status"
                 aria-label="Filter status">
