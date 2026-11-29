@@ -823,10 +823,8 @@ Company Dashboard | Guardian Development
             <h2>Company software</h2>
 
             <p class="muted">
-
                 Manage your organization's software
                 licenses and employee assignments.
-
             </p>
 
         </div>
@@ -840,20 +838,60 @@ Company Dashboard | Guardian Development
             <h3>Software license management</h3>
 
             <p class="muted">
-
-                Purchase software seats, assign licenses
-                to employees and manage software access
-                once company licensing becomes available.
-
+                View company software licenses, manage
+                available seats and assign software
+                access to employees.
             </p>
 
         </div>
 
-        <span class="personal-coming-soon">
+        <a href="{{ url_for('accounts.company_licenses') }}"
+        class="company-feature-button">
 
-            Coming soon
+            Manage licenses
 
-        </span>
+        </a>
+
+    </div>
+
+
+    <!-- Company applications -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Company applications</h2>
+
+            <p class="muted">
+                Manage application access across
+                your organization.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Devices and application sessions</h3>
+
+            <p class="muted">
+                View registered employee devices,
+                monitor application sessions and
+                remotely revoke application access.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('accounts.company_applications') }}"
+        class="company-feature-button">
+
+            Manage applications
+
+        </a>
 
     </div>
 
@@ -869,10 +907,8 @@ Company Dashboard | Guardian Development
             <h2>Company billing</h2>
 
             <p class="muted">
-
                 Manage your organization's subscriptions
                 and billing information.
-
             </p>
 
         </div>
@@ -886,20 +922,19 @@ Company Dashboard | Guardian Development
             <h3>Billing and subscriptions</h3>
 
             <p class="muted">
-
-                Manage company subscriptions, purchased
-                software seats, payment methods and
-                billing history once billing becomes available.
-
+                Purchase software seats, manage
+                subscriptions, update payment methods
+                and view billing history.
             </p>
 
         </div>
 
-        <span class="personal-coming-soon">
+        <a href="{{ url_for('accounts.company_billing_store') }}"
+        class="company-feature-button">
 
-            Coming soon
+            Manage billing
 
-        </span>
+        </a>
 
     </div>
 
