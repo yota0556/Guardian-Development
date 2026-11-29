@@ -1090,3 +1090,87 @@ class BillingFinancialRestriction(db.Model):
         )
 
     )
+
+# =========================================================
+# SUBSCRIPTION REVENUE ESTIMATES
+# =========================================================
+
+class BillingRevenueEstimate(db.Model):
+
+    __tablename__ = 'guardian_billing_revenue_estimate'
+
+    subscription_item_id = db.Column(
+        db.Integer,
+        db.ForeignKey(
+            'guardian_billing_subscription_item.id',
+            ondelete='CASCADE'
+        ),
+        primary_key=True
+    )
+
+    currency = db.Column(
+        db.String(3),
+        nullable=False,
+        default='usd'
+    )
+
+    gross_amount = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    discount_amount = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0
+    )
+
+    net_amount = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    renewal_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    synchronized_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now
+    )
+
+    __table_args__ = (
+
+        db.CheckConstraint(
+            'gross_amount >= 0',
+            name='ck_revenue_gross_positive'
+        ),
+
+        db.CheckConstraint(
+            'discount_amount >= 0',
+            name='ck_revenue_discount_positive'
+        ),
+
+        db.CheckConstraint(
+            'net_amount >= 0',
+            name='ck_revenue_net_positive'
+        ),
+
+        db.CheckConstraint(
+            'gross_amount = net_amount + discount_amount',
+            name='ck_revenue_amount_balance'
+        ),
+
+        db.CheckConstraint(
+            'quantity >= 1',
+            name='ck_revenue_quantity_positive'
+        )
+
+    )
