@@ -929,3 +929,164 @@ class BillingEventCheckpoint(db.Model):
         default=now,
         onupdate=now
     )
+
+
+# =========================================================
+# BILLING FINANCIAL RESTRICTIONS
+# =========================================================
+
+class BillingFinancialRestriction(db.Model):
+
+    __tablename__ = 'guardian_billing_financial_restriction'
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    billing_account_id = db.Column(
+        db.Integer,
+        db.ForeignKey('guardian_billing_account.id'),
+        nullable=False,
+        index=True
+    )
+
+    license_id = db.Column(
+        db.Integer,
+        db.ForeignKey('guardian_license.id'),
+        nullable=False,
+        index=True
+    )
+
+    subscription_item_id = db.Column(
+        db.Integer,
+        db.ForeignKey(
+            'guardian_billing_subscription_item.id'
+        ),
+        nullable=True,
+        index=True
+    )
+
+    stripe_charge_id = db.Column(
+        db.String(255),
+        nullable=False,
+        index=True
+    )
+
+    stripe_invoice_id = db.Column(
+        db.String(255),
+        nullable=True,
+        index=True
+    )
+
+    stripe_payment_intent_id = db.Column(
+        db.String(255),
+        nullable=True,
+        index=True
+    )
+
+    stripe_object_id = db.Column(
+        db.String(255),
+        nullable=False,
+        unique=True
+    )
+
+    restriction_type = db.Column(
+        db.String(30),
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(30),
+        nullable=False,
+        default='requires_review',
+        index=True
+    )
+
+    amount = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0
+    )
+
+    currency = db.Column(
+        db.String(3),
+        nullable=False,
+        default='usd'
+    )
+
+    reason = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    coverage_start = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    coverage_end = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    created = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now
+    )
+
+    updated = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now,
+        onupdate=now
+    )
+
+    resolved = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    __table_args__ = (
+
+        db.CheckConstraint(
+
+            "restriction_type IN ('refund', 'dispute')",
+
+            name='ck_billing_financial_restriction_type'
+
+        ),
+
+        db.CheckConstraint(
+
+            "status IN ("
+            "'requires_review', "
+            "'active', "
+            "'released', "
+            "'permanent'"
+            ")",
+
+            name='ck_billing_financial_restriction_status'
+
+        ),
+
+        db.CheckConstraint(
+
+            'amount >= 0',
+
+            name='ck_billing_financial_restriction_amount'
+
+        ),
+
+        db.CheckConstraint(
+
+            'coverage_start IS NULL '
+            'OR coverage_end IS NULL '
+            'OR coverage_end > coverage_start',
+
+            name='ck_billing_financial_coverage'
+
+        )
+
+    )
