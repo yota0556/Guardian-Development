@@ -1020,3 +1020,19 @@ def company_seat_preview(item_id):
 
         return response, 502
 
+def seat_execution_enabled():
+
+    return (
+
+        seat_changes_enabled()
+
+        and os.getenv(
+            'GUARDIAN_SEAT_EXECUTION_ENABLED',
+            'false'
+        ).strip().lower() in (
+            'true',
+            '1',
+            'yes'
+        )
+
+    )

@@ -1,6 +1,7 @@
 """Central entitlement foundation."""
 
 from datetime import datetime, timezone
+from seat_capacity import effective_seat_capacity
 
 from flask import (
     request,
@@ -1846,7 +1847,7 @@ def company_licenses():
                     .count()
                 )
 
-                if assigned_count >= lic.seat_count:
+                if assigned_count >= effective_seat_capacity(lic):
 
                     abort(409)
 
