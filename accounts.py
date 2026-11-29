@@ -1348,19 +1348,58 @@ def employee_action(uid, action):
     if action == 'disable':
 
         target.enabled = False
+
+        # Release all assigned software licenses.
+
         from licensing import Assignment, License, record
-        for assignment in Assignment.query.filter_by(customer_id=uid).all():
-            lic = db.session.get(License, assignment.license_id)
-            record(lic, actor.id, "Released seat on employee disable " + uid)
+
+        assignments = (
+            Assignment.query
+            .filter_by(customer_id=target.id)
+            .order_by(Assignment.license_id)
+            .all()
+        )
+
+        for assignment in assignments:
+
+            lic = (
+                License.query
+                .filter_by(id=assignment.license_id)
+                .with_for_update()
+                .one()
+            )
+
             db.session.delete(assignment)
+
+            record(
+                lic,
+                actor.name,
+                'Released seat on employee disable',
+                actor_type='company',
+                actor_id=actor.id,
+                before={
+                    'assigned_customer': target.id,
+                    'employee_name': target.name
+                },
+                after={
+                    'assigned_customer': None
+                },
+                reason='Employee account disabled'
+            )
+
+        # Revoke existing account sessions.
 
         CustomerSession.query.filter_by(
             customer_id=uid
         ).delete()
 
+        # Revoke outstanding account tokens.
+
         CustomerToken.query.filter_by(
             customer_id=uid
         ).delete()
+
+        # Revoke pending two-factor challenges.
 
         from account_security import revoke_challenges
 
@@ -1395,10 +1434,15 @@ def employee_action(uid, action):
 
         abort(400)
 
+    # Record the employee management action.
+
     log_company(
         actor,
         f'{action} employee {uid}'
     )
+
+    # Commit employee changes, seat removals and audit
+    # records together in a single transaction.
 
     db.session.commit()
 
