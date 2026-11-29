@@ -450,45 +450,78 @@ def change_license(
 # CUSTOMER ENTITLEMENTS
 # =========================================================
 
+
 def entitlements(user):
 
+    from financial_access import (
+        exclude_financially_restricted_licenses
+    )
+
     if not account_available(user):
+
         return []
 
     assigned = (
+
         db.session.query(Assignment.license_id)
+
         .filter_by(customer_id=user.id)
+
     )
 
     query = (
+
         License.query
+
         .filter_by(
+
             revoked=False,
+
             suspended=False
+
         )
+
         .filter(
+
             or_(
+
                 License.expires.is_(None),
+
                 License.expires > now()
+
             )
+
         )
+
     )
 
     if user.company_id:
 
         query = query.filter(
+
             License.company_id == user.company_id,
+
             License.id.in_(assigned)
+
         )
 
     else:
 
         query = query.filter(
+
             License.customer_id == user.id
+
         )
 
-    return query.all()
+    query = exclude_financially_restricted_licenses(
 
+        query,
+
+        License
+
+    )
+
+    return query.all()
 
 def licensed(user, product):
 

@@ -21,7 +21,8 @@ from billing import (
     BillingSubscription,
     BillingSubscriptionItem,
     BillingCheckout,
-    BillingWebhookEvent
+    BillingWebhookEvent,
+    BillingFinancialRestriction
 )
 
 from licensing import License
@@ -729,5 +730,203 @@ def billing_event_detail(event_id):
         'admin_billing_event_detail.html',
 
         event=event
+
+    )
+
+
+# =========================================================
+# FINANCIAL ACTIVITY
+# =========================================================
+
+@admin.get('/billing/financial')
+@login_required
+def billing_financial_activity():
+
+    search = request.args.get(
+        'q',
+        ''
+    ).strip()[:150]
+
+    status = request.args.get(
+        'status',
+        ''
+    ).strip()
+
+    restriction_type = request.args.get(
+        'type',
+        ''
+    ).strip()
+
+    page = max(
+
+        1,
+
+        request.args.get(
+            'page',
+            1,
+            type=int
+        )
+
+    )
+
+    valid_statuses = (
+
+        'requires_review',
+
+        'active',
+
+        'released',
+
+        'permanent'
+
+    )
+
+    valid_types = (
+
+        'refund',
+
+        'dispute'
+
+    )
+
+    query = BillingFinancialRestriction.query
+
+    if status in valid_statuses:
+
+        query = query.filter_by(
+            status=status
+        )
+
+    if restriction_type in valid_types:
+
+        query = query.filter_by(
+            restriction_type=restriction_type
+        )
+
+    if search:
+
+        pattern = search_pattern(search)
+
+        query = query.filter(
+
+            or_(
+
+                BillingFinancialRestriction.stripe_charge_id.ilike(
+                    pattern
+                ),
+
+                BillingFinancialRestriction.stripe_invoice_id.ilike(
+                    pattern
+                ),
+
+                BillingFinancialRestriction.stripe_object_id.ilike(
+                    pattern
+                ),
+
+                BillingFinancialRestriction.reason.ilike(
+                    pattern
+                )
+
+            )
+
+        )
+
+    pagination = query.order_by(
+
+        BillingFinancialRestriction.updated.desc(),
+
+        BillingFinancialRestriction.id.desc()
+
+    ).paginate(
+
+        page=page,
+
+        per_page=25,
+
+        error_out=False
+
+    )
+
+    rows = []
+
+    for restriction in pagination.items:
+
+        account = db.session.get(
+
+            BillingAccount,
+
+            restriction.billing_account_id
+
+        )
+
+        license = db.session.get(
+
+            License,
+
+            restriction.license_id
+
+        )
+
+        rows.append({
+
+            'restriction': restriction,
+
+            'account_name': account_name(account),
+
+            'account_type': (
+
+                account.account_type
+
+                if account
+
+                else 'unknown'
+
+            ),
+
+            'product': (
+
+                license.product
+
+                if license
+
+                else 'Unknown'
+
+            )
+
+        })
+
+    counts = dict(
+
+        db.session.query(
+
+            BillingFinancialRestriction.status,
+
+            func.count(
+                BillingFinancialRestriction.id
+            )
+
+        ).group_by(
+
+            BillingFinancialRestriction.status
+
+        ).all()
+
+    )
+
+    return render_template(
+
+        'admin_billing_financial.html',
+
+        rows=rows,
+
+        pagination=pagination,
+
+        counts=counts,
+
+        search=search,
+
+        status=status,
+
+        restriction_type=restriction_type
 
     )

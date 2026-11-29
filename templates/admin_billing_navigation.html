@@ -42,4 +42,13 @@
 
     </a>
 
+    <a href="{{ url_for('admin.billing_financial_activity') }}"
+       class="{% if billing_endpoint ==
+           'admin.billing_financial_activity'
+       %}active{% endif %}">
+
+        Financial activity
+
+    </a>
+
 </nav>

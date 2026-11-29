@@ -76,7 +76,15 @@ RETRYABLE_WEBHOOK_TYPES = (
 
     'invoice.paid',
 
-    'invoice.payment_failed'
+    'invoice.payment_failed',
+
+    'charge.refunded',
+
+    'charge.dispute.created',
+
+    'charge.dispute.updated',
+
+    'charge.dispute.closed'
 
 )
 

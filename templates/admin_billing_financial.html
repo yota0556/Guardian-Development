@@ -1,0 +1,497 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Financial Activity
+{% endblock %}
+
+{% block billing_description %}
+Monitor refunds, payment disputes and financial restrictions.
+{% endblock %}
+
+{% block billing_content %}
+
+<style>
+
+    .gf-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .gf-stat {
+        padding: 20px;
+        background: #141927;
+        border: 1px solid #292e40;
+        border-radius: 12px;
+    }
+
+    .gf-stat span {
+        display: block;
+        color: #aeb3c5;
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+
+    .gf-stat strong {
+        font-size: 28px;
+        color: #ffffff;
+    }
+
+    .gf-panel {
+        background: #141927;
+        border: 1px solid #292e40;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .gf-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 18px;
+        border-bottom: 1px solid #292e40;
+    }
+
+    .gf-filters input,
+    .gf-filters select {
+        background: #0d1019;
+        border: 1px solid #292e40;
+        border-radius: 7px;
+        color: #ffffff;
+        padding: 10px 12px;
+        font: inherit;
+    }
+
+    .gf-filters input {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .gf-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 7px;
+        background: #7774f4;
+        color: #ffffff;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .gf-button-secondary {
+        background: #242a3b;
+        color: #d8dbea;
+    }
+
+    .gf-table-wrap {
+        overflow-x: auto;
+    }
+
+    .gf-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 13px;
+    }
+
+    .gf-table th {
+        padding: 14px 16px;
+        color: #aeb3c5;
+        background: #101420;
+        white-space: nowrap;
+    }
+
+    .gf-table td {
+        padding: 16px;
+        border-bottom: 1px solid #292e40;
+        vertical-align: top;
+        color: #e5e7ef;
+    }
+
+    .gf-table small {
+        display: block;
+        color: #aeb3c5;
+        margin-top: 5px;
+        overflow-wrap: anywhere;
+    }
+
+    .gf-status {
+        display: inline-flex;
+        padding: 5px 9px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .gf-status.requires_review {
+        background: rgba(245, 158, 11, .12);
+        color: #fbbf24;
+    }
+
+    .gf-status.active,
+    .gf-status.permanent {
+        background: rgba(239, 68, 68, .12);
+        color: #f87171;
+    }
+
+    .gf-status.released {
+        background: rgba(34, 197, 94, .12);
+        color: #4ade80;
+    }
+
+    .gf-empty {
+        text-align: center;
+        padding: 60px 20px !important;
+        color: #aeb3c5 !important;
+    }
+
+    .gf-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px;
+    }
+
+    @media (max-width: 850px) {
+        .gf-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .gf-stats {
+            grid-template-columns: 1fr;
+        }
+    }
+
+</style>
+
+<div class="gf-stats">
+
+    <div class="gf-stat">
+        <span>Requires review</span>
+        <strong>
+            {{ counts.get('requires_review', 0) }}
+        </strong>
+    </div>
+
+    <div class="gf-stat">
+        <span>Active restrictions</span>
+        <strong>
+            {{ counts.get('active', 0) }}
+        </strong>
+    </div>
+
+    <div class="gf-stat">
+        <span>Permanent restrictions</span>
+        <strong>
+            {{ counts.get('permanent', 0) }}
+        </strong>
+    </div>
+
+    <div class="gf-stat">
+        <span>Released restrictions</span>
+        <strong>
+            {{ counts.get('released', 0) }}
+        </strong>
+    </div>
+
+</div>
+
+<div class="gf-panel">
+
+    <form method="get" class="gf-filters">
+
+        <input
+            type="search"
+            name="q"
+            value="{{ search }}"
+            placeholder="Search charge, invoice or reason..."
+        >
+
+        <select name="type">
+
+            <option value="">All types</option>
+
+            <option value="refund"
+                {% if restriction_type == 'refund' %}
+                    selected
+                {% endif %}>
+                Refunds
+            </option>
+
+            <option value="dispute"
+                {% if restriction_type == 'dispute' %}
+                    selected
+                {% endif %}>
+                Disputes
+            </option>
+
+        </select>
+
+        <select name="status">
+
+            <option value="">All statuses</option>
+
+            {% for value in (
+                'requires_review',
+                'active',
+                'permanent',
+                'released'
+            ) %}
+
+                <option value="{{ value }}"
+                    {% if status == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ value.replace('_', ' ')|title }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit" class="gf-button">
+            Filter
+        </button>
+
+        <a
+            class="gf-button gf-button-secondary"
+            href="{{ url_for(
+                'admin.billing_financial_activity'
+            ) }}"
+        >
+            Clear
+        </a>
+
+    </form>
+
+    <div class="gf-table-wrap">
+
+        <table class="gf-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Customer</th>
+
+                    <th>Product</th>
+
+                    <th>Type</th>
+
+                    <th>Amount</th>
+
+                    <th>Status</th>
+
+                    <th>Payment</th>
+
+                    <th>Reason / Coverage</th>
+
+                    <th>Updated</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                    {% set r = row.restriction %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ row.account_name }}
+                            </strong>
+
+                            <small>
+                                {{ row.account_type|title }}
+                                · Account #{{ r.billing_account_id }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ row.product }}
+
+                            <small>
+                                License #{{ r.license_id }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ r.restriction_type|title }}
+
+                        </td>
+
+                        <td>
+
+                            {{ r.currency|upper }}
+                            {{ "%.2f"|format(r.amount / 100) }}
+
+                        </td>
+
+                        <td>
+
+                            <span class="gf-status {{ r.status }}">
+
+                                {{ r.status.replace('_', ' ')|title }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <small>
+                                {{ r.stripe_charge_id }}
+                            </small>
+
+                            {% if r.stripe_invoice_id %}
+
+                                <small>
+                                    {{ r.stripe_invoice_id }}
+                                </small>
+
+                            {% endif %}
+
+                            <small>
+                                {{ r.stripe_object_id }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ r.reason or 'No reason recorded' }}
+
+                            {% if r.coverage_start and r.coverage_end %}
+
+                                <small>
+
+                                    {{ r.coverage_start.strftime(
+                                        '%b %d, %Y'
+                                    ) }}
+
+                                    –
+
+                                    {{ r.coverage_end.strftime(
+                                        '%b %d, %Y'
+                                    ) }}
+
+                                </small>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ r.updated.strftime(
+                                '%b %d, %Y'
+                            ) }}
+
+                            <small>
+
+                                {{ r.updated.strftime(
+                                    '%H:%M UTC'
+                                ) }}
+
+                            </small>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="8" class="gf-empty">
+
+                            No financial activity found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="gf-pagination">
+
+        <div>
+
+            {% if pagination.has_prev %}
+
+                <a
+                    class="gf-button gf-button-secondary"
+                    href="{{ url_for(
+                        'admin.billing_financial_activity',
+                        page=pagination.prev_num,
+                        q=search,
+                        status=status,
+                        type=restriction_type
+                    ) }}"
+                >
+                    Previous
+                </a>
+
+            {% endif %}
+
+        </div>
+
+        <span>
+
+            Page {{ pagination.page }}
+            of {{ pagination.pages or 1 }}
+
+        </span>
+
+        <div>
+
+            {% if pagination.has_next %}
+
+                <a
+                    class="gf-button gf-button-secondary"
+                    href="{{ url_for(
+                        'admin.billing_financial_activity',
+                        page=pagination.next_num,
+                        q=search,
+                        status=status,
+                        type=restriction_type
+                    ) }}"
+                >
+                    Next
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

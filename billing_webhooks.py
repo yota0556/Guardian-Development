@@ -2045,6 +2045,7 @@ def handle_pending_seat_update(event_type, event_object):
 # EVENT DISPATCH
 # =========================================================
 
+
 def process_event(event):
 
     event_type = event['type']
@@ -2054,6 +2055,10 @@ def process_event(event):
     g.stripe_billing_event_id = event['id']
 
     g.stripe_billing_event_type = event_type
+
+    # =====================================================
+    # CHECKOUT EVENTS
+    # =====================================================
 
     if event_type in (
 
@@ -2072,6 +2077,10 @@ def process_event(event):
             event_object
         )
 
+    # =====================================================
+    # SUBSCRIPTION EVENTS
+    # =====================================================
+
     elif event_type in (
 
         'customer.subscription.created',
@@ -2085,6 +2094,10 @@ def process_event(event):
         handle_subscription_event(
             event_object
         )
+
+    # =====================================================
+    # PENDING SEAT ADJUSTMENTS
+    # =====================================================
 
     elif event_type in (
 
@@ -2102,11 +2115,19 @@ def process_event(event):
 
         )
 
+    # =====================================================
+    # SUCCESSFUL INVOICE PAYMENTS
+    # =====================================================
+
     elif event_type == 'invoice.paid':
 
         handle_invoice_paid(
             event_object
         )
+
+    # =====================================================
+    # FAILED INVOICE PAYMENTS
+    # =====================================================
 
     elif event_type == 'invoice.payment_failed':
 
@@ -2118,22 +2139,45 @@ def process_event(event):
 
         )
 
+    # =====================================================
+    # REFUNDS
+    # =====================================================
+
+    elif event_type == 'charge.refunded':
+
+        from billing_financial_events import (
+            handle_charge_refunded
+        )
+
+        return handle_charge_refunded(
+            event_object
+        )
+
+    # =====================================================
+    # PAYMENT DISPUTES
+    # =====================================================
+
     elif event_type in (
 
-        'charge.refunded',
-
         'charge.dispute.created',
+
+        'charge.dispute.updated',
 
         'charge.dispute.closed'
 
     ):
 
-        # Do not silently discard financial exceptions.
-        # Refund and dispute policies are not implemented yet.
-
-        raise NotImplementedError(
-            f'Manual billing review required: {event_type}'
+        from billing_financial_events import (
+            handle_charge_dispute
         )
+
+        return handle_charge_dispute(
+            event_object
+        )
+
+    # =====================================================
+    # UNSUPPORTED EVENTS
+    # =====================================================
 
     else:
 
