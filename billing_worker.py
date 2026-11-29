@@ -21,6 +21,10 @@ from billing_reconciliation import (
     reconcile_subscriptions
 )
 
+from billing_event_discovery import (
+    discover_missed_webhooks
+)
+
 
 # =========================================================
 # WORKER CONFIGURATION
@@ -145,6 +149,7 @@ def run_reconciliation_task(name, task):
 # RECONCILIATION CYCLE
 # =========================================================
 
+
 def run_reconciliation_cycle():
 
     started = time.monotonic()
@@ -198,6 +203,14 @@ def run_reconciliation_cycle():
                         'Seat reconciliation',
 
                         reconcile_pending_seat_changes
+
+                    ),
+
+                    (
+
+                        'Stripe event discovery',
+
+                        discover_missed_webhooks
 
                     ),
 
@@ -274,7 +287,6 @@ def run_reconciliation_cycle():
         time.monotonic() - started
 
     )
-
 
 # =========================================================
 # WORKER MAIN LOOP
