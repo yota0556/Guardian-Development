@@ -1,0 +1,367 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Create Promotion
+{% endblock %}
+
+{% block billing_description %}
+Configure a new promotional code for Stripe Checkout.
+{% endblock %}
+
+{% block billing_actions %}
+
+<a class="gp-button gp-secondary"
+   href="{{ url_for('admin.billing_promotions') }}">
+
+    Back to promotions
+
+</a>
+
+{% endblock %}
+
+{% block billing_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/billing_promotions.css'
+      ) }}">
+
+<form method="post" class="gp-create-form">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <section class="gp-panel gp-section">
+
+        <h2>Promotion details</h2>
+
+        <p>
+            Choose the code customers will enter during checkout.
+        </p>
+
+        <div class="gp-grid">
+
+            <label>
+
+                Promotion name
+
+                <input type="text"
+                       name="name"
+                       maxlength="40"
+                       value="{{ request.form.get('name', '') }}"
+                       placeholder="TSP Launch Promotion"
+                       required>
+
+            </label>
+
+            <label>
+
+                Promotional code
+
+                <input type="text"
+                       name="code"
+                       maxlength="50"
+                       pattern="[A-Za-z0-9]+"
+                       value="{{ request.form.get('code', '') }}"
+                       placeholder="LAUNCH50"
+                       class="gp-uppercase"
+                       required>
+
+                <small>
+                    Letters and numbers only.
+                </small>
+
+            </label>
+
+        </div>
+
+    </section>
+
+    <section class="gp-panel gp-section">
+
+        <h2>Discount configuration</h2>
+
+        <p>
+            Configure how much customers save and for how long.
+        </p>
+
+        <div class="gp-grid">
+
+            <label>
+
+                Discount type
+
+                <select name="discount_type">
+
+                    <option value="percent"
+                        {% if request.form.get(
+                            'discount_type'
+                        ) == 'percent' %}selected{% endif %}>
+
+                        Percentage
+
+                    </option>
+
+                    <option value="fixed"
+                        {% if request.form.get(
+                            'discount_type'
+                        ) == 'fixed' %}selected{% endif %}>
+
+                        Fixed amount (USD)
+
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Discount amount
+
+                <input type="number"
+                       name="amount"
+                       min="0.01"
+                       step="0.01"
+                       value="{{ request.form.get('amount', '') }}"
+                       placeholder="50"
+                       required>
+
+                <small>
+                    Enter 50 for 50% or $50,
+                    depending on discount type.
+                </small>
+
+            </label>
+
+            <label>
+
+                Duration
+
+                <select name="duration">
+
+                    <option value="once"
+                        {% if request.form.get(
+                            'duration'
+                        ) == 'once' %}selected{% endif %}>
+
+                        First payment only
+
+                    </option>
+
+                    <option value="repeating"
+                        {% if request.form.get(
+                            'duration'
+                        ) == 'repeating' %}selected{% endif %}>
+
+                        Multiple months
+
+                    </option>
+
+                    <option value="forever"
+                        {% if request.form.get(
+                            'duration'
+                        ) == 'forever' %}selected{% endif %}>
+
+                        Forever
+
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Duration in months
+
+                <input type="number"
+                       name="duration_months"
+                       min="1"
+                       max="120"
+                       value="{{ request.form.get(
+                           'duration_months', ''
+                       ) }}"
+                       placeholder="3">
+
+                <small>
+                    Only used for multiple-month discounts.
+                </small>
+
+            </label>
+
+        </div>
+
+    </section>
+
+    <section class="gp-panel gp-section">
+
+        <h2>Eligible products</h2>
+
+        <p>
+            Leave all products unchecked to allow
+            the promotion on any eligible Stripe product.
+        </p>
+
+        <div class="gp-products">
+
+            {% for product in products %}
+
+            <label class="gp-product">
+
+                <input type="checkbox"
+                       name="products"
+                       value="{{ product.slug }}"
+                       {% if product.slug in
+                           request.form.getlist('products')
+                       %}checked{% endif %}>
+
+                <div>
+
+                    <strong>
+                        {{ product_name(product) }}
+                    </strong>
+
+                    <small>{{ product.slug }}</small>
+
+                </div>
+
+            </label>
+
+            {% else %}
+
+            <p>No published billing products found.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <section class="gp-panel gp-section">
+
+        <h2>Restrictions</h2>
+
+        <p>
+            Optional limits controlling who can redeem this code.
+        </p>
+
+        <div class="gp-grid">
+
+            <label>
+
+                Maximum redemptions
+
+                <input type="number"
+                       name="max_redemptions"
+                       min="1"
+                       max="1000000"
+                       value="{{ request.form.get(
+                           'max_redemptions', ''
+                       ) }}"
+                       placeholder="Unlimited">
+
+            </label>
+
+            <label>
+
+                Expiration date (UTC)
+
+                <input type="date"
+                       name="expires"
+                       value="{{ request.form.get(
+                           'expires', ''
+                       ) }}">
+
+                <small>
+                    Leave blank for no expiration.
+                </small>
+
+            </label>
+
+            <label>
+
+                Minimum purchase amount (USD)
+
+                <input type="number"
+                       name="minimum_amount"
+                       min="0.01"
+                       step="0.01"
+                       value="{{ request.form.get(
+                           'minimum_amount', ''
+                       ) }}"
+                       placeholder="No minimum">
+
+            </label>
+
+            <label>
+
+                Restrict to Stripe customer
+
+                <input type="text"
+                       name="stripe_customer_id"
+                       value="{{ request.form.get(
+                           'stripe_customer_id', ''
+                       ) }}"
+                       placeholder="cus_...">
+
+                <small>
+                    Leave blank to allow any eligible customer.
+                </small>
+
+            </label>
+
+        </div>
+
+        <label class="gp-checkbox">
+
+            <input type="checkbox"
+                   name="first_time_only"
+                   value="1"
+                   {% if request.form.get(
+                       'first_time_only'
+                   ) == '1' %}checked{% endif %}>
+
+            First-time Stripe customers only
+
+        </label>
+
+    </section>
+
+    <div class="gp-notice">
+
+        This promotion will be created in the configured
+        Stripe environment and will be available immediately
+        to eligible customers.
+
+        <br><br>
+
+        Discount amounts and durations cannot be edited
+        after creation. Disable the promotion and create
+        a replacement if necessary.
+
+    </div>
+
+    <div class="gp-form-actions">
+
+        <a class="gp-button gp-secondary"
+           href="{{ url_for('admin.billing_promotions') }}">
+
+            Cancel
+
+        </a>
+
+        <button type="submit" class="gp-button">
+
+            Create promotion
+
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}

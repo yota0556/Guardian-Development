@@ -27,6 +27,8 @@ import billing_monitor
 import customer_software
 import company_billing
 import company_seats
+import billing_monitor
+import billing_promotions
 from seat_reconciliation import (
     register_seat_reconciliation_commands
 )

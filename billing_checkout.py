@@ -1225,7 +1225,7 @@ def billing_start_checkout(price_id):
                 + url_for('accounts.billing_cancel')
             ),
 
-            'allow_promotion_codes': False,
+            'allow_promotion_codes': True,
 
             'expires_at': int(
                 (

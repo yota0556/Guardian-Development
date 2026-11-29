@@ -1429,7 +1429,12 @@ def handle_paid_seat_change_invoice(invoice, context):
 # SUCCESSFUL PAYMENT
 # =========================================================
 
+
 def handle_invoice_paid(event_object):
+
+    from billing_invoice_validation import (
+        validate_paid_subscription_invoice
+    )
 
     client = stripe_client()
 
@@ -1440,6 +1445,18 @@ def handle_invoice_paid(event_object):
         )
 
     )
+
+    if invoice.get('id') != event_object['id']:
+
+        raise ValueError(
+            'Invoice ID mismatch.'
+        )
+
+    if invoice.get('livemode') != stripe_live_mode():
+
+        raise ValueError(
+            'Invoice environment mismatch.'
+        )
 
     if invoice.get('status') != 'paid':
 
@@ -1506,14 +1523,12 @@ def handle_invoice_paid(event_object):
     # INITIAL PURCHASES AND RENEWALS
     # =====================================================
 
-    # Initial implementation does not support free trials,
-    # zero-value renewal invoices or promotional credits.
+    # Accept verified paid invoices, including
+    # invoices fully covered by promotional discounts.
 
-    if invoice.get('amount_paid', 0) <= 0:
-
-        raise ValueError(
-            'Invoice does not contain a positive payment.'
-        )
+    validate_paid_subscription_invoice(
+        invoice
+    )
 
     paid_through = paid_invoice_period(
 
@@ -1566,7 +1581,6 @@ def handle_invoice_paid(event_object):
         if not checkout.completed:
 
             checkout.completed = now()
-
 
 
 def handle_failed_seat_change_invoice(invoice, context):

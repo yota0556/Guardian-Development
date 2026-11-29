@@ -1,0 +1,231 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Coupons & Promotions
+{% endblock %}
+
+{% block billing_description %}
+Create and manage promotional codes for Guardian products.
+{% endblock %}
+
+{% block billing_actions %}
+
+<a class="gp-button"
+   href="{{ url_for('admin.billing_promotion_new') }}">
+
+    + Create promotion
+
+</a>
+
+{% endblock %}
+
+{% block billing_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/billing_promotions.css'
+      ) }}">
+
+<div class="gp-notice">
+
+    Stripe environment:
+    <strong>{{ stripe_mode|upper }}</strong>
+
+    <span>
+        Promotional codes can be entered during checkout.
+    </span>
+
+</div>
+
+{% if error %}
+
+<div class="gp-notice gp-error">
+    {{ error }}
+</div>
+
+{% endif %}
+
+<div class="gp-panel">
+
+    <form method="get" class="gp-filters">
+
+        <input type="search"
+               name="q"
+               value="{{ search }}"
+               placeholder="Search exact promotional code...">
+
+        <button class="gp-button" type="submit">
+            Search
+        </button>
+
+        <a class="gp-button gp-secondary"
+           href="{{ url_for('admin.billing_promotions') }}">
+            Clear
+        </a>
+
+    </form>
+
+    <div class="gp-table-wrap">
+
+        <table class="gp-table">
+
+            <thead>
+
+                <tr>
+                    <th>Code</th>
+                    <th>Discount</th>
+                    <th>Duration</th>
+                    <th>Redemptions</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                <tr>
+
+                    <td>
+
+                        <strong class="gp-code">
+                            {{ row.code }}
+                        </strong>
+
+                        <small>{{ row.name }}</small>
+
+                    </td>
+
+                    <td>{{ row.discount }}</td>
+
+                    <td>{{ row.duration }}</td>
+
+                    <td>
+
+                        {{ row.redeemed }}
+
+                        /
+
+                        {% if row.maximum is not none %}
+                            {{ row.maximum }}
+                        {% else %}
+                            Unlimited
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ row.expires or 'Never' }}
+                    </td>
+
+                    <td>
+
+                        <span class="gp-status
+                            {{ row.status|lower }}">
+
+                            {{ row.status }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        {% if row.active and row.managed %}
+
+                        <form method="post"
+                              action="{{ url_for(
+                                  'admin.billing_promotion_disable',
+                                  promotion_id=row.id
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <label class="gp-confirm">
+
+                                <input type="checkbox"
+                                       required>
+
+                                Confirm
+
+                            </label>
+
+                            <button type="submit"
+                                    class="gp-button gp-danger">
+
+                                Disable
+
+                            </button>
+
+                        </form>
+
+                        {% elif not row.managed %}
+
+                            <small>Managed in Stripe</small>
+
+                        {% else %}
+
+                            <small>No actions</small>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="7" class="gp-empty">
+
+                        No promotional codes found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if has_more and next_cursor and not search %}
+
+    <div class="gp-pagination">
+
+        <a class="gp-button gp-secondary"
+           href="{{ url_for(
+               'admin.billing_promotions',
+               after=next_cursor
+           ) }}">
+
+            Next page
+
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<div class="gp-notice">
+
+    Disabling a promotional code prevents future
+    redemptions. Existing subscription discounts
+    are not automatically removed.
+
+</div>
+
+{% endblock %}

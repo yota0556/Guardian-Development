@@ -902,7 +902,7 @@ def company_billing_start_checkout(price_id):
             # Shared coupon validation will be
             # implemented before enabling discounts.
 
-            'allow_promotion_codes': False,
+            'allow_promotion_codes': True,
 
             'expires_at': expires_at
 

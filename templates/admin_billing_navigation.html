@@ -51,4 +51,13 @@
 
     </a>
 
+    <a href="{{ url_for('admin.billing_promotions') }}"
+       class="{% if billing_endpoint.startswith(
+           'admin.billing_promotion'
+       ) %}active{% endif %}">
+
+        Coupons & Promotions
+
+    </a>
+
 </nav>
