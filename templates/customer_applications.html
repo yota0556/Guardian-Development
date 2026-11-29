@@ -1,0 +1,905 @@
+{% extends 'base.html' %}
+
+{% block title %}
+
+    {% if company_scope %}
+        Company Applications
+    {% else %}
+        Devices & Sessions
+    {% endif %}
+
+    | Guardian Development
+
+{% endblock %}
+
+
+{% macro action_button(action, object_id, customer_id, label, description) %}
+
+    {% if company_scope %}
+
+        {% set action_url = url_for(
+            action_endpoint,
+            customer_id=customer_id,
+            action=action,
+            object_id=object_id
+        ) %}
+
+    {% else %}
+
+        {% set action_url = url_for(
+            action_endpoint,
+            action=action,
+            object_id=object_id
+        ) %}
+
+    {% endif %}
+
+    <button type="button"
+            class="gam-button gam-danger gam-small"
+            data-gca-action
+            data-url="{{ action_url }}"
+            data-title="{{ label }}"
+            data-description="{{ description }}">
+
+        {{ label }}
+
+    </button>
+
+{% endmacro %}
+
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/application_admin.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/application_customer.css') }}">
+
+<script defer
+        src="{{ url_for('static', filename='js/application_admin_search.js') }}">
+</script>
+
+<script defer
+        src="{{ url_for('static', filename='js/application_customer.js') }}">
+</script>
+
+
+<section class="wrap section company-management guardian-applications">
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
+
+    <div class="gam-heading">
+
+        <div>
+
+            <div class="gam-eyebrow">
+
+                {% if company_scope %}
+                    COMPANY MANAGEMENT
+                {% else %}
+                    ACCOUNT SECURITY
+                {% endif %}
+
+            </div>
+
+            <h1>
+
+                {% if company_scope %}
+                    Company Applications
+                {% else %}
+                    Devices &amp; Sessions
+                {% endif %}
+
+            </h1>
+
+            <p>
+
+                {% if company_scope %}
+
+                    Monitor and manage application sessions
+                    across your company.
+
+                {% else %}
+
+                    Manage your registered devices and
+                    authenticated Guardian applications.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+        {% if not company_scope %}
+
+            {{ action_button(
+                'all',
+                actor.id,
+                actor.id,
+                'Sign out everywhere',
+                'Sign out of every Guardian desktop application associated with your account? Your website session will remain signed in.'
+            ) }}
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Notifications -->
+
+    {% for msg in get_flashed_messages() %}
+
+        <div class="company-notice"
+             role="status">
+
+            {{ msg }}
+
+        </div>
+
+    {% endfor %}
+
+
+    <!-- Statistics -->
+
+    <div class="gam-stats gca-stats">
+
+        <div class="gam-stat">
+
+            <span>Registered devices</span>
+
+            <strong>{{ stats.devices }}</strong>
+
+        </div>
+
+        <div class="gam-stat">
+
+            <span>Active sessions</span>
+
+            <strong class="gam-green">
+
+                {{ stats.active_sessions }}
+
+            </strong>
+
+        </div>
+
+        <div class="gam-stat">
+
+            <span>Applications signed in</span>
+
+            <strong>{{ stats.applications }}</strong>
+
+        </div>
+
+        <div class="gam-stat">
+
+            <span>Restricted devices</span>
+
+            <strong>{{ stats.disabled_devices }}</strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- Tabs -->
+
+    <nav class="gam-tabs"
+         aria-label="Application management">
+
+        <a href="{{ url_for(page_endpoint, tab='sessions') }}"
+           class="{{ 'active' if filters.tab == 'sessions' else '' }}">
+
+            Application sessions
+
+        </a>
+
+        <a href="{{ url_for(page_endpoint, tab='devices') }}"
+           class="{{ 'active' if filters.tab == 'devices' else '' }}">
+
+            Registered devices
+
+        </a>
+
+    </nav>
+
+
+    <div class="gam-panel">
+
+        <!-- Search and filters -->
+
+        <form method="get"
+              action="{{ url_for(page_endpoint) }}"
+              class="gam-filters">
+
+            <input type="hidden"
+                   name="tab"
+                   value="{{ filters.tab }}">
+
+            <div class="gam-search-container"
+                 id="gam-search-container"
+                 data-suggestions-url="{{ url_for(suggestions_endpoint) }}">
+
+                <input type="search"
+                       id="gam-search-input"
+                       name="q"
+                       value="{{ filters.search }}"
+                       placeholder="{{ 'Search employee, application, device...' if company_scope else 'Search applications or devices...' }}"
+                       maxlength="150"
+                       autocomplete="off"
+                       spellcheck="false"
+                       role="combobox"
+                       aria-label="Search applications"
+                       aria-autocomplete="list"
+                       aria-expanded="false"
+                       aria-controls="gam-search-suggestions">
+
+                <div id="gam-search-suggestions"
+                     class="gam-search-suggestions"
+                     role="listbox"
+                     hidden>
+                </div>
+
+            </div>
+
+            <select name="status"
+                    aria-label="Filter status">
+
+                <option value="all"
+                        {{ 'selected' if filters.status == 'all' else '' }}>
+
+                    All statuses
+
+                </option>
+
+                {% if filters.tab == 'sessions' %}
+
+                    {% set statuses = ['active', 'revoked', 'expired'] %}
+
+                {% else %}
+
+                    {% set statuses = ['enabled', 'disabled'] %}
+
+                {% endif %}
+
+                {% for status in statuses %}
+
+                    <option value="{{ status }}"
+                            {{ 'selected' if filters.status == status else '' }}>
+
+                        {% if status == 'revoked' %}
+                            Signed out
+                        {% elif status == 'disabled' %}
+                            Restricted
+                        {% else %}
+                            {{ status | capitalize }}
+                        {% endif %}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <select name="per_page"
+                    aria-label="Results per page">
+
+                {% for size in page_sizes %}
+
+                    <option value="{{ size }}"
+                            {{ 'selected' if filters.per_page == size else '' }}>
+
+                        {{ size }} per page
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit"
+                    class="gam-button">
+
+                Search
+
+            </button>
+
+            <a href="{{ url_for(page_endpoint, tab=filters.tab) }}"
+               class="gam-button gam-secondary">
+
+                Clear
+
+            </a>
+
+        </form>
+
+
+        <!-- Application sessions -->
+
+        {% if filters.tab == 'sessions' %}
+
+            <div class="gam-table-wrap">
+
+                <table class="gam-table">
+
+                    <thead>
+
+                        <tr>
+
+                            {% if company_scope %}
+                                <th>Employee</th>
+                            {% endif %}
+
+                            <th>Application</th>
+                            <th>Device</th>
+                            <th>Status</th>
+                            <th>Last activity</th>
+                            <th>Session expires</th>
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for application, device, customer in pagination.items %}
+
+                            <tr>
+
+                                {% if company_scope %}
+
+                                    <td>
+
+                                        <strong>{{ customer.name }}</strong>
+
+                                        <small>{{ customer.username }}</small>
+
+                                        <small>
+
+                                            {% if customer.role == 'member' %}
+                                                Employee
+                                            {% else %}
+                                                {{ customer.role | capitalize }}
+                                            {% endif %}
+
+                                        </small>
+
+                                    </td>
+
+                                {% endif %}
+
+                                <td>
+
+                                    <strong>
+                                        {{ application.product | upper }}
+                                    </strong>
+
+                                    <small>
+                                        Version {{ application.application_version }}
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    <strong>{{ device.name }}</strong>
+
+                                    <small>{{ device.platform }}</small>
+
+                                </td>
+
+                                <td>
+
+                                    {% if application.revoked %}
+
+                                        <span class="gam-status gam-status-neutral">
+
+                                            Signed out
+
+                                        </span>
+
+                                    {% elif application.expires <= timestamp %}
+
+                                        <span class="gam-status gam-status-neutral">
+
+                                            Expired
+
+                                        </span>
+
+                                    {% elif not device.enabled %}
+
+                                        <span class="gam-status gam-status-red">
+
+                                            Restricted
+
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="gam-status gam-status-green">
+
+                                            Active
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {% if application.last_heartbeat %}
+
+                                        {{ application.last_heartbeat.strftime('%b %d, %Y') }}
+
+                                        <small>
+
+                                            {{ application.last_heartbeat.strftime('%H:%M:%S') }} UTC
+
+                                        </small>
+
+                                    {% else %}
+
+                                        Never
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {{ application.expires.strftime('%b %d, %Y') }}
+
+                                    <small>
+
+                                        {{ application.expires.strftime('%H:%M') }} UTC
+
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    {% if customer.id in manageable_customers %}
+
+                                        {% if not application.revoked and application.expires > timestamp %}
+
+                                            {{ action_button(
+                                                'session',
+                                                application.id,
+                                                customer.id,
+                                                'Sign out',
+                                                'Sign out of ' ~ application.product ~ ' on ' ~ device.name ~ '? The application will require authentication again.'
+                                            ) }}
+
+                                        {% else %}
+
+                                            <small>No active session</small>
+
+                                        {% endif %}
+
+                                        {% if company_scope %}
+
+                                            <div class="gca-secondary-action">
+
+                                                {{ action_button(
+                                                    'all',
+                                                    customer.id,
+                                                    customer.id,
+                                                    'Sign out all',
+                                                    'Sign out of every Guardian desktop application belonging to ' ~ customer.name ~ '?'
+                                                ) }}
+
+                                            </div>
+
+                                        {% endif %}
+
+                                    {% else %}
+
+                                        <small>View only</small>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="{{ 7 if company_scope else 6 }}"
+                                    class="gam-empty">
+
+                                    <strong>No application sessions found.</strong>
+
+                                    <small>
+
+                                        Application sessions will appear here
+                                        after signing in to Guardian software.
+
+                                    </small>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+        <!-- Registered devices -->
+
+        {% else %}
+
+            <div class="gam-table-wrap">
+
+                <table class="gam-table">
+
+                    <thead>
+
+                        <tr>
+
+                            {% if company_scope %}
+                                <th>Employee</th>
+                            {% endif %}
+
+                            <th>Device</th>
+                            <th>Status</th>
+                            <th>Active sessions</th>
+                            <th>Registered</th>
+                            <th>Last activity</th>
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for device, customer in pagination.items %}
+
+                            {% set active_count =
+                                device_session_counts.get(device.id, 0) %}
+
+                            <tr>
+
+                                {% if company_scope %}
+
+                                    <td>
+
+                                        <strong>{{ customer.name }}</strong>
+
+                                        <small>{{ customer.username }}</small>
+
+                                    </td>
+
+                                {% endif %}
+
+                                <td>
+
+                                    <strong>{{ device.name }}</strong>
+
+                                    <small>{{ device.platform }}</small>
+
+                                </td>
+
+                                <td>
+
+                                    {% if device.enabled %}
+
+                                        <span class="gam-status gam-status-green">
+
+                                            Registered
+
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="gam-status gam-status-red">
+
+                                            Restricted
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {{ active_count }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ device.created.strftime('%b %d, %Y') }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ device.last_seen.strftime('%b %d, %Y') }}
+
+                                    <small>
+
+                                        {{ device.last_seen.strftime('%H:%M:%S') }} UTC
+
+                                    </small>
+
+                                </td>
+
+                                <td>
+
+                                    {% if customer.id in manageable_customers %}
+
+                                        {% if active_count %}
+
+                                            {{ action_button(
+                                                'device',
+                                                device.id,
+                                                customer.id,
+                                                'Release device',
+                                                'Sign out of all Guardian applications on ' ~ device.name ~ ' and release their active device slots? This device may be authorized again later unless restricted by Guardian.'
+                                            ) }}
+
+                                        {% else %}
+
+                                            <small>No active sessions</small>
+
+                                        {% endif %}
+
+                                    {% else %}
+
+                                        <small>View only</small>
+
+                                    {% endif %}
+
+                                    {% if not device.enabled %}
+
+                                        <small class="gca-restricted-note">
+
+                                            Contact Guardian support.
+
+                                        </small>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="{{ 7 if company_scope else 6 }}"
+                                    class="gam-empty">
+
+                                    No registered devices found.
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- Pagination -->
+
+        <div class="gam-pagination">
+
+            <span>
+
+                {% if pagination.items %}
+
+                    Showing
+                    {{ (pagination.page - 1) * pagination.per_page + 1 }}
+
+                    –
+
+                    {{ [pagination.page * pagination.per_page, pagination.total] | min }}
+
+                    of {{ pagination.total }}
+
+                {% else %}
+
+                    No results on this page
+
+                {% endif %}
+
+            </span>
+
+            <div class="gam-page-buttons">
+
+                {% if pagination.has_prev %}
+
+                    <a class="gam-button gam-secondary gam-small"
+                       href="{{ url_for(
+                           page_endpoint,
+                           tab=filters.tab,
+                           q=filters.search,
+                           status=filters.status,
+                           per_page=filters.per_page,
+                           page=pagination.prev_num
+                       ) }}">
+
+                        Previous
+
+                    </a>
+
+                {% endif %}
+
+                {% for page_number in pagination.iter_pages() %}
+
+                    {% if page_number %}
+
+                        <a class="gam-button gam-small {{ '' if page_number == pagination.page else 'gam-secondary' }}"
+                           href="{{ url_for(
+                               page_endpoint,
+                               tab=filters.tab,
+                               q=filters.search,
+                               status=filters.status,
+                               per_page=filters.per_page,
+                               page=page_number
+                           ) }}">
+
+                            {{ page_number }}
+
+                        </a>
+
+                    {% else %}
+
+                        <span>...</span>
+
+                    {% endif %}
+
+                {% endfor %}
+
+                {% if pagination.has_next %}
+
+                    <a class="gam-button gam-secondary gam-small"
+                       href="{{ url_for(
+                           page_endpoint,
+                           tab=filters.tab,
+                           q=filters.search,
+                           status=filters.status,
+                           per_page=filters.per_page,
+                           page=pagination.next_num
+                       ) }}">
+
+                        Next
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Information panel -->
+
+    <div class="gca-information">
+
+        <h3>About application sessions</h3>
+
+        <p>
+
+            Signing out of an application releases its active device
+            slot without affecting your purchased software licenses.
+
+            You can authorize another computer after signing out
+            of the previous session.
+
+        </p>
+
+        <p>
+
+            Registered devices are retained in your account history.
+            Devices restricted by Guardian cannot be re-enabled
+            through this page.
+
+        </p>
+
+        <p>
+
+            Active sessions represent authenticated application
+            access, not necessarily applications that are currently
+            running. All timestamps are displayed in UTC.
+
+        </p>
+
+    </div>
+
+
+    <!-- Confirmation dialog -->
+
+    <dialog id="gca-action-dialog"
+            class="gam-dialog"
+            aria-labelledby="gca-dialog-title">
+
+        <form method="post"
+              id="gca-action-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="gam-dialog-heading">
+
+                <h2 id="gca-dialog-title">
+
+                    Confirm action
+
+                </h2>
+
+                <button type="button"
+                        class="gam-dialog-close"
+                        data-gca-close
+                        aria-label="Close">
+
+                    &times;
+
+                </button>
+
+            </div>
+
+            <p id="gca-dialog-description"></p>
+
+            <div class="gca-dialog-notice">
+
+                Running applications will lose authorization
+                when they next successfully contact Guardian.
+
+            </div>
+
+            <div class="gam-dialog-buttons">
+
+                <button type="button"
+                        class="gam-button gam-secondary"
+                        data-gca-close>
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        id="gca-dialog-confirm"
+                        class="gam-button gam-danger">
+
+                    Confirm
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+</section>
+
+{% endblock %}

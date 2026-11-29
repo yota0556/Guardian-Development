@@ -1,0 +1,154 @@
+/* =========================================================
+   GUARDIAN CUSTOMER APPLICATION MANAGEMENT
+   ========================================================= */
+
+.guardian-applications {
+    padding-bottom: 48px;
+}
+
+.guardian-applications .gam-heading {
+    margin-top: 30px;
+}
+
+.guardian-applications .gam-heading p {
+    line-height: 1.6;
+}
+
+.guardian-applications .gca-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.guardian-applications .gam-panel {
+    margin-top: 12px;
+}
+
+.guardian-applications .gam-table td {
+    padding-top: 19px;
+    padding-bottom: 19px;
+}
+
+.guardian-applications .gam-table td:last-child {
+    min-width: 125px;
+}
+
+.guardian-applications .gam-table th {
+    white-space: nowrap;
+}
+
+.guardian-applications .gam-search-container {
+    min-width: 230px;
+}
+
+.guardian-applications .gam-table .gam-empty strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 15px;
+}
+
+.guardian-applications .gam-table .gam-empty small {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* Secondary actions */
+
+.gca-secondary-action {
+    margin-top: 7px;
+}
+
+.gca-restricted-note {
+    color: #fca5a5 !important;
+    line-height: 1.5;
+    max-width: 170px;
+}
+
+
+/* Information panel */
+
+.gca-information {
+    margin-top: 24px;
+    padding: 22px 24px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+.gca-information h3 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #f1f2f8;
+}
+
+.gca-information p {
+    margin: 10px 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #aeb3c5;
+}
+
+.gca-information p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* Confirmation dialog */
+
+.gca-dialog-notice {
+    padding: 13px 15px;
+    border-radius: 8px;
+    background: #101420;
+    border: 1px solid #292e40;
+    color: #aeb3c5;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.guardian-applications .gam-dialog-buttons {
+    margin-top: 24px;
+}
+
+
+/* Responsive */
+
+@media (max-width: 1000px) {
+
+    .guardian-applications .gca-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .guardian-applications .gam-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .guardian-applications .gam-search-container {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .guardian-applications .gam-filters select {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    .guardian-applications .gam-tabs {
+        gap: 6px;
+    }
+
+    .guardian-applications .gam-tabs a {
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .gca-information {
+        padding: 18px;
+    }
+
+}
