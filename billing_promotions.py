@@ -93,14 +93,9 @@ def decimal_value(name):
 
 def available_promotion_products():
 
-    rows = (
+    eligible_products = (
 
-        db.session.query(Product)
-
-        .join(
-            BillingPrice,
-            BillingPrice.product == Product.slug
-        )
+        db.session.query(BillingPrice.product)
 
         .filter(
             BillingPrice.stripe_product_id.isnot(None)
@@ -108,13 +103,21 @@ def available_promotion_products():
 
         .distinct()
 
+    )
+
+    return (
+
+        Product.query
+
+        .filter(
+            Product.slug.in_(eligible_products)
+        )
+
         .order_by(Product.slug)
 
         .all()
 
     )
-
-    return rows
 
 
 def parse_promotion_form():
