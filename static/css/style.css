@@ -4575,3 +4575,61 @@ footer {
     }
 
 }
+
+/* =====================================================
+   Guardian Active Sessions
+   ===================================================== */
+
+.guardian-session-warning {
+    color: #e8bb69;
+    background: rgba(232, 187, 105, 0.08);
+    border-color: rgba(232, 187, 105, 0.18);
+}
+
+.guardian-session-notice {
+    padding: 16px;
+    margin-bottom: 24px;
+    background: rgba(232, 187, 105, 0.04);
+    border: 1px solid rgba(232, 187, 105, 0.15);
+    border-radius: 8px;
+}
+
+.guardian-session-notice strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #e8bb69;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-session-notice p {
+    margin: 0;
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.guardian-settings-row-info .guardian-verified-text {
+    display: block;
+    margin-top: 6px;
+}
+
+.guardian-settings-row > .company-role-badge {
+    flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+
+    .guardian-settings-row > .company-role-badge {
+        margin-left: 60px;
+    }
+
+}
+
+@media (max-width: 420px) {
+
+    .guardian-settings-row > .company-role-badge {
+        margin-left: 56px;
+    }
+
+}

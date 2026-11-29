@@ -6,9 +6,12 @@ Active Sessions | Guardian Development
 
 {% block content %}
 
-<section class="wrap section company-management">
+<section class="wrap section company-management guardian-account-settings">
 
     {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
 
     <div class="company-page-heading">
 
@@ -21,12 +24,22 @@ Active Sessions | Guardian Development
             <h1>Active sessions</h1>
 
             <p class="muted">
-                Manage authenticated access to your account.
+                Review and manage authenticated access to your account.
             </p>
 
         </div>
 
+        <a class="company-action"
+           href="{{ url_for('accounts.settings') }}">
+
+            Return to account settings
+
+        </a>
+
     </div>
+
+
+    <!-- Notifications -->
 
     {% for msg in get_flashed_messages() %}
 
@@ -36,20 +49,121 @@ Active Sessions | Guardian Development
 
     {% endfor %}
 
-    <div class="account-settings-panel">
+
+    <!-- Session statistics -->
+
+    {% set other_sessions = sessions
+        | rejectattr('id', 'equalto', current_session)
+        | list
+        | length %}
+
+    <div class="company-stat-grid personal-stat-grid">
+
+        <div class="company-stat">
+
+            <span>Total active sessions</span>
+
+            <strong>{{ sessions | length }}</strong>
+
+            <small class="personal-stat-detail">
+                Authenticated sessions
+            </small>
+
+        </div>
+
+        <div class="company-stat">
+
+            <span>Current session</span>
+
+            <strong class="personal-stat-active">
+                Active
+            </strong>
+
+            <small class="personal-stat-detail">
+                Your current browser
+            </small>
+
+        </div>
+
+        <div class="company-stat">
+
+            <span>Other sessions</span>
+
+            <strong>{{ other_sessions }}</strong>
+
+            <small class="personal-stat-detail">
+                Other authenticated sessions
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Active session list -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Authenticated sessions</h2>
+
+            <p class="muted">
+                Sessions currently authorized to access your account.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="guardian-settings-card guardian-security-card">
 
         {% for item in sessions %}
 
-        <div class="account-setting-row">
+        <div class="guardian-settings-row">
 
-            <div>
+            <div class="guardian-settings-icon
+                        {% if item.id == current_session %}
+                            verified
+                        {% endif %}">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="2"
+                          y="3"
+                          width="20"
+                          height="14"
+                          rx="2"/>
+
+                    <path d="M8 21h8"/>
+
+                    <path d="M12 17v4"/>
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
 
                 <h3>
 
                     {% if item.id == current_session %}
+
                         Current session
+
                     {% else %}
+
                         Authenticated session
+
                     {% endif %}
 
                 </h3>
@@ -57,20 +171,54 @@ Active Sessions | Guardian Development
                 <p class="muted">
 
                     Expires:
-                    {{ item.expires.strftime('%b %d, %Y %H:%M') }}
+                    {{ item.expires.strftime('%b %d, %Y at %H:%M') }}
                     UTC
 
                 </p>
+
+                {% if item.id == current_session %}
+
+                <span class="guardian-verified-text">
+
+                    You are currently using this session.
+
+                </span>
+
+                {% endif %}
 
             </div>
 
             {% if item.id == current_session %}
 
             <span class="company-status active">
+
                 This session
+
+            </span>
+
+            {% else %}
+
+            <span class="company-role-badge">
+
+                Other session
+
             </span>
 
             {% endif %}
+
+        </div>
+
+        {% else %}
+
+        <div class="company-audit-empty">
+
+            <h3>No active sessions</h3>
+
+            <p class="muted">
+
+                Authenticated sessions will appear here.
+
+            </p>
 
         </div>
 
@@ -78,59 +226,208 @@ Active Sessions | Guardian Development
 
     </div>
 
+
+    <!-- Session revocation -->
+
     <div class="company-section-heading">
 
-        <h2>Revoke other sessions</h2>
+        <div>
+
+            <h2>Session management</h2>
+
+            <p class="muted">
+
+                Control which sessions have access to your account.
+
+            </p>
+
+        </div>
 
     </div>
 
-    <div class="account-settings-panel account-security-narrow">
+    <div class="guardian-settings-card">
 
-        <p class="muted">
+        <div class="guardian-settings-row">
 
-            Sign out all other authenticated sessions
-            while keeping your current session active.
+            <div class="guardian-settings-icon
+                        guardian-session-warning">
 
-        </p>
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
 
-        <form class="account-settings-form"
-              method="post"
-              action="{{ url_for('accounts.settings_sessions_revoke') }}">
+                    <path d="M10 17l5-5-5-5"/>
 
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
+                    <path d="M15 12H3"/>
 
-            <label>
+                    <path d="M12 3h7a2 2 0 0 1 2 2v14
+                             a2 2 0 0 1-2 2h-7"/>
 
-                Current password
+                </svg>
 
-                <input name="password"
-                       type="password"
-                       autocomplete="current-password"
-                       required>
+            </div>
 
-            </label>
+            <div class="guardian-settings-row-info">
 
-            <label>
+                <h3>Revoke all other sessions</h3>
 
-                Authentication or recovery code
-                (if 2FA is enabled)
+                <p class="muted">
 
-                <input name="code"
-                       autocomplete="one-time-code"
-                       maxlength="32">
+                    Sign out all other authenticated sessions
+                    while keeping your current session active.
 
-            </label>
+                </p>
 
-            <button class="company-action danger"
-                    type="submit">
+            </div>
 
-                Revoke all other sessions
+            {% if other_sessions == 0 %}
 
-            </button>
+            <span class="company-status active">
 
-        </form>
+                No other sessions
+
+            </span>
+
+            {% endif %}
+
+        </div>
+
+
+        {% if other_sessions > 0 %}
+
+        <div class="guardian-settings-expanded-content">
+
+            <div class="guardian-session-notice">
+
+                <strong>Confirm your identity</strong>
+
+                <p>
+
+                    This action will immediately revoke access
+                    for {{ other_sessions }} other
+                    {{ 'session' if other_sessions == 1 else 'sessions' }}.
+
+                    Your current session will not be affected.
+
+                </p>
+
+            </div>
+
+            <form class="guardian-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.settings_sessions_revoke') }}"
+                  onsubmit="return confirm(
+                      'Are you sure you want to revoke all other sessions?'
+                  );">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="guardian-settings-fields">
+
+                    <label>
+
+                        Current password
+
+                        <input name="password"
+                               type="password"
+                               autocomplete="current-password"
+                               maxlength="256"
+                               required>
+
+                    </label>
+
+                    <label>
+
+                        Authentication or recovery code
+
+                        <input name="code"
+                               autocomplete="one-time-code"
+                               maxlength="32"
+                               placeholder="Required if 2FA is enabled">
+
+                    </label>
+
+                </div>
+
+                <div class="guardian-settings-actions">
+
+                    <button class="company-action danger"
+                            type="submit">
+
+                        Revoke all other sessions
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        {% else %}
+
+        <div class="personal-panel-note">
+
+            Your current session is the only active session
+            associated with your account. There are no other
+            sessions to revoke.
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Security assistance -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Don't recognize a session?</h2>
+
+            <p class="muted">
+
+                Take steps to protect your Guardian account.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Secure your account</h3>
+
+            <p class="muted">
+
+                If you suspect unauthorized access, change your
+                password, revoke other sessions and enable
+                two-factor authentication.
+
+            </p>
+
+        </div>
+
+        <a class="company-action"
+           href="{{ url_for('accounts.settings') }}">
+
+            Manage account security
+
+        </a>
 
     </div>
 
