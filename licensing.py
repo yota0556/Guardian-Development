@@ -1606,6 +1606,143 @@ def revoke_license(lid):
 # COMPANY LICENSE MANAGEMENT
 # =========================================================
 
+
+# =========================================================
+# COMPANY LICENSE MANAGEMENT
+# =========================================================
+
+COMPANY_LICENSE_PAGE_SIZE = 10
+
+
+# =========================================================
+# SEARCH AND PAGINATION HELPERS
+# =========================================================
+
+def company_license_search_pattern(value):
+
+    value = (
+        value.replace('\\', '\\\\')
+        .replace('%', '\\%')
+        .replace('_', '\\_')
+    )
+
+    return f'%{value}%'
+
+
+def company_license_pagination(total, page):
+
+    page_size = COMPANY_LICENSE_PAGE_SIZE
+
+    pages = max(
+        1,
+        (total + page_size - 1) // page_size
+    )
+
+    page = min(
+        max(1, page),
+        pages
+    )
+
+    offset = (page - 1) * page_size
+
+    return {
+        'page': page,
+        'pages': pages,
+        'total': total,
+        'offset': offset,
+        'first': offset + 1 if total else 0,
+        'last': min(offset + page_size, total),
+        'has_prev': page > 1,
+        'has_next': page < pages,
+        'prev_num': max(1, page - 1),
+        'next_num': min(pages, page + 1)
+    }
+
+
+def company_license_product_name(lic, product):
+
+    if product:
+
+        return (
+            product.data.get('name')
+            or product.data.get('title')
+            or product.slug
+        )
+
+    return lic.product or 'All software'
+
+
+def company_license_status(lic):
+
+    if lic.revoked:
+        return 'revoked'
+
+    if lic.suspended:
+        return 'suspended'
+
+    if not lic.active:
+        return 'expired'
+
+    return 'active'
+
+
+def company_license_search_conditions(search):
+
+    pattern = company_license_search_pattern(
+        search
+    )
+
+    conditions = [
+        License.product.ilike(
+            pattern,
+            escape='\\'
+        ),
+
+        License.kind.ilike(
+            pattern,
+            escape='\\'
+        ),
+
+        Product.data['name'].as_string().ilike(
+            pattern,
+            escape='\\'
+        ),
+
+        Product.data['title'].as_string().ilike(
+            pattern,
+            escape='\\'
+        )
+    ]
+
+    reference = search.lstrip('#')
+
+    if (
+        reference.isascii()
+        and reference.isdigit()
+        and len(reference) <= 10
+    ):
+
+        reference_id = int(reference)
+
+        if reference_id <= 2147483647:
+
+            if search.startswith('#'):
+
+                return [
+                    License.id == reference_id
+                ]
+
+            conditions.append(
+                License.id == reference_id
+            )
+
+    return conditions
+
+
+# =========================================================
+# COMPANY LICENSE PAGE
+# =========================================================
+
 @accounts.route(
     '/company/licenses',
     methods=['GET', 'POST']
@@ -1614,6 +1751,11 @@ def revoke_license(lid):
 def company_licenses():
 
     actor = company_admin()
+
+
+    # =====================================================
+    # ASSIGN OR REMOVE EMPLOYEE SEATS
+    # =====================================================
 
     if request.method == 'POST':
 
@@ -1647,6 +1789,11 @@ def company_licenses():
 
         action = request.form.get('action')
 
+
+        # =================================================
+        # REMOVE SEAT
+        # =================================================
+
         if action == 'remove':
 
             if assignment:
@@ -1674,6 +1821,11 @@ def company_licenses():
                     }
 
                 )
+
+
+        # =================================================
+        # ASSIGN SEAT
+        # =================================================
 
         elif action == 'assign':
 
@@ -1742,32 +1894,332 @@ def company_licenses():
             url_for('accounts.company_licenses')
         )
 
-    licenses = (
-        License.query
-        .filter_by(
-            company_id=actor.company_id
-        )
-        .all()
+
+    # =====================================================
+    # SEARCH PARAMETERS
+    # =====================================================
+
+    search = request.args.get(
+        'q',
+        ''
+    ).strip()[:150]
+
+    status = request.args.get(
+        'status',
+        'active'
     )
 
-    people = (
-        Customer.query
-        .filter_by(
-            company_id=actor.company_id
+    if status not in (
+        'all',
+        'active',
+        'expired',
+        'suspended',
+        'revoked'
+    ):
+
+        status = 'active'
+
+    page = max(
+        1,
+        request.args.get(
+            'page',
+            1,
+            type=int
         )
-        .order_by(Customer.name)
-        .all()
     )
 
-    assignments = {
+    current_time = now()
 
-        lic.id: Assignment.query.filter_by(
-            license_id=lic.id
-        ).all()
 
-        for lic in licenses
+    # =====================================================
+    # ACTIVE LICENSE CONDITION
+    # =====================================================
+
+    active_condition = and_(
+
+        License.revoked.is_(False),
+
+        License.suspended.is_(False),
+
+        or_(
+
+            License.expires.is_(None),
+
+            License.expires > current_time
+
+        )
+
+    )
+
+
+    # =====================================================
+    # COMPANY LICENSE STATISTICS
+    # =====================================================
+
+    company_query = License.query.filter_by(
+        company_id=actor.company_id
+    )
+
+    active_query = company_query.filter(
+        active_condition
+    )
+
+    active_count = active_query.count()
+
+    licensed_seats = (
+        active_query
+        .with_entities(
+            func.sum(License.seat_count)
+        )
+        .scalar()
+        or 0
+    )
+
+    assigned_seats = (
+        db.session.query(
+            func.count(Assignment.customer_id)
+        )
+        .join(
+            License,
+            License.id == Assignment.license_id
+        )
+        .filter(
+            License.company_id == actor.company_id,
+            active_condition
+        )
+        .scalar()
+        or 0
+    )
+
+    stats = {
+
+        'active_licenses': active_count,
+
+        'licensed_seats': licensed_seats,
+
+        'assigned_seats': assigned_seats,
+
+        'available_seats': max(
+            0,
+            licensed_seats - assigned_seats
+        )
 
     }
+
+
+    # =====================================================
+    # LICENSE QUERY
+    # =====================================================
+
+    query = (
+        db.session.query(
+            License,
+            Product
+        )
+        .outerjoin(
+            Product,
+            Product.slug == License.product
+        )
+        .filter(
+            License.company_id == actor.company_id
+        )
+    )
+
+
+    # =====================================================
+    # STATUS FILTERING
+    # =====================================================
+
+    if status == 'active':
+
+        query = query.filter(
+            active_condition
+        )
+
+    elif status == 'expired':
+
+        query = query.filter(
+
+            License.revoked.is_(False),
+
+            License.suspended.is_(False),
+
+            License.expires.is_not(None),
+
+            License.expires <= current_time
+
+        )
+
+    elif status == 'suspended':
+
+        query = query.filter(
+
+            License.revoked.is_(False),
+
+            License.suspended.is_(True)
+
+        )
+
+    elif status == 'revoked':
+
+        query = query.filter(
+            License.revoked.is_(True)
+        )
+
+
+    # =====================================================
+    # LICENSE SEARCH
+    # =====================================================
+
+    if search:
+
+        query = query.filter(
+            or_(
+                *company_license_search_conditions(
+                    search
+                )
+            )
+        )
+
+
+    # =====================================================
+    # LICENSE PAGINATION
+    # =====================================================
+
+    total = query.count()
+
+    pagination = company_license_pagination(
+        total,
+        page
+    )
+
+    results = (
+        query
+        .order_by(
+
+            case(
+                (active_condition, 0),
+                else_=1
+            ),
+
+            License.created.desc(),
+
+            License.id.desc()
+
+        )
+        .offset(
+            pagination['offset']
+        )
+        .limit(
+            COMPANY_LICENSE_PAGE_SIZE
+        )
+        .all()
+    )
+
+
+    # =====================================================
+    # ASSIGNMENT COUNTS
+    # =====================================================
+
+    license_ids = [
+
+        lic.id
+
+        for lic, product in results
+
+    ]
+
+    assignment_counts = {}
+
+    if license_ids:
+
+        assignment_counts = dict(
+
+            db.session.query(
+
+                Assignment.license_id,
+
+                func.count(
+                    Assignment.customer_id
+                )
+
+            )
+            .filter(
+
+                Assignment.license_id.in_(
+                    license_ids
+                )
+
+            )
+            .group_by(
+                Assignment.license_id
+            )
+            .all()
+
+        )
+
+
+    # =====================================================
+    # PREPARE LICENSE RESULTS
+    # =====================================================
+
+    licenses = []
+
+    for lic, product in results:
+
+        assigned = assignment_counts.get(
+            lic.id,
+            0
+        )
+
+        available = (
+            max(
+                0,
+                lic.seat_count - assigned
+            )
+            if lic.active
+            else 0
+        )
+
+        utilization = 0
+
+        if lic.seat_count > 0:
+
+            utilization = min(
+
+                100,
+
+                round(
+                    assigned / lic.seat_count * 100
+                )
+
+            )
+
+        licenses.append({
+
+            'license': lic,
+
+            'product_name': company_license_product_name(
+                lic,
+                product
+            ),
+
+            'status': company_license_status(
+                lic
+            ),
+
+            'assigned': assigned,
+
+            'available': available,
+
+            'utilization': utilization
+
+        })
+
+
+    # =====================================================
+    # RENDER COMPANY LICENSE PAGE
+    # =====================================================
 
     return render_template(
 
@@ -1775,11 +2227,418 @@ def company_licenses():
 
         licenses=licenses,
 
-        people=people,
+        stats=stats,
 
-        assignments=assignments
+        search=search,
+
+        status=status,
+
+        pagination=pagination
 
     )
+
+
+# =========================================================
+# COMPANY LICENSE EMPLOYEE QUERY
+# =========================================================
+
+def company_license_employee_query(
+    actor,
+    lic,
+    mode,
+    search
+):
+
+    from customer_admin import GuardianSuspension
+
+
+    # Employees must belong to the current company.
+
+    query = Customer.query.filter(
+        Customer.company_id == actor.company_id
+    )
+
+
+    # Employees already assigned to this license.
+
+    assigned = (
+        db.session.query(
+            Assignment.customer_id
+        )
+        .filter(
+            Assignment.license_id == lic.id
+        )
+    )
+
+
+    # =====================================================
+    # ASSIGNED EMPLOYEES
+    # =====================================================
+
+    if mode == 'assigned':
+
+        query = query.filter(
+            Customer.id.in_(assigned)
+        )
+
+
+    # =====================================================
+    # AVAILABLE EMPLOYEES
+    # =====================================================
+
+    else:
+
+        suspended = (
+            db.session.query(
+                GuardianSuspension.target_id
+            )
+            .filter(
+                GuardianSuspension.target_type == 'customer'
+            )
+        )
+
+        query = query.filter(
+
+            Customer.enabled.is_(True),
+
+            Customer.verified.is_(True),
+
+            ~Customer.id.in_(assigned),
+
+            ~Customer.id.in_(suspended)
+
+        )
+
+
+    # =====================================================
+    # EMPLOYEE SEARCH
+    # =====================================================
+
+    if search:
+
+        pattern = company_license_search_pattern(
+            search
+        )
+
+        query = query.filter(
+
+            or_(
+
+                Customer.name.ilike(
+                    pattern,
+                    escape='\\'
+                ),
+
+                Customer.username.ilike(
+                    pattern,
+                    escape='\\'
+                ),
+
+                Customer.email.ilike(
+                    pattern,
+                    escape='\\'
+                )
+
+            )
+
+        )
+
+    return query
+
+
+# =========================================================
+# PAGINATED EMPLOYEE SEARCH ENDPOINT
+# =========================================================
+
+@accounts.get(
+    '/company/licenses/<int:license_id>/employees'
+)
+@limiter.limit('120 per minute')
+def company_license_employees(license_id):
+
+    actor = company_admin()
+
+
+    # Verify the license belongs to this company.
+
+    lic = (
+        License.query
+        .filter_by(
+            id=license_id,
+            company_id=actor.company_id
+        )
+        .first_or_404()
+    )
+
+
+    # =====================================================
+    # SEARCH PARAMETERS
+    # =====================================================
+
+    search = request.args.get(
+        'q',
+        ''
+    ).strip()[:150]
+
+    mode = request.args.get(
+        'mode',
+        'available'
+    )
+
+    if mode not in (
+        'available',
+        'assigned'
+    ):
+
+        abort(400)
+
+    page = max(
+
+        1,
+
+        request.args.get(
+            'page',
+            1,
+            type=int
+        )
+
+    )
+
+
+    # =====================================================
+    # CHECK AVAILABLE SEATS
+    # =====================================================
+
+    assigned_count = (
+        Assignment.query
+        .filter_by(
+            license_id=lic.id
+        )
+        .count()
+    )
+
+    if mode == 'available' and (
+
+        not lic.active
+
+        or assigned_count >= lic.seat_count
+
+    ):
+
+        response = jsonify({
+
+            'employees': [],
+
+            'pagination': company_license_pagination(
+                0,
+                1
+            )
+
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response
+
+
+    # =====================================================
+    # SEARCH EMPLOYEES
+    # =====================================================
+
+    query = company_license_employee_query(
+
+        actor,
+
+        lic,
+
+        mode,
+
+        search
+
+    )
+
+
+    # =====================================================
+    # EMPLOYEE PAGINATION
+    # =====================================================
+
+    pagination = company_license_pagination(
+
+        query.count(),
+
+        page
+
+    )
+
+    employees = (
+        query
+        .order_by(
+
+            func.lower(Customer.name),
+
+            func.lower(Customer.username),
+
+            Customer.id
+
+        )
+        .offset(
+            pagination['offset']
+        )
+        .limit(
+            COMPANY_LICENSE_PAGE_SIZE
+        )
+        .all()
+    )
+
+
+    # =====================================================
+    # RETURN EMPLOYEE RESULTS
+    # =====================================================
+
+    response = jsonify({
+
+        'employees': [
+
+            {
+
+                'id': employee.id,
+
+                'name': employee.name,
+
+                'username': employee.username,
+
+                'email': employee.email,
+
+                'role': employee.role,
+
+                'enabled': employee.enabled,
+
+                'verified': employee.verified
+
+            }
+
+            for employee in employees
+
+        ],
+
+        'pagination': pagination
+
+    })
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
+
+
+# =========================================================
+# COMPANY LICENSE AUTOCOMPLETE
+# =========================================================
+
+@accounts.get(
+    '/company/licenses/suggestions'
+)
+@limiter.limit('120 per minute')
+def company_license_suggestions():
+
+    actor = company_admin()
+
+    search = request.args.get(
+        'q',
+        ''
+    ).strip()[:150]
+
+
+    # Require at least two characters for suggestions.
+
+    if len(search) < 2:
+
+        response = jsonify({
+            'suggestions': []
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response
+
+
+    # =====================================================
+    # SEARCH COMPANY LICENSES
+    # =====================================================
+
+    results = (
+        db.session.query(
+            License,
+            Product
+        )
+        .outerjoin(
+            Product,
+            Product.slug == License.product
+        )
+        .filter(
+
+            License.company_id == actor.company_id,
+
+            or_(
+                *company_license_search_conditions(
+                    search
+                )
+            )
+
+        )
+        .order_by(
+            License.id.desc()
+        )
+        .limit(8)
+        .all()
+    )
+
+
+    # =====================================================
+    # PREPARE AUTOCOMPLETE RESULTS
+    # =====================================================
+
+    suggestions = []
+
+    for lic, product in results:
+
+        name = company_license_product_name(
+            lic,
+            product
+        )
+
+        suggestions.append({
+
+            'value': f'#{lic.id}',
+
+            'label': name,
+
+            'detail': (
+
+                f'License #{lic.id} · '
+
+                f'{lic.kind.title()} · '
+
+                f'{company_license_status(lic).title()}'
+
+            )
+
+        })
+
+
+    # =====================================================
+    # RETURN AUTOCOMPLETE RESULTS
+    # =====================================================
+
+    response = jsonify({
+
+        'suggestions': suggestions
+
+    })
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
+
 
 
 # =========================================================

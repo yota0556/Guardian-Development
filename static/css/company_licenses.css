@@ -1,0 +1,566 @@
+
+/* =========================================================
+   GUARDIAN DEVELOPMENT
+   COMPANY LICENSE MANAGEMENT
+   ========================================================= */
+
+.gl-license-page {
+    --gl-background: #0d1019;
+    --gl-panel: #141927;
+    --gl-border: #292e40;
+    --gl-purple: #c49af7;
+    --gl-accent: #7774f4;
+    --gl-muted: #aeb3c5;
+    --gl-green: #65d6a0;
+}
+
+
+/* =========================================================
+   PAGE HEADING
+   ========================================================= */
+
+.gl-license-page .company-page-heading h1 {
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.15;
+    letter-spacing: -1.4px;
+    margin: 8px 0 10px;
+}
+
+.gl-heading-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+
+/* =========================================================
+   LICENSE CARDS
+   ========================================================= */
+
+.gl-license-list {
+    display: grid;
+    gap: 20px;
+}
+
+.gl-license-card {
+    min-width: 0;
+}
+
+.gl-product-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.gl-product-heading h3 {
+    margin: 5px 0;
+}
+
+.gl-product-heading p {
+    margin: 0;
+}
+
+.gl-product-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(196, 154, 247, 0.2);
+    border-radius: 12px;
+    background: rgba(119, 116, 244, 0.1);
+    color: var(--gl-purple);
+}
+
+.gl-product-icon svg {
+    width: 27px;
+    height: 27px;
+}
+
+
+/* =========================================================
+   EMPLOYEE MANAGEMENT SECTIONS
+   ========================================================= */
+
+.gl-employee-section {
+    margin-top: 18px;
+    border: 1px solid var(--gl-border);
+    border-radius: 10px;
+    background: rgba(13, 16, 25, 0.45);
+    overflow: hidden;
+}
+
+.gl-employee-section > summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    cursor: pointer;
+    list-style: none;
+    transition: background 150ms ease;
+}
+
+.gl-employee-section > summary::-webkit-details-marker {
+    display: none;
+}
+
+.gl-employee-section > summary:hover {
+    background: rgba(119, 116, 244, 0.045);
+}
+
+.gl-employee-section > summary > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.gl-employee-section > summary strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.gl-employee-section > summary small {
+    display: block;
+    margin-top: 5px;
+    color: var(--gl-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.gl-employee-section > summary::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-right: 2px solid var(--gl-muted);
+    border-bottom: 2px solid var(--gl-muted);
+    transform: rotate(45deg);
+    transition: transform 150ms ease;
+    margin-right: 3px;
+}
+
+.gl-employee-section[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.gl-employee-section[open] > summary {
+    border-bottom: 1px solid var(--gl-border);
+}
+
+.gl-count {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--gl-border);
+    background: var(--gl-panel);
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--gl-muted);
+}
+
+.gl-count-available {
+    color: var(--gl-green);
+    background: rgba(101, 214, 160, 0.07);
+    border-color: rgba(101, 214, 160, 0.18);
+}
+
+.gl-employee-content {
+    padding: 18px;
+}
+
+
+/* =========================================================
+   EMPLOYEE SEARCH
+   ========================================================= */
+
+.gl-search {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.gl-search::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    width: 12px;
+    height: 12px;
+    border: 1.7px solid var(--gl-muted);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.gl-search::after {
+    content: '';
+    position: absolute;
+    left: 27px;
+    top: 28px;
+    width: 6px;
+    height: 1.7px;
+    background: var(--gl-muted);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.gl-search input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 15px 12px 42px;
+    border: 1px solid var(--gl-border);
+    border-radius: 8px;
+    background: var(--gl-background);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 150ms ease,
+                box-shadow 150ms ease;
+}
+
+.gl-search input::placeholder {
+    color: var(--gl-muted);
+    opacity: 0.75;
+}
+
+.gl-search input:focus {
+    border-color: var(--gl-accent);
+    box-shadow: 0 0 0 3px rgba(119, 116, 244, 0.1);
+}
+
+
+/* =========================================================
+   EMPLOYEE RESULTS
+   ========================================================= */
+
+.gl-employee-results {
+    display: grid;
+    gap: 8px;
+}
+
+.gl-employee-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px;
+    border: 1px solid var(--gl-border);
+    border-radius: 8px;
+    background: var(--gl-panel);
+    transition: background 150ms ease,
+                border-color 150ms ease;
+    min-width: 0;
+}
+
+.gl-employee-row:hover {
+    border-color: #414862;
+}
+
+.gl-employee-row.gl-selected {
+    border-color: var(--gl-accent);
+    background: rgba(119, 116, 244, 0.09);
+}
+
+.gl-avatar {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: rgba(119, 116, 244, 0.13);
+    color: var(--gl-purple);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.gl-employee-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.gl-employee-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.gl-employee-meta {
+    display: block;
+    color: var(--gl-muted);
+    font-size: 12px;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+.gl-employee-email {
+    display: block;
+    font-size: 11px;
+    color: var(--gl-muted);
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.gl-role {
+    display: inline-flex;
+    border-radius: 5px;
+    border: 1px solid var(--gl-border);
+    background: var(--gl-background);
+    color: var(--gl-muted);
+    font-size: 10px;
+    padding: 4px 7px;
+    text-transform: capitalize;
+    flex-shrink: 0;
+}
+
+.gl-role-owner,
+.gl-role-admin {
+    color: var(--gl-purple);
+    background: rgba(119, 116, 244, 0.08);
+    border-color: rgba(119, 116, 244, 0.2);
+}
+
+
+/* =========================================================
+   EMPLOYEE ACTIONS
+   ========================================================= */
+
+.gl-employee-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 13px;
+    border: 1px solid var(--gl-border);
+    border-radius: 7px;
+    background: var(--gl-background);
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 150ms ease,
+                border-color 150ms ease;
+}
+
+.gl-employee-action:hover {
+    border-color: var(--gl-accent);
+    color: var(--gl-purple);
+}
+
+.gl-selected .gl-employee-action {
+    color: var(--gl-purple);
+    border-color: var(--gl-accent);
+}
+
+.gl-remove-action {
+    color: #f19a9a;
+    border-color: rgba(241, 154, 154, 0.2);
+}
+
+.gl-remove-action:hover {
+    color: #ffb4b4;
+    border-color: rgba(241, 154, 154, 0.45);
+    background: rgba(241, 154, 154, 0.08);
+}
+
+
+/* =========================================================
+   ASSIGNMENT FORM
+   ========================================================= */
+
+.gl-assignment-form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 17px;
+    margin-top: 17px;
+    border-top: 1px solid var(--gl-border);
+}
+
+.gl-selected-employee {
+    font-size: 13px;
+    color: var(--gl-muted);
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.gl-selected-employee.gl-has-selection {
+    color: var(--gl-purple);
+    font-weight: 600;
+}
+
+.gl-assignment-form .gb-button {
+    width: auto;
+    margin: 0;
+    min-height: 40px;
+    padding: 10px 18px;
+}
+
+.gl-assignment-form button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+
+/* =========================================================
+   EMPLOYEE PAGINATION
+   ========================================================= */
+
+.gl-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+    color: var(--gl-muted);
+    font-size: 12px;
+}
+
+.gl-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gl-pagination button {
+    border: 1px solid var(--gl-border);
+    background: var(--gl-panel);
+    color: inherit;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.gl-pagination button:hover:not(:disabled) {
+    border-color: var(--gl-accent);
+}
+
+.gl-pagination button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+
+/* =========================================================
+   EMPTY AND LOADING STATES
+   ========================================================= */
+
+.gl-empty {
+    padding: 25px 15px;
+    text-align: center;
+    color: var(--gl-muted);
+    border: 1px dashed var(--gl-border);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.gl-error {
+    color: #f19a9a;
+}
+
+
+/* =========================================================
+   LICENSE AUTOCOMPLETE
+   ========================================================= */
+
+.gl-license-page .gb-suggestions {
+    z-index: 30;
+}
+
+.gl-license-suggestion {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.gl-license-suggestion:hover,
+.gl-license-suggestion:focus-visible {
+    background: rgba(119, 116, 244, 0.09);
+}
+
+.gl-license-suggestion strong {
+    display: block;
+    font-size: 13px;
+}
+
+.gl-license-suggestion small {
+    display: block;
+    margin-top: 4px;
+    color: var(--gl-muted);
+    font-size: 11px;
+}
+
+.gl-license-page [hidden] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 650px) {
+
+    .gl-heading-actions {
+        width: 100%;
+    }
+
+    .gl-product-heading {
+        gap: 10px;
+    }
+
+    .gl-product-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .gl-employee-section > summary {
+        padding: 13px;
+        gap: 8px;
+    }
+
+    .gl-employee-content {
+        padding: 12px;
+    }
+
+    .gl-employee-row {
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .gl-employee-info {
+        flex-basis: calc(100% - 55px);
+    }
+
+    .gl-employee-action {
+        margin-left: auto;
+    }
+
+    .gl-assignment-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .gl-assignment-form .gb-button {
+        width: 100%;
+    }
+
+    .gl-pagination {
+        justify-content: center;
+    }
+
+}

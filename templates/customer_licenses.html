@@ -1,14 +1,796 @@
+
 {% extends 'base.html' %}
+
+{% block title %}
+Company Licenses | Guardian Development
+{% endblock %}
+
 {% block content %}
-<section class="wrap section company-management">
-{% include 'customer_navigation.html' %}
-<h1>Company licenses</h1>
-<a class="company-action" href="{{ url_for('accounts.company_dashboard') }}">Return to company</a>
-{% for l in licenses %}
-<div class="personal-feature-panel" style="display:block;margin-top:20px">
-<h3>{{ l.product }} — {{ l.kind }}</h3><p>{{ assignments[l.id]|length }} / {{ l.seat_count }} seats assigned · {{ 'Active' if l.active else 'Inactive' }}</p>
-{% for a in assignments[l.id] %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><input type="hidden" name="customer_id" value="{{ a.customer_id }}">{% for u in people if u.id == a.customer_id %}{{ u.name }} ({{ u.username }}){% endfor %} <button class="company-action" name="action" value="remove">Remove seat</button></form>{% endfor %}
-{% if l.active and assignments[l.id]|length < l.seat_count %}<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="license_id" value="{{ l.id }}"><label>Employee<select name="customer_id" required>{% for u in people if u.enabled and u.verified and u.id not in assignments[l.id]|map(attribute='customer_id')|list %}<option value="{{ u.id }}">{{ u.name }} ({{ u.username }})</option>{% endfor %}</select></label><button class="company-action company-action-primary" name="action" value="assign">Assign seat</button></form>{% endif %}
-</div>{% else %}<p>No company licenses yet.</p>{% endfor %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_billing.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/company_billing.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/company_licenses.css') }}">
+
+<section class="wrap section company-management gb-billing-page gc-billing-page gl-license-page"
+         data-license-suggestions="{{ url_for('accounts.company_license_suggestions') }}">
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                COMPANY MANAGEMENT
+            </span>
+
+            <h1>Company licenses</h1>
+
+            <p class="muted">
+                Manage software licenses and employee seat assignments.
+            </p>
+
+        </div>
+
+        <div class="gl-heading-actions">
+
+            <a class="company-action"
+               href="{{ url_for('accounts.company_dashboard') }}">
+
+                Return to company
+
+            </a>
+
+            <a class="company-action"
+               href="{{ url_for('accounts.company_billing_store') }}">
+
+                Manage billing
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Notifications -->
+
+    {% for msg in get_flashed_messages() %}
+
+        <div class="gb-notice" role="status">
+            {{ msg }}
+        </div>
+
+    {% endfor %}
+
+
+    <!-- License statistics -->
+
+    <div class="gb-stat-grid gc-stat-grid">
+
+        {% for label, value, description in [
+
+            (
+                'Active licenses',
+                stats.active_licenses,
+                'Currently active software licenses'
+            ),
+
+            (
+                'Licensed seats',
+                stats.licensed_seats,
+                'Total usable software seats'
+            ),
+
+            (
+                'Assigned seats',
+                stats.assigned_seats,
+                'Seats assigned to employees'
+            ),
+
+            (
+                'Available seats',
+                stats.available_seats,
+                'Seats available for assignment'
+            )
+
+        ] %}
+
+            <div class="gb-stat-card">
+
+                <span>{{ label }}</span>
+
+                <strong class="{{ 'gb-stat-active' if loop.last else '' }}">
+                    {{ value }}
+                </strong>
+
+                <small>{{ description }}</small>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <section class="gb-billing-section">
+
+        <div class="gb-section-heading">
+
+            <div>
+
+                <h2>Software licenses</h2>
+
+                <p class="muted">
+                    View licenses and manage employee access.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- License search -->
+
+        <form method="get"
+              action="{{ url_for('accounts.company_licenses') }}"
+              class="gb-search-toolbar"
+              id="gl-license-search-form">
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <input type="search"
+                           name="q"
+                           id="gl-license-search"
+                           value="{{ search }}"
+                           placeholder="Search software or license reference..."
+                           autocomplete="off"
+                           aria-label="Search company licenses"
+                           maxlength="150">
+
+                </div>
+
+                <div class="gb-suggestions"
+                     id="gl-license-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+            <select name="status"
+                    class="gb-filter-select"
+                    aria-label="License status">
+
+                {% for value, label in [
+
+                    ('active', 'Active licenses'),
+                    ('all', 'All licenses'),
+                    ('expired', 'Expired'),
+                    ('suspended', 'Suspended'),
+                    ('revoked', 'Revoked')
+
+                ] %}
+
+                    <option value="{{ value }}"
+                            {% if status == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit"
+                    class="gb-search-button">
+
+                Search
+
+            </button>
+
+            {% if search or status != 'active' %}
+
+                <a class="gb-clear-search"
+                   href="{{ url_for('accounts.company_licenses') }}">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- License cards -->
+
+        <div class="gl-license-list">
+
+            {% for row in licenses %}
+
+                {% set license = row.license %}
+
+                <article class="gc-subscription-card gl-license-card"
+                         id="license-{{ license.id }}"
+                         data-license-id="{{ license.id }}"
+                         data-employee-url="{{ url_for(
+                             'accounts.company_license_employees',
+                             license_id=license.id
+                         ) }}">
+
+                    <div class="gc-subscription-header">
+
+                        <div class="gl-product-heading">
+
+                            <div class="gl-product-icon">
+
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.6"
+                                     aria-hidden="true">
+
+                                    <path d="M12 3 3 8v8l9 5 9-5V8L12 3Z"/>
+                                    <path d="m3 8 9 5 9-5M12 13v8"/>
+
+                                </svg>
+
+                            </div>
+
+                            <div>
+
+                                <span class="gc-product-label">
+                                    COMPANY LICENSE
+                                </span>
+
+                                <h3>{{ row.product_name }}</h3>
+
+                                <p class="muted">
+
+                                    {{ license.kind|title }}
+                                    license · #{{ license.id }}
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div>
+
+                            <span class="gb-status
+                                {% if row.status == 'active' %}
+                                    gb-status-active
+                                {% elif row.status == 'suspended' %}
+                                    gb-status-warning
+                                {% else %}
+                                    gb-status-inactive
+                                {% endif %}">
+
+                                {{ row.status|title }}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Seat statistics -->
+
+                    <div class="gc-seat-grid">
+
+                        <div class="gc-seat-stat">
+
+                            <span>Licensed seats</span>
+
+                            <strong>
+                                {{ license.seat_count }}
+                            </strong>
+
+                        </div>
+
+                        <div class="gc-seat-stat">
+
+                            <span>Assigned seats</span>
+
+                            <strong>
+                                {{ row.assigned }}
+                            </strong>
+
+                        </div>
+
+                        <div class="gc-seat-stat">
+
+                            <span>Available seats</span>
+
+                            <strong class="gc-available-seats">
+                                {{ row.available }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Seat utilization -->
+
+                    <div class="gc-seat-utilization">
+
+                        <div class="gc-seat-utilization-label">
+
+                            <span>Seat utilization</span>
+
+                            <span>
+
+                                {{ row.assigned }}
+                                of {{ license.seat_count }}
+                                assigned
+
+                            </span>
+
+                        </div>
+
+                        <progress class="gc-seat-progress"
+                                  value="{{ row.utilization }}"
+                                  max="100"
+                                  aria-label="License seat utilization">
+
+                            {{ row.utilization }}%
+
+                        </progress>
+
+                    </div>
+
+
+                    <!-- License details -->
+
+                    <details class="gc-subscription-details">
+
+                        <summary>License details</summary>
+
+                        <div class="gb-subscription-details">
+
+                            <div>
+
+                                <span>License reference</span>
+
+                                <strong>#{{ license.id }}</strong>
+
+                            </div>
+
+                            <div>
+
+                                <span>License type</span>
+
+                                <strong>
+                                    {{ license.kind|title }}
+                                </strong>
+
+                            </div>
+
+                            <div>
+
+                                <span>Issued</span>
+
+                                <strong>
+                                    {{ license.created.strftime('%b %d, %Y') }}
+                                </strong>
+
+                            </div>
+
+                            <div>
+
+                                <span>Expiration</span>
+
+                                <strong>
+
+                                    {% if license.expires %}
+
+                                        {{ license.expires.strftime('%b %d, %Y') }}
+
+                                    {% else %}
+
+                                        No expiration
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+                            <div>
+
+                                <span>License source</span>
+
+                                <strong>
+
+                                    {% if license.source == 'stripe' %}
+
+                                        Purchased subscription
+
+                                    {% else %}
+
+                                        Guardian issued
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+                            <div>
+
+                                <span>Ownership</span>
+
+                                <strong>Company owned</strong>
+
+                            </div>
+
+                        </div>
+
+                    </details>
+
+
+                    <!-- Assigned employees -->
+
+                    <details class="gl-employee-section"
+                             data-employee-section
+                             data-mode="assigned">
+
+                        <summary>
+
+                            <div>
+
+                                <strong>Assigned employees</strong>
+
+                                <small>
+
+                                    View and remove employee seat assignments.
+
+                                </small>
+
+                            </div>
+
+                            <span class="gl-count">
+                                {{ row.assigned }}
+                            </span>
+
+                        </summary>
+
+                        <div class="gl-employee-content">
+
+                            <div class="gl-search">
+
+                                <input type="search"
+                                       data-employee-search
+                                       placeholder="Search assigned employees..."
+                                       aria-label="Search assigned employees"
+                                       maxlength="150"
+                                       autocomplete="off">
+
+                            </div>
+
+                            <div class="gl-employee-results"
+                                 data-employee-results
+                                 aria-live="polite">
+
+                                <div class="gl-empty">
+                                    Loading employees...
+                                </div>
+
+                            </div>
+
+                            <div class="gl-pagination"
+                                 data-employee-pagination
+                                 hidden>
+                            </div>
+
+                        </div>
+
+                    </details>
+
+
+                    <!-- Assign employee -->
+
+                    {% if license.active and row.available > 0 %}
+
+                        <details class="gl-employee-section"
+                                 data-employee-section
+                                 data-mode="available">
+
+                            <summary>
+
+                                <div>
+
+                                    <strong>Assign an employee</strong>
+
+                                    <small>
+
+                                        Search eligible employees and assign a software seat.
+
+                                    </small>
+
+                                </div>
+
+                                <span class="gl-count gl-count-available">
+
+                                    {{ row.available }} available
+
+                                </span>
+
+                            </summary>
+
+                            <div class="gl-employee-content">
+
+                                <div class="gl-search">
+
+                                    <input type="search"
+                                           data-employee-search
+                                           placeholder="Search name, username or email..."
+                                           aria-label="Search eligible employees"
+                                           maxlength="150"
+                                           autocomplete="off">
+
+                                </div>
+
+                                <div class="gl-employee-results"
+                                     data-employee-results
+                                     aria-live="polite">
+
+                                    <div class="gl-empty">
+                                        Loading employees...
+                                    </div>
+
+                                </div>
+
+                                <div class="gl-pagination"
+                                     data-employee-pagination
+                                     hidden>
+                                </div>
+
+                                <form method="post"
+                                      class="gl-assignment-form"
+                                      data-assignment-form>
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="license_id"
+                                           value="{{ license.id }}">
+
+                                    <input type="hidden"
+                                           name="customer_id"
+                                           value=""
+                                           data-selected-customer>
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="assign">
+
+                                    <div class="gl-selected-employee"
+                                         data-selected-display>
+
+                                        No employee selected
+
+                                    </div>
+
+                                    <button type="submit"
+                                            class="gb-button"
+                                            data-assign-button
+                                            disabled>
+
+                                        Assign selected employee
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </details>
+
+                    {% elif license.active %}
+
+                        <div class="gb-notice">
+
+                            All seats are currently assigned.
+                            Remove an assignment to make a seat available.
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="gb-subscription-message">
+
+                            This license is inactive.
+                            New employee assignments are unavailable.
+
+                        </div>
+
+                    {% endif %}
+
+                    <form method="post"
+                          data-removal-form
+                          hidden>
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="license_id"
+                               value="{{ license.id }}">
+
+                        <input type="hidden"
+                               name="customer_id"
+                               value=""
+                               data-removal-customer>
+
+                        <input type="hidden"
+                               name="action"
+                               value="remove">
+
+                    </form>
+
+                </article>
+
+            {% else %}
+
+                <div class="gb-empty">
+
+                    <h3>No matching company licenses</h3>
+
+                    <p class="muted">
+
+                        {% if search or status != 'active' %}
+
+                            Try changing your search or license status filter.
+
+                        {% else %}
+
+                            Your active company software licenses will appear here.
+
+                        {% endif %}
+
+                    </p>
+
+                    <a class="company-action"
+                       href="{{ url_for('accounts.company_billing_store') }}">
+
+                        Browse software plans
+
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- License pagination -->
+
+        {% if pagination.total > 0 %}
+
+            <div class="gb-pagination">
+
+                <span class="gb-pagination-info">
+
+                    Showing {{ pagination.first }}–{{ pagination.last }}
+                    of {{ pagination.total }} licenses
+
+                </span>
+
+                {% if pagination.pages > 1 %}
+
+                    <div class="gb-pagination-buttons">
+
+                        {% if pagination.has_prev %}
+
+                            <a class="gb-page-button"
+                               href="{{ url_for(
+                                   'accounts.company_licenses',
+                                   q=search,
+                                   status=status,
+                                   page=pagination.prev_num
+                               ) }}">
+
+                                Previous
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="gb-page-button gb-page-disabled">
+                                Previous
+                            </span>
+
+                        {% endif %}
+
+                        <span class="gb-page-current">
+
+                            Page {{ pagination.page }}
+                            of {{ pagination.pages }}
+
+                        </span>
+
+                        {% if pagination.has_next %}
+
+                            <a class="gb-page-button"
+                               href="{{ url_for(
+                                   'accounts.company_licenses',
+                                   q=search,
+                                   status=status,
+                                   page=pagination.next_num
+                               ) }}">
+
+                                Next
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="gb-page-button gb-page-disabled">
+                                Next
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- License policy -->
+
+    <div class="gb-policy-notice">
+
+        <div>
+
+            <h3>Company software access</h3>
+
+            <p>
+
+                Software licenses belong to your company.
+                Employees receive access through individual seat assignments.
+
+            </p>
+
+            <p>
+
+                Removing an employee's assignment releases the seat
+                for another employee. It does not change your
+                purchased subscription quantity or recurring charges.
+
+            </p>
+
+        </div>
+
+    </div>
+
 </section>
+
+<script src="{{ url_for('static', filename='js/company_licenses.js') }}"
+        defer></script>
+
 {% endblock %}
