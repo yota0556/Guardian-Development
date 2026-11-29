@@ -1,0 +1,230 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Billing | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_billing.css') }}">
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                GUARDIAN BILLING
+            </span>
+
+            <h1>Software subscriptions</h1>
+
+            <p class="muted">
+                Purchase access to Guardian Development software
+                and manage your subscriptions.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% for message in get_flashed_messages() %}
+
+        <div class="gb-notice" role="status">
+            {{ message }}
+        </div>
+
+    {% endfor %}
+
+
+    {% if internal_tester %}
+
+        <div class="gb-notice gb-test-notice">
+
+            <strong>Internal billing access</strong>
+
+            <p>
+                Your account is authorized to access designated
+                internal pricing plans.
+            </p>
+
+            <p>
+                Live Stripe checkout involves real payments.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+
+    {% if not public_checkout %}
+
+        <div class="gb-notice">
+
+            <strong>Public checkout is not yet available.</strong>
+
+            <p>
+                Guardian Development billing is currently
+                being prepared for launch.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+
+    <div class="gb-section-heading">
+
+        <h2>Available plans</h2>
+
+        <p>
+            Select a subscription to get started.
+        </p>
+
+    </div>
+
+
+    {% if prices %}
+
+        <div class="gb-grid">
+
+            {% for price in prices %}
+
+                <article class="gb-plan">
+
+                    <div class="gb-plan-header">
+
+                        <span class="gb-product">
+
+                            {{ products.get(
+                                price.product,
+                                price.product
+                            ) }}
+
+                        </span>
+
+                        {% if price.id|string in internal_prices %}
+
+                            <span class="gb-test-badge">
+                                Internal
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <h3>{{ price.name }}</h3>
+
+                    <div class="gb-price">
+
+                        <strong>
+                            ${{ "%.2f"|format(price.amount / 100) }}
+                        </strong>
+
+                        <span>
+                            / {{ price.interval }}
+                        </span>
+
+                    </div>
+
+                    <div class="gb-divider"></div>
+
+                    <div class="gb-features">
+
+                        <div>
+                            <span>✓</span>
+                            Software access
+                        </div>
+
+                        <div>
+                            <span>✓</span>
+                            Product updates
+                        </div>
+
+                        <div>
+                            <span>✓</span>
+                            Personal account license
+                        </div>
+
+                        <div>
+                            <span>✓</span>
+                            Secure Stripe checkout
+                        </div>
+
+                    </div>
+
+                    <form method="post"
+                          action="{{ url_for(
+                              'accounts.billing_start_checkout',
+                              price_id=price.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="gb-button">
+
+                            Continue to checkout
+
+                        </button>
+
+                    </form>
+
+                    <small class="gb-renewal">
+
+                        Automatically renews every
+                        {{ price.interval }} until cancelled.
+
+                    </small>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="gb-empty">
+
+            <h3>No pricing plans available</h3>
+
+            <p>
+                There are currently no subscriptions
+                available for your account.
+            </p>
+
+            <a class="gb-secondary-button"
+               href="{{ url_for('accounts.dashboard') }}">
+
+                Return to dashboard
+
+            </a>
+
+        </div>
+
+    {% endif %}
+
+
+    <div class="gb-security">
+
+        <strong>Secure payments</strong>
+
+        <p>
+            Payments are processed securely by Stripe.
+            Guardian Development does not store your
+            credit card information.
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

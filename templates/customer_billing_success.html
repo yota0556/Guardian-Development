@@ -1,0 +1,87 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Checkout Status | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/customer_billing.css') }}">
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="gb-success-card">
+
+        {% if checkout.status == 'completed'
+              and checkout.license_id %}
+
+            <div class="gb-success-icon">
+                ✓
+            </div>
+
+            <span class="customer-section-label">
+                PURCHASE COMPLETE
+            </span>
+
+            <h1>You're all set!</h1>
+
+            <p>
+                Your purchase has been processed
+                and your license has been issued.
+            </p>
+
+        {% else %}
+
+            <div class="gb-pending-icon">
+                …
+            </div>
+
+            <span class="customer-section-label">
+                PAYMENT CONFIRMATION
+            </span>
+
+            <h1>Confirming your purchase</h1>
+
+            <p>
+                Guardian Development is waiting for
+                payment confirmation from Stripe.
+            </p>
+
+            <p>
+                Your license will become available
+                after your payment has been verified.
+            </p>
+
+        {% endif %}
+
+        <div class="gb-reference">
+
+            <span>Checkout reference</span>
+
+            <strong>#{{ checkout.id }}</strong>
+
+        </div>
+
+        <a class="gb-button"
+           href="{{ url_for('accounts.dashboard') }}">
+
+            Return to dashboard
+
+        </a>
+
+        <a class="gb-secondary-button"
+           href="{{ url_for('accounts.billing_store') }}">
+
+            Return to billing
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
