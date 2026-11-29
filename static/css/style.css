@@ -6140,3 +6140,24 @@ footer {
         font-size: 10px;
     }
 }
+
+/* Fix employee search icon alignment */
+
+#employee-search-wrapper > svg {
+    position: absolute;
+    top: 23px;
+    left: 16px;
+    transform: translateY(-50%);
+
+    width: 18px;
+    height: 18px;
+
+    margin: 0;
+    pointer-events: none;
+    color: #aeb3c5;
+}
+
+#employee-search {
+    height: 46px;
+    padding-left: 46px;
+}
