@@ -62,7 +62,7 @@
 
                 <div>
 
-                    <h3>{{ holder_name }}</h3>
+                    <h3><a class="guardian-license-detail-link" href="{{ url_for('admin.license_detail', lid=l.id) }}">{{ holder_name }}</a></h3>
 
                     <p class="muted">
 
@@ -80,7 +80,9 @@
                     Revoked
                 </span>
 
-            {% elif l.active %}
+            {% elif l.suspended %}
+                <span class="guardian-license-status status-suspended">Suspended</span>
+                {% elif l.active %}
 
                 <span class="guardian-license-status status-active">
                     Active
@@ -206,34 +208,8 @@
         </div>
 
 
-        {% if not l.revoked and l.source == 'manual' %}
-
-            <div class="guardian-license-record-footer">
-
-                <span class="muted">
-                    Manually managed entitlement
-                </span>
-
-                <form method="post"
-                      action="{{ url_for('admin.revoke_license', lid=l.id) }}"
-                      onsubmit="return confirm('Permanently revoke this license? This action cannot be undone.');">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
-
-                    <button class="admin-btn admin-btn-danger"
-                            type="submit">
-
-                        Revoke license
-
-                    </button>
-
-                </form>
-
-            </div>
-
-        {% endif %}
+        <div class="guardian-license-form-actions"><a class="admin-btn admin-btn-primary" href="{{ url_for('admin.license_detail', lid=l.id) }}">Manage license</a></div>
+        
 
     </div>
 

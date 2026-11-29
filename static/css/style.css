@@ -8066,3 +8066,27 @@ footer {
     }
 
 }
+
+/* License details and audit history */
+.guardian-license-status.status-suspended { color:#e5bb73; background:rgba(229,187,115,.10); border:1px solid rgba(229,187,115,.3); }
+.guardian-license-detail-link { color:inherit; text-decoration:none; }
+.guardian-license-detail-link:hover { color:#c49af7; }
+.guardian-licensing textarea { width:100%; min-height:90px; resize:vertical; box-sizing:border-box; padding:12px; background:#0d1019; color:#f1f2f7; border:1px solid #34394c; border-radius:8px; font:inherit; }
+.guardian-licensing textarea:focus { outline:2px solid #7774f4; }
+.guardian-audit-event { border-left:3px solid #7774f4; }
+.guardian-audit-actor { color:#c49af7; background:#292640; }
+.guardian-audit-note { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; background:#0d1019; border-radius:8px; }
+.guardian-audit-changes { display:grid; gap:8px; margin-top:16px; }
+.guardian-audit-changes > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; padding:10px; background:#0d1019; border-radius:6px; overflow-wrap:anywhere; }
+.guardian-audit-changes span { color:#aeb3c5; }
+.guardian-audit-changes del { color:#f18c9d; }
+.guardian-audit-changes strong { color:#66cf9d; }
+
+/* License index: align creation and results to the same container. */
+.guardian-license-index { width: 100%; max-width: none; box-sizing: border-box; }
+.guardian-license-index > #create-license,
+.guardian-license-index > #existing-licenses,
+.guardian-license-index #license-search-results,
+.guardian-license-index .guardian-license-filter-panel,
+.guardian-license-index .guardian-license-record { width: 100%; max-width: none; box-sizing: border-box; margin-left: 0; margin-right: 0; }
+.guardian-license-index #create-license-form { width: 100%; max-width: none; box-sizing: border-box; }
