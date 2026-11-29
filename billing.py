@@ -883,3 +883,49 @@ class BillingSeatChange(db.Model):
             'requires_review'
 
         )
+
+
+# =========================================================
+# STRIPE EVENT DISCOVERY CHECKPOINT
+# =========================================================
+
+class BillingEventCheckpoint(db.Model):
+
+    __tablename__ = 'guardian_billing_event_checkpoint'
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    name = db.Column(
+        db.String(100),
+        nullable=False,
+        unique=True
+    )
+
+    last_scanned_at = db.Column(
+        db.DateTime,
+        nullable=False
+    )
+
+    last_success_at = db.Column(
+        db.DateTime
+    )
+
+    last_error = db.Column(
+        db.Text
+    )
+
+    created = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now
+    )
+
+    updated = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=now,
+        onupdate=now
+    )
