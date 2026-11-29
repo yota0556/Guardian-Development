@@ -33,6 +33,7 @@ import application_licensing
 import application_auth
 import application_access
 import application_admin
+import application_customer
 from seat_reconciliation import (
     register_seat_reconciliation_commands
 )

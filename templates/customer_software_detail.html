@@ -14,6 +14,9 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/customer_software.css') }}">
 
+<link rel="stylesheet"
+    href="{{ url_for('static', filename='css/application_admin.css') }}">
+
 
 <section class="wrap section company-management gb-billing-page gs-software-page">
 
@@ -643,15 +646,22 @@
 
             <div>
 
-                <h3>Device management coming soon</h3>
+                <h3>Manage devices &amp; sessions</h3>
 
                 <p>
 
-                    Once Guardian application authentication
-                    is available, you will be able to view
-                    and manage your authorized devices here.
+                    View your registered devices, manage application
+                    sessions, remotely sign out and release device
+                    slots when switching computers.
 
                 </p>
+
+                <a href="{{ url_for('accounts.application_devices') }}"
+                class="gam-button">
+
+                    Manage devices &amp; sessions
+
+                </a>
 
             </div>
 
