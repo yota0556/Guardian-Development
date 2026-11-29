@@ -57,6 +57,7 @@
         <div class="ca-panel-heading">
             <div>
                 <h2>Customer directory</h2>
+
                 <p id="ca-result-count" aria-live="polite">
                     {{ total }} matching accounts
                 </p>
@@ -67,24 +68,61 @@
               class="ca-filters"
               method="get"
               action="{{ url_for('admin.customers') }}"
-              data-search-url="{{ url_for('admin.search_customers') }}">
+              data-search-url="{{ url_for('admin.search_customers') }}"
+              data-suggestions-url="{{ url_for('admin.customer_suggestions') }}">
 
             <div class="ca-search-field">
-                <label for="ca-search">Search customers</label>
 
-                <input type="search"
-                       id="ca-search"
-                       name="q"
-                       value="{{ search }}"
-                       maxlength="150"
-                       placeholder="Name, username, email or company ID..."
-                       autocomplete="off">
+                <label for="ca-search">
+                    Search customers
+                </label>
+
+                <div class="ca-autocomplete">
+
+                    <input type="search"
+                           id="ca-search"
+                           name="q"
+                           value="{{ search }}"
+                           maxlength="150"
+                           placeholder="Name, username, email or company ID..."
+                           autocomplete="off"
+                           role="combobox"
+                           aria-autocomplete="list"
+                           aria-expanded="false"
+                           aria-controls="ca-suggestions">
+
+                    <div id="ca-suggestion-dropdown"
+                         class="ca-suggestion-dropdown"
+                         hidden>
+
+                        <div class="ca-suggestion-heading">
+                            Suggested accounts
+                        </div>
+
+                        <div id="ca-suggestions"
+                             role="listbox"
+                             aria-label="Suggested customer accounts">
+                        </div>
+
+                        <button type="button"
+                                id="ca-view-all"
+                                class="ca-view-all">
+
+                            View all matching accounts
+
+                        </button>
+
+                    </div>
+
+                </div>
+
             </div>
 
             <div>
                 <label for="ca-type">Account type</label>
 
                 <select id="ca-type" name="type">
+
                     <option value="">All accounts</option>
 
                     <option value="personal"
@@ -101,6 +139,7 @@
                         {{ 'selected' if type_filter == 'employee' }}>
                         Employees
                     </option>
+
                 </select>
             </div>
 
@@ -108,6 +147,7 @@
                 <label for="ca-status">Status</label>
 
                 <select id="ca-status" name="status">
+
                     <option value="">All statuses</option>
 
                     <option value="active"
@@ -129,10 +169,12 @@
                         {{ 'selected' if status_filter == 'pending' }}>
                         Pending verification
                     </option>
+
                 </select>
             </div>
 
-            <button type="submit" class="ca-btn ca-primary">
+            <button type="submit"
+                    class="ca-btn ca-primary">
                 Search
             </button>
 

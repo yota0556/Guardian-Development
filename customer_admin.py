@@ -1393,3 +1393,73 @@ def company_detail(company_id):
         ).strip()[:150]
 
     )
+
+# =========================================================
+# CUSTOMER AUTOCOMPLETE
+# =========================================================
+
+@admin.get('/customers/suggestions')
+@login_required
+@limiter.limit('120 per minute')
+def customer_suggestions():
+
+    search = request.args.get(
+        'q', ''
+    ).strip()[:150]
+
+    if len(search) < 2:
+
+        return private_response({
+            'suggestions': [],
+            'total': 0
+        })
+
+    context = customer_search_context()
+
+    suggestions = []
+
+    for row in context['rows'][:8]:
+
+        if row['target_type'] == 'company':
+
+            detail_url = url_for(
+                'admin.company_detail',
+                company_id=row['id']
+            )
+
+        else:
+
+            detail_url = url_for(
+                'admin.customer_detail',
+                customer_id=row['id']
+            )
+
+        suggestions.append({
+
+            'id': row['id'],
+
+            'name': row['name'],
+
+            'type': row['type'],
+
+            'target_type': row['target_type'],
+
+            'detail': row['detail'],
+
+            'username': row['username'],
+
+            'company': row['company'],
+
+            'status': row['status'],
+
+            'url': detail_url
+
+        })
+
+    return private_response({
+
+        'suggestions': suggestions,
+
+        'total': context['total']
+
+    })
