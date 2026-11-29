@@ -1,0 +1,30 @@
+{% if turnstile_site_key %}
+
+<div class="guardian-auth-captcha">
+
+    <div class="cf-turnstile"
+         data-sitekey="{{ turnstile_site_key }}"
+         data-theme="dark"
+         data-size="flexible"
+         data-action="{{ captcha_action }}">
+
+    </div>
+
+</div>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        async
+        defer>
+</script>
+
+{% else %}
+
+<div class="guardian-auth-notice"
+     role="alert">
+
+    Security verification is currently unavailable.
+    Please try again later.
+
+</div>
+
+{% endif %}

@@ -7,6 +7,7 @@ import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr
+from captcha import verify_turnstile
 
 from flask import (
     Blueprint,
@@ -35,6 +36,15 @@ accounts = Blueprint(
     __name__,
     url_prefix='/account'
 )
+
+@accounts.context_processor
+def turnstile_context():
+
+    return {
+        'turnstile_site_key': os.getenv(
+            'TURNSTILE_SITE_KEY', ''
+        )
+    }
 
 
 # =========================================================
@@ -485,10 +495,21 @@ def no_cache(response):
 # =========================================================
 
 @accounts.route('/register', methods=['GET', 'POST'])
-@limiter.limit('5 per minute')
+@limiter.limit('5 per hour', methods=['POST'])
 def register():
 
     if request.method == 'POST':
+
+        if not verify_turnstile('register'):
+
+            flash(
+                'Security verification failed. '
+                'Please try again.'
+            )
+
+            return render_template(
+                'customer_register.html'
+            ), 400
 
         form = request.form
 
@@ -661,10 +682,21 @@ def signin():
 # =========================================================
 
 @accounts.route('/recover', methods=['GET', 'POST'])
-@limiter.limit('3 per minute; 10 per hour')
+@limiter.limit('3 per hour; 10 per day', methods=['POST'])
 def recover():
 
     if request.method == 'POST':
+
+        if not verify_turnstile('recover'):
+
+            flash(
+                'Security verification failed. '
+                'Please try again.'
+            )
+
+            return render_template(
+                'customer_recover.html'
+            ), 400
 
         email = request.form.get(
             'email', ''
@@ -944,11 +976,162 @@ def company_dashboard():
 
     db.session.commit()
 
-    employees = Customer.query.filter_by(
+    # Search and filter parameters
+
+    search = request.args.get(
+        'q', ''
+    ).strip()[:150]
+
+    role_filter = request.args.get(
+        'role', 'all'
+    )
+
+    status_filter = request.args.get(
+        'status', 'all'
+    )
+
+    page = max(
+        1,
+        request.args.get('page', 1, type=int)
+    )
+
+    per_page = request.args.get(
+        'per_page', 10, type=int
+    )
+
+    # Validate filter parameters
+
+    if per_page not in (10, 25, 50, 100):
+        per_page = 10
+
+    if role_filter not in (
+        'all', 'owner', 'admin', 'member'
+    ):
+        role_filter = 'all'
+
+    if status_filter not in (
+        'all', 'active', 'pending', 'disabled'
+    ):
+        status_filter = 'all'
+
+    # Company-scoped base query
+
+    base_query = Customer.query.filter_by(
         company_id=company.id
-    ).order_by(
-        Customer.name
-    ).all()
+    )
+
+    # Company-wide statistics
+
+    stats = {
+        'total': base_query.count(),
+
+        'active': base_query.filter_by(
+            enabled=True,
+            verified=True
+        ).count(),
+
+        'pending': base_query.filter_by(
+            enabled=True,
+            verified=False
+        ).count(),
+
+        'disabled': base_query.filter_by(
+            enabled=False
+        ).count()
+    }
+
+    # Employee search
+
+    employee_query = base_query
+
+    if search:
+
+        # Escape SQL wildcard characters so they
+        # are treated as literal search characters.
+
+        escaped_search = (
+            search
+            .replace('\\', '\\\\')
+            .replace('%', '\\%')
+            .replace('_', '\\_')
+        )
+
+        pattern = f'%{escaped_search}%'
+
+        employee_query = employee_query.filter(
+            db.or_(
+                Customer.name.ilike(
+                    pattern, escape='\\'
+                ),
+                Customer.username.ilike(
+                    pattern, escape='\\'
+                ),
+                Customer.email.ilike(
+                    pattern, escape='\\'
+                )
+            )
+        )
+
+    # Role filtering
+
+    if role_filter != 'all':
+
+        employee_query = employee_query.filter_by(
+            role=role_filter
+        )
+
+    # Account status filtering
+
+    if status_filter == 'active':
+
+        employee_query = employee_query.filter_by(
+            enabled=True,
+            verified=True
+        )
+
+    elif status_filter == 'pending':
+
+        employee_query = employee_query.filter_by(
+            enabled=True,
+            verified=False
+        )
+
+    elif status_filter == 'disabled':
+
+        employee_query = employee_query.filter_by(
+            enabled=False
+        )
+
+    # Employee pagination
+
+    employee_query = employee_query.order_by(
+        db.func.lower(Customer.name),
+        Customer.id
+    )
+
+    pagination = employee_query.paginate(
+        page=page,
+        per_page=per_page,
+        max_per_page=100,
+        error_out=False
+    )
+
+    # Redirect invalid page numbers
+
+    if page > max(1, pagination.pages):
+
+        return redirect(
+            url_for(
+                'accounts.company_dashboard',
+                q=search,
+                role=role_filter,
+                status=status_filter,
+                per_page=per_page,
+                page=max(1, pagination.pages)
+            )
+        )
+
+    # Company audit history
 
     logs = CompanyAudit.query.filter_by(
         company_id=company.id
@@ -956,13 +1139,45 @@ def company_dashboard():
         CompanyAudit.id.desc()
     ).limit(50).all()
 
+    # Resolve audit actor names independently
+    # of the currently displayed employee page.
+
+    actor_ids = {
+        log.actor_id
+        for log in logs
+        if log.actor_id
+    }
+
+    audit_actors = {}
+
+    if actor_ids:
+
+        audit_users = base_query.filter(
+            Customer.id.in_(actor_ids)
+        ).with_entities(
+            Customer.id,
+            Customer.name
+        ).all()
+
+        audit_actors = {
+            user_id: name
+            for user_id, name in audit_users
+        }
+
     return render_template(
         'customer_company.html',
         actor=actor,
         company=company,
         code=code,
-        employees=employees,
-        logs=logs
+        employees=pagination.items,
+        pagination=pagination,
+        stats=stats,
+        search=search,
+        role_filter=role_filter,
+        status_filter=status_filter,
+        per_page=per_page,
+        logs=logs,
+        audit_actors=audit_actors
     )
 
 

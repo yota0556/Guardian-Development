@@ -1,50 +1,222 @@
 {% extends 'customer_base.html' %}
 
-{% block heading %}Create account{% endblock %}
+{% block title %}Create Account{% endblock %}
+
+{% block heading %}Create your account{% endblock %}
+
+{% block auth_icon %}
+
+<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+
+<circle cx="9" cy="7" r="4"/>
+
+<path d="M19 8v6m-3-3h6"/>
+
+{% endblock %}
+
+{% block auth_description %}
+
+<p class="guardian-auth-description">
+
+    Get started with Guardian Development.
+    Create a personal or company account.
+
+</p>
+
+{% endblock %}
 
 {% block customer %}
 
-<form method="post">
+<form method="post"
+      class="guardian-auth-form">
 
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
 
-    <label>
-        Company name (leave blank for personal account)
-        <input name="company" maxlength="150">
+
+    <!-- Company name -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Company name
+
+            <small>Optional</small>
+
+        </span>
+
+        <input name="company"
+               maxlength="150"
+               autocomplete="organization"
+               placeholder="Enter your company name">
+
+        <span class="guardian-auth-hint">
+
+            Leave blank to create a personal account.
+
+        </span>
+
     </label>
 
-    <label>
-        Full name
-        <input name="name" required maxlength="150">
+
+    <!-- Full name -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Full name
+
+        </span>
+
+        <input name="name"
+               maxlength="150"
+               autocomplete="name"
+               placeholder="Enter your full name"
+               required>
+
     </label>
 
-    <label>
-        Username
-        <input name="username" required maxlength="80">
+
+    <!-- Username -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Username
+
+        </span>
+
+        <input name="username"
+               maxlength="80"
+               autocomplete="username"
+               placeholder="Choose a username"
+               required>
+
     </label>
 
-    <label>
-        Email
-        <input name="email" type="email" required maxlength="254">
+
+    <!-- Email address -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Email address
+
+        </span>
+
+        <input name="email"
+               type="email"
+               maxlength="254"
+               autocomplete="email"
+               placeholder="you@example.com"
+               required>
+
     </label>
 
-    <label>
-        Password
-        <input name="password" type="password"
-               minlength="12" maxlength="256"
-               required autocomplete="new-password">
+
+    <!-- Password -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Password
+
+        </span>
+
+        <input name="password"
+               type="password"
+               minlength="12"
+               maxlength="256"
+               autocomplete="new-password"
+               placeholder="Create a secure password"
+               required>
+
+        <span class="guardian-auth-hint">
+
+            Must contain at least 12 characters.
+
+        </span>
+
     </label>
 
-    <button class="btn" type="submit">Register</button>
+
+    <!-- Cloudflare Turnstile -->
+
+    {% set captcha_action = 'register' %}
+
+    {% include 'customer_captcha.html' %}
+
+
+    <!-- Register -->
+
+    <button class="guardian-auth-primary"
+            type="submit"
+            {% if not turnstile_site_key %}
+                disabled
+            {% endif %}>
+
+        Create account
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="18"
+             height="18"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+            <path d="M5 12h14m-7-7 7 7-7 7"/>
+
+        </svg>
+
+    </button>
 
 </form>
 
-<div class="customer-auth-footer">
 
-    <a class="customer-auth-link"
-       href="{{ url_for('accounts.signin') }}">
-        Already have an account? <strong>Sign in</strong>
+<!-- Legal information -->
+
+<p class="guardian-auth-legal">
+
+    Review our
+
+    <a href="{{ url_for('terms_of_service') }}">
+        Terms of Service
     </a>
+
+    and
+
+    <a href="{{ url_for('privacy_policy') }}">
+        Privacy Policy
+    </a>.
+
+</p>
+
+
+<!-- Sign in navigation -->
+
+<div class="guardian-auth-footer">
+
+    <p>
+
+        Already have an account?
+
+        <a href="{{ url_for('accounts.signin') }}">
+
+            Sign in
+
+        </a>
+
+    </p>
 
 </div>
 

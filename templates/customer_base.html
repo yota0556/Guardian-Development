@@ -1,1 +1,137 @@
-{% extends 'base.html' %}{% block content %}<section class="wrap section"><div class="panel customer-panel"><h1>{% block heading %}Guardian account{% endblock %}</h1>{% for msg in get_flashed_messages() %}<p role="status">{{ msg }}</p>{% endfor %}{% block customer %}{% endblock %}</div></section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block title %}Guardian Account{% endblock %}
+
+{% block content %}
+
+<section class="wrap guardian-auth-section">
+
+    <div class="guardian-auth-wrapper">
+
+        <div class="guardian-auth-card customer-panel">
+
+            <!-- Authentication heading -->
+
+            <div class="guardian-auth-heading">
+
+                <div class="guardian-auth-icon">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="28"
+                         height="28"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        {% block auth_icon %}
+
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+                        <path d="m9 12 2 2 4-4"/>
+
+                        {% endblock %}
+
+                    </svg>
+
+                </div>
+
+                <span class="guardian-auth-eyebrow">
+                    GUARDIAN ACCOUNT
+                </span>
+
+                <h1>
+                    {% block heading %}
+                        Guardian account
+                    {% endblock %}
+                </h1>
+
+                {% block auth_description %}{% endblock %}
+
+            </div>
+
+
+            <!-- Notifications -->
+
+            {% for msg in get_flashed_messages() %}
+
+            <div class="guardian-auth-notice"
+                 role="status">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="19"
+                     height="19"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     aria-hidden="true">
+
+                    <circle cx="12" cy="12" r="10"/>
+
+                    <path d="M12 11v5M12 8h.01"/>
+
+                </svg>
+
+                <span>{{ msg }}</span>
+
+            </div>
+
+            {% endfor %}
+
+
+            <!-- Page-specific content -->
+
+            <div class="guardian-auth-content">
+
+                {% block customer %}{% endblock %}
+
+            </div>
+
+        </div>
+
+
+        <!-- Security footer -->
+
+        <div class="guardian-auth-security">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="15"
+                 height="15"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+                <path d="m9 12 2 2 4-4"/>
+
+            </svg>
+
+            <span>Guardian account security</span>
+
+        </div>
+
+        <div class="guardian-auth-support">
+
+            Need assistance?
+
+            <a href="{{ url_for('support') }}">
+                Contact support
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

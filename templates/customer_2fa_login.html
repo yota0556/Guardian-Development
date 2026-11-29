@@ -1,42 +1,97 @@
 {% extends 'customer_base.html' %}
 
-{% block heading %}
-Two-factor authentication
+{% block title %}Two-Factor Authentication{% endblock %}
+
+{% block heading %}Two-factor authentication{% endblock %}
+
+{% block auth_icon %}
+
+<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+<path d="m9 12 2 2 4-4"/>
+
+{% endblock %}
+
+{% block auth_description %}
+
+<p class="guardian-auth-description">
+
+    Verify your identity to finish signing in
+    to your Guardian account.
+
+</p>
+
 {% endblock %}
 
 {% block customer %}
 
-<p class="muted">
-
-    Enter the authentication code from your
-    authenticator application to finish signing in.
-
-</p>
-
-<form method="post">
+<form method="post"
+      class="guardian-auth-form">
 
     <input type="hidden"
            name="csrf_token"
            value="{{ csrf_token() }}">
 
-    <label>
 
-        Authentication code
+    <!-- Authentication code -->
+
+    <label class="guardian-auth-field">
+
+        <span class="guardian-auth-label">
+
+            Authentication code
+
+        </span>
 
         <input name="code"
-               class="customer-otp-input"
+               class="guardian-auth-code"
                autocomplete="one-time-code"
+               autocapitalize="off"
+               spellcheck="false"
                maxlength="32"
+               placeholder="000000"
                autofocus
                required>
 
+        <span class="guardian-auth-hint">
+
+            Enter your authentication or recovery code.
+
+        </span>
+
     </label>
 
-    <button class="btn" type="submit">
+
+    <!-- Verify -->
+
+    <button class="guardian-auth-primary"
+            type="submit">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="18"
+             height="18"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+
+            <path d="m9 12 2 2 4-4"/>
+
+        </svg>
+
         Verify and sign in
+
     </button>
 
 </form>
+
+
+<!-- Recovery information -->
 
 <div class="customer-information-box">
 
@@ -44,18 +99,38 @@ Two-factor authentication
 
     <p>
 
-        You can enter one of your unused recovery
-        codes in place of your authentication code.
+        You can use one of your unused recovery
+        codes instead.
 
     </p>
 
 </div>
 
-<div class="customer-auth-footer">
 
-    <a class="customer-auth-link"
+<!-- Return to login -->
+
+<div class="guardian-auth-footer">
+
+    <a class="guardian-auth-back"
        href="{{ url_for('accounts.signin') }}">
-        ← Return to sign in
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="16"
+             height="16"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+            <path d="M19 12H5m7 7-7-7 7-7"/>
+
+        </svg>
+
+        Back to sign in
+
     </a>
 
 </div>
