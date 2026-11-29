@@ -1,0 +1,340 @@
+/* =========================================================
+   GUARDIAN APPLICATION AUTHORIZATION
+   ========================================================= */
+
+.ga-authorization-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 75vh;
+    padding-top: 50px;
+    padding-bottom: 50px;
+}
+
+.ga-authorization-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 36px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 18px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .25);
+    text-align: center;
+}
+
+.ga-eyebrow {
+    display: block;
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+}
+
+.ga-security-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 66px;
+    margin: 0 auto 22px;
+    border-radius: 18px;
+    background: rgba(119, 116, 244, .12);
+    color: #c49af7;
+}
+
+.ga-security-icon svg {
+    width: 34px;
+    height: 34px;
+}
+
+.ga-authorization-card h1 {
+    font-size: 27px;
+    line-height: 1.2;
+    margin: 0 0 12px;
+    color: #f1f2f8;
+}
+
+.ga-description {
+    color: #aeb3c5;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+}
+
+.ga-muted {
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 16px 0;
+}
+
+
+/* =========================================================
+   ACCOUNT INFORMATION
+   ========================================================= */
+
+.ga-account-box {
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.ga-account-box span {
+    display: block;
+    color: #aeb3c5;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.ga-account-box strong {
+    display: block;
+    color: #f1f2f8;
+    font-size: 16px;
+}
+
+.ga-account-box small {
+    display: block;
+    color: #aeb3c5;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+
+/* =========================================================
+   APPLICATION DETAILS
+   ========================================================= */
+
+.ga-application-details {
+    padding: 16px;
+    border: 1px solid #292e40;
+    background: #0d1019;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.ga-application-details > div {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 11px 0;
+    border-bottom: 1px solid #292e40;
+}
+
+.ga-application-details > div:first-child {
+    padding-top: 0;
+}
+
+.ga-application-details > div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.ga-application-details span {
+    color: #aeb3c5;
+    font-size: 13px;
+    text-align: left;
+}
+
+.ga-application-details strong {
+    color: #f1f2f8;
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   AUTHORIZATION CODE
+   ========================================================= */
+
+.ga-code-box {
+    background: rgba(119, 116, 244, .08);
+    border: 1px solid rgba(119, 116, 244, .35);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+}
+
+.ga-code-box span {
+    display: block;
+    font-size: 12px;
+    color: #aeb3c5;
+    margin-bottom: 8px;
+}
+
+.ga-code-box strong {
+    color: #c49af7;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ga-code-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 9px;
+    padding: 16px;
+    color: #f1f2f8;
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    outline: none;
+}
+
+.ga-code-input:focus {
+    border-color: #7774f4;
+    box-shadow: 0 0 0 3px rgba(119, 116, 244, .12);
+}
+
+
+/* =========================================================
+   FORMS AND BUTTONS
+   ========================================================= */
+
+.ga-authorization-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ga-authorization-form label {
+    text-align: left;
+    color: #aeb3c5;
+    font-size: 13px;
+}
+
+.ga-button,
+.ga-secondary-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background .18s ease,
+        border-color .18s ease;
+}
+
+.ga-button {
+    background: #7774f4;
+    color: #ffffff;
+    border: 1px solid #7774f4;
+}
+
+.ga-button:hover {
+    background: #6562df;
+    border-color: #6562df;
+    color: #ffffff;
+}
+
+.ga-secondary-button {
+    background: transparent;
+    color: #aeb3c5;
+    border: 1px solid #292e40;
+}
+
+.ga-secondary-button:hover {
+    background: #1c2232;
+    color: #f1f2f8;
+    border-color: #41485e;
+}
+
+.ga-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+
+/* =========================================================
+   NOTIFICATIONS
+   ========================================================= */
+
+.ga-notice {
+    padding: 14px 16px;
+    border-radius: 9px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+.ga-notice p {
+    margin: 7px 0 0;
+}
+
+.ga-success {
+    color: #86efac;
+    background: rgba(34, 197, 94, .08);
+    border: 1px solid rgba(34, 197, 94, .25);
+}
+
+.ga-error {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, .08);
+    border: 1px solid rgba(239, 68, 68, .25);
+}
+
+.ga-warning {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, .07);
+    border: 1px solid rgba(245, 158, 11, .20);
+}
+
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.ga-footer {
+    border-top: 1px solid #292e40;
+    padding-top: 20px;
+    margin-top: 26px;
+    color: #777f96;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+    .ga-authorization-page {
+        padding-top: 25px;
+        padding-bottom: 25px;
+        min-height: 65vh;
+    }
+
+    .ga-authorization-card {
+        padding: 24px;
+        border-radius: 14px;
+    }
+
+    .ga-authorization-card h1 {
+        font-size: 23px;
+    }
+
+    .ga-code-box strong {
+        font-size: 24px;
+    }
+
+}

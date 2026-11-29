@@ -1,0 +1,1245 @@
+import re
+import secrets
+
+from flask import (
+    request,
+    jsonify,
+    render_template,
+    g,
+    url_for,
+    current_app
+)
+
+from management import (
+    db,
+    api,
+    csrf,
+    limiter,
+    Product
+)
+
+from accounts import accounts, Customer
+
+from customer_admin import account_available
+
+from licensing import licensed
+
+from application_licensing import (
+    ApplicationDevice,
+    ApplicationSession,
+    ApplicationAuthorization,
+    generate_application_token,
+    hash_application_token,
+    authorization_expiration,
+    application_session_expiration,
+    HEARTBEAT_INTERVAL,
+    LICENSE_VERIFICATION_INTERVAL,
+    AUTHORIZATION_EXPIRATION_SECONDS,
+    MAX_CONNECTION_FAILURES,
+    now
+)
+
+
+# =========================================================
+# CONFIGURATION
+# =========================================================
+
+AUTHORIZATION_POLL_INTERVAL = 5
+
+USER_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+ACTIVE_AUTHORIZATION_STATUSES = (
+    'pending',
+    'approved'
+)
+
+
+# =========================================================
+# RESPONSE HELPERS
+# =========================================================
+
+def application_response(data, status=200):
+
+    response = jsonify(data)
+
+    response.status_code = status
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
+
+
+def application_error(code, message, status=400):
+
+    return application_response({
+
+        'success': False,
+
+        'error': code,
+
+        'message': message
+
+    }, status)
+
+
+# =========================================================
+# AUTHORIZATION CODE HELPERS
+# =========================================================
+
+def generate_user_code():
+
+    return ''.join(
+
+        secrets.choice(USER_CODE_ALPHABET)
+
+        for _ in range(8)
+
+    )
+
+
+def normalize_user_code(value):
+
+    if not isinstance(value, str):
+
+        return ''
+
+    return value.strip().upper().replace('-', '')
+
+
+def display_user_code(value):
+
+    return f'{value[:4]}-{value[4:]}'
+
+
+def valid_user_code(value):
+
+    return (
+
+        len(value) == 8
+
+        and all(
+
+            char in USER_CODE_ALPHABET
+
+            for char in value
+
+        )
+
+    )
+
+
+def valid_text(value, maximum):
+
+    return (
+
+        isinstance(value, str)
+
+        and bool(value.strip())
+
+        and len(value.strip()) <= maximum
+
+        and not any(
+
+            ord(char) < 32
+
+            for char in value
+
+        )
+
+    )
+
+
+def valid_device_fingerprint(value):
+
+    return (
+
+        isinstance(value, str)
+
+        and re.fullmatch(
+
+            r'[a-f0-9]{64}',
+
+            value
+
+        ) is not None
+
+    )
+
+
+def request_payload():
+
+    data = request.get_json(silent=True)
+
+    return data if isinstance(data, dict) else {}
+
+
+# =========================================================
+# PRODUCT INFORMATION
+# =========================================================
+
+def application_product_name(product_slug):
+
+    product = db.session.get(
+
+        Product,
+
+        product_slug
+
+    )
+
+    if not product:
+
+        return product_slug
+
+    data = product.data or {}
+
+    return (
+
+        data.get('name')
+
+        or data.get('title')
+
+        or product.slug
+
+    )
+
+
+# =========================================================
+# START APPLICATION AUTHORIZATION
+# =========================================================
+
+@api.post('/auth/device/start')
+@csrf.exempt
+@limiter.limit('10 per minute; 60 per hour')
+def application_device_start():
+
+    data = request_payload()
+
+    product_slug = data.get('product')
+
+    fingerprint = data.get('device_fingerprint')
+
+    device_name = data.get('device_name')
+
+    platform = data.get('platform')
+
+    application_version = data.get('application_version')
+
+
+    # -----------------------------------------------------
+    # Validate application information
+    # -----------------------------------------------------
+
+    if not valid_text(product_slug, 80):
+
+        return application_error(
+
+            'invalid_product',
+
+            'A valid product is required.'
+
+        )
+
+    if not valid_device_fingerprint(fingerprint):
+
+        return application_error(
+
+            'invalid_device',
+
+            'Invalid device identifier.'
+
+        )
+
+    if not valid_text(device_name, 150):
+
+        return application_error(
+
+            'invalid_device_name',
+
+            'A valid device name is required.'
+
+        )
+
+    if not valid_text(platform, 50):
+
+        return application_error(
+
+            'invalid_platform',
+
+            'A valid operating system is required.'
+
+        )
+
+    if not valid_text(application_version, 50):
+
+        return application_error(
+
+            'invalid_version',
+
+            'A valid application version is required.'
+
+        )
+
+
+    # -----------------------------------------------------
+    # Verify product exists
+    # -----------------------------------------------------
+
+    product_slug = product_slug.strip()
+
+    product = db.session.get(
+
+        Product,
+
+        product_slug
+
+    )
+
+    if not product:
+
+        return application_error(
+
+            'unknown_product',
+
+            'The requested application does not exist.',
+
+            404
+
+        )
+
+
+    # -----------------------------------------------------
+    # Generate authorization
+    # -----------------------------------------------------
+
+    raw_device_code = generate_application_token()
+
+    user_code = generate_user_code()
+
+    authorization = ApplicationAuthorization(
+
+        device_code_hash=hash_application_token(
+            raw_device_code
+        ),
+
+        user_code=user_code,
+
+        product=product_slug,
+
+        device_fingerprint=fingerprint,
+
+        device_name=device_name.strip(),
+
+        platform=platform.strip(),
+
+        application_version=application_version.strip(),
+
+        status='pending',
+
+        expires=authorization_expiration()
+
+    )
+
+    try:
+
+        db.session.add(authorization)
+
+        db.session.commit()
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+
+            'Unable to create application authorization'
+
+        )
+
+        return application_error(
+
+            'authorization_unavailable',
+
+            'Unable to start application login.',
+
+            503
+
+        )
+
+
+    # -----------------------------------------------------
+    # Return browser authorization information
+    # -----------------------------------------------------
+
+    verification_uri = (
+
+        'https://www.guardiandevelopment.net'
+
+        + url_for('accounts.application_authorize')
+
+    )
+
+    verification_uri_complete = (
+
+        'https://www.guardiandevelopment.net'
+
+        + url_for(
+
+            'accounts.application_authorize',
+
+            code=display_user_code(user_code)
+
+        )
+
+    )
+
+    return application_response({
+
+        'success': True,
+
+        'device_code': raw_device_code,
+
+        'user_code': display_user_code(user_code),
+
+        'verification_uri': verification_uri,
+
+        'verification_uri_complete': (
+            verification_uri_complete
+        ),
+
+        'expires_in': AUTHORIZATION_EXPIRATION_SECONDS,
+
+        'interval': AUTHORIZATION_POLL_INTERVAL
+
+    })
+
+
+# =========================================================
+# BROWSER AUTHORIZATION
+# =========================================================
+
+@accounts.route(
+    '/application/authorize',
+    methods=['GET', 'POST']
+)
+@limiter.limit('20 per minute')
+@limiter.limit('10 per minute', methods=['POST'])
+def application_authorize():
+
+    user = g.customer
+
+    if request.method == 'POST':
+
+        raw_code = request.form.get('code', '')
+
+    else:
+
+        raw_code = request.args.get('code', '')
+
+    code = normalize_user_code(raw_code)
+
+    authorization = None
+
+    error = None
+
+    completed = False
+
+    denied = False
+
+    device_conflict = False
+
+    existing_device_name = None
+
+
+    # -----------------------------------------------------
+    # Require an authenticated customer
+    # -----------------------------------------------------
+
+    if not user:
+
+        return render_template(
+
+            'application_authorize.html',
+
+            requires_login=True,
+
+            code=display_user_code(code)
+                if valid_user_code(code)
+                else '',
+
+            authorization=None,
+
+            error=None
+
+        )
+
+
+    # -----------------------------------------------------
+    # Find requested authorization
+    # -----------------------------------------------------
+
+    if code:
+
+        if not valid_user_code(code):
+
+            error = 'Invalid authorization code.'
+
+        else:
+
+            query = ApplicationAuthorization.query.filter_by(
+
+                user_code=code
+
+            )
+
+            if request.method == 'POST':
+
+                query = query.with_for_update()
+
+            authorization = query.first()
+
+            if not authorization:
+
+                error = 'Authorization code not found.'
+
+            elif authorization.expired:
+
+                error = 'This authorization code has expired.'
+
+                authorization = None
+
+            elif authorization.status != 'pending':
+
+                error = (
+
+                    'This authorization code has already '
+
+                    'been used or is no longer available.'
+
+                )
+
+                authorization = None
+
+
+    # -----------------------------------------------------
+    # Check customer entitlement
+    # -----------------------------------------------------
+
+    if authorization:
+
+        if not licensed(user, authorization.product):
+
+            error = (
+
+                'Your Guardian account does not have an '
+
+                'active license for this application.'
+
+            )
+
+            authorization = None
+
+
+    # -----------------------------------------------------
+    # Check existing application session
+    # -----------------------------------------------------
+
+    if authorization:
+
+        existing_session = (
+
+            ApplicationSession.query.filter_by(
+
+                customer_id=user.id,
+
+                product=authorization.product,
+
+                revoked=False
+
+            ).first()
+
+        )
+
+        if existing_session and existing_session.active:
+
+            existing_device = db.session.get(
+
+                ApplicationDevice,
+
+                existing_session.device_id
+
+            )
+
+            if (
+
+                existing_device
+
+                and existing_device.fingerprint
+                    != authorization.device_fingerprint
+
+            ):
+
+                device_conflict = True
+
+                existing_device_name = existing_device.name
+
+
+    # -----------------------------------------------------
+    # Process browser approval
+    # -----------------------------------------------------
+
+    if request.method == 'POST' and authorization:
+
+        action = request.form.get('action')
+
+        if action == 'deny':
+
+            authorization.status = 'denied'
+
+            authorization.customer_id = user.id
+
+            db.session.commit()
+
+            denied = True
+
+            authorization = None
+
+        elif action == 'approve':
+
+            if device_conflict:
+
+                error = (
+
+                    'This application is already authorized '
+
+                    'on another device. Sign out of that '
+
+                    'device before continuing.'
+
+                )
+
+            else:
+
+                authorization.customer_id = user.id
+
+                authorization.status = 'approved'
+
+                authorization.approved_at = now()
+
+                db.session.commit()
+
+                completed = True
+
+                authorization = None
+
+        else:
+
+            error = 'Invalid authorization action.'
+
+
+    # -----------------------------------------------------
+    # Render browser authorization page
+    # -----------------------------------------------------
+
+    product_name = (
+
+        application_product_name(authorization.product)
+
+        if authorization
+
+        else None
+
+    )
+
+    return render_template(
+
+        'application_authorize.html',
+
+        requires_login=False,
+
+        code=display_user_code(code)
+            if valid_user_code(code)
+            else '',
+
+        authorization=authorization,
+
+        product_name=product_name,
+
+        completed=completed,
+
+        denied=denied,
+
+        error=error,
+
+        device_conflict=device_conflict,
+
+        existing_device_name=existing_device_name
+
+    )
+
+
+# =========================================================
+# REGISTER OR UPDATE APPLICATION DEVICE
+# =========================================================
+
+def register_application_device(user, authorization):
+
+    device = (
+
+        ApplicationDevice.query.filter_by(
+
+            customer_id=user.id,
+
+            fingerprint=authorization.device_fingerprint
+
+        ).with_for_update().first()
+
+    )
+
+    if device:
+
+        if not device.enabled:
+
+            return None
+
+        device.name = authorization.device_name
+
+        device.platform = authorization.platform
+
+        device.last_seen = now()
+
+    else:
+
+        device = ApplicationDevice(
+
+            customer_id=user.id,
+
+            fingerprint=authorization.device_fingerprint,
+
+            name=authorization.device_name,
+
+            platform=authorization.platform,
+
+            enabled=True,
+
+            last_seen=now()
+
+        )
+
+        db.session.add(device)
+
+        db.session.flush()
+
+    return device
+
+
+# =========================================================
+# APPLICATION AUTHORIZATION POLLING
+# =========================================================
+
+@api.post('/auth/device/poll')
+@csrf.exempt
+@limiter.limit('30 per minute; 600 per hour')
+def application_device_poll():
+
+    data = request_payload()
+
+    raw_device_code = data.get('device_code')
+
+    if not valid_text(raw_device_code, 150):
+
+        return application_error(
+
+            'invalid_device_code',
+
+            'Invalid device authorization code.'
+
+        )
+
+
+    # -----------------------------------------------------
+    # Lock authorization
+    # -----------------------------------------------------
+
+    authorization = (
+
+        ApplicationAuthorization.query.filter_by(
+
+            device_code_hash=hash_application_token(
+                raw_device_code
+            )
+
+        ).with_for_update().first()
+
+    )
+
+    if not authorization:
+
+        return application_error(
+
+            'invalid_device_code',
+
+            'Authorization not found.',
+
+            404
+
+        )
+
+
+    # -----------------------------------------------------
+    # Expiration and terminal states
+    # -----------------------------------------------------
+
+    if authorization.status == 'consumed':
+
+        return application_error(
+
+            'authorization_consumed',
+
+            'This authorization has already been used.',
+
+            409
+
+        )
+
+    if authorization.status == 'denied':
+
+        return application_error(
+
+            'access_denied',
+
+            'Application authorization was denied.',
+
+            403
+
+        )
+
+    if authorization.expired:
+
+        authorization.status = 'expired'
+
+        db.session.commit()
+
+        return application_error(
+
+            'expired_token',
+
+            'Application authorization has expired.',
+
+            410
+
+        )
+
+
+    # -----------------------------------------------------
+    # Enforce polling interval
+    # -----------------------------------------------------
+
+    timestamp = now()
+
+    if authorization.last_polled:
+
+        elapsed = (
+
+            timestamp - authorization.last_polled
+
+        ).total_seconds()
+
+        if elapsed < AUTHORIZATION_POLL_INTERVAL:
+
+            return application_error(
+
+                'slow_down',
+
+                'Please wait before polling again.',
+
+                429
+
+            )
+
+    authorization.last_polled = timestamp
+
+
+    # -----------------------------------------------------
+    # Await browser approval
+    # -----------------------------------------------------
+
+    if authorization.status == 'pending':
+
+        db.session.commit()
+
+        return application_response({
+
+            'success': False,
+
+            'error': 'authorization_pending',
+
+            'message': 'Waiting for browser authorization.',
+
+            'interval': AUTHORIZATION_POLL_INTERVAL
+
+        }, 202)
+
+    if authorization.status != 'approved':
+
+        db.session.rollback()
+
+        return application_error(
+
+            'invalid_authorization',
+
+            'Authorization is no longer available.',
+
+            403
+
+        )
+
+
+    # -----------------------------------------------------
+    # Lock customer and recheck entitlement
+    # -----------------------------------------------------
+
+    user = (
+
+        Customer.query.filter_by(
+
+            id=authorization.customer_id
+
+        ).populate_existing().with_for_update().first()
+
+    )
+
+    if (
+
+        not account_available(user)
+
+        or not licensed(user, authorization.product)
+
+    ):
+
+        authorization.status = 'denied'
+
+        db.session.commit()
+
+        return application_error(
+
+            'license_required',
+
+            'An active software license is required.',
+
+            403
+
+        )
+
+
+    # -----------------------------------------------------
+    # Enforce single-device session policy
+    # -----------------------------------------------------
+
+    existing_session = (
+
+        ApplicationSession.query.filter_by(
+
+            customer_id=user.id,
+
+            product=authorization.product,
+
+            revoked=False
+
+        ).with_for_update().first()
+
+    )
+
+    if existing_session:
+
+        existing_device = db.session.get(
+
+            ApplicationDevice,
+
+            existing_session.device_id
+
+        )
+
+        if not existing_session.active:
+
+            existing_session.revoke('Session expired')
+
+        elif (
+
+            existing_device
+
+            and existing_device.fingerprint
+                == authorization.device_fingerprint
+
+        ):
+
+            existing_session.revoke(
+
+                'Replaced by new login on the same device'
+
+            )
+
+        else:
+
+            authorization.status = 'denied'
+
+            db.session.commit()
+
+            return application_error(
+
+                'device_limit_reached',
+
+                'This application is active on another device.',
+
+                409
+
+            )
+
+        db.session.flush()
+
+
+    # -----------------------------------------------------
+    # Register device
+    # -----------------------------------------------------
+
+    device = register_application_device(
+
+        user,
+
+        authorization
+
+    )
+
+    if not device:
+
+        authorization.status = 'denied'
+
+        db.session.commit()
+
+        return application_error(
+
+            'device_disabled',
+
+            'This device is not authorized.',
+
+            403
+
+        )
+
+
+    # -----------------------------------------------------
+    # Create application session
+    # -----------------------------------------------------
+
+    raw_token = generate_application_token()
+
+    application_session = ApplicationSession(
+
+        customer_id=user.id,
+
+        device_id=device.id,
+
+        product=authorization.product,
+
+        token_hash=hash_application_token(raw_token),
+
+        application_version=authorization.application_version,
+
+        expires=application_session_expiration(),
+
+        last_heartbeat=timestamp,
+
+        last_verified=timestamp,
+
+        revoked=False
+
+    )
+
+    authorization.status = 'consumed'
+
+    authorization.consumed_at = timestamp
+
+    try:
+
+        db.session.add(application_session)
+
+        db.session.commit()
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+
+            'Unable to create application session'
+
+        )
+
+        return application_error(
+
+            'session_unavailable',
+
+            'Unable to create application session.',
+
+            503
+
+        )
+
+
+    # -----------------------------------------------------
+    # Return persistent application credentials
+    # -----------------------------------------------------
+
+    return application_response({
+
+        'success': True,
+
+        'access_token': raw_token,
+
+        'token_type': 'Bearer',
+
+        'session_id': application_session.id,
+
+        'device_id': device.id,
+
+        'product': application_session.product,
+
+        'expires_at': (
+
+            application_session.expires.isoformat() + 'Z'
+
+        ),
+
+        'customer': {
+
+            'id': user.id,
+
+            'username': user.username,
+
+            'name': user.name,
+
+            'account_type': (
+
+                'company' if user.company_id else 'personal'
+
+            )
+
+        },
+
+        'license': {
+
+            'authorized': True,
+
+            'heartbeat_interval': HEARTBEAT_INTERVAL,
+
+            'verification_interval': (
+
+                LICENSE_VERIFICATION_INTERVAL
+
+            ),
+
+            'max_connection_failures': (
+
+                MAX_CONNECTION_FAILURES
+
+            )
+
+        }
+
+    })
+
+
+# =========================================================
+# APPLICATION BEARER TOKEN
+# =========================================================
+
+def get_application_bearer_token():
+
+    authorization = request.headers.get(
+
+        'Authorization',
+
+        ''
+
+    )
+
+    scheme, separator, token = authorization.partition(' ')
+
+    if (
+
+        not separator
+
+        or scheme.lower() != 'bearer'
+
+        or not valid_text(token, 150)
+
+    ):
+
+        return None
+
+    return token
+
+
+def get_application_session(lock=False):
+
+    raw_token = get_application_bearer_token()
+
+    if not raw_token:
+
+        return None
+
+    query = ApplicationSession.query.filter_by(
+
+        token_hash=hash_application_token(raw_token)
+
+    )
+
+    if lock:
+
+        query = query.with_for_update()
+
+    return query.first()
+
+
+# =========================================================
+# APPLICATION LOGOUT
+# =========================================================
+
+@api.post('/auth/logout')
+@csrf.exempt
+@limiter.limit('20 per minute')
+def application_logout():
+
+    application_session = get_application_session(
+
+        lock=True
+
+    )
+
+    if not application_session:
+
+        return application_error(
+
+            'invalid_session',
+
+            'Application session not found.',
+
+            401
+
+        )
+
+    application_session.revoke(
+
+        'Customer signed out of application'
+
+    )
+
+    db.session.commit()
+
+    return application_response({
+
+        'success': True,
+
+        'message': 'Application session revoked.'
+
+    })

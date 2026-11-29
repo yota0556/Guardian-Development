@@ -1,0 +1,358 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Authorize Application | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/application_auth.css'
+      ) }}">
+
+<section class="wrap section ga-authorization-page">
+
+    <div class="ga-authorization-card">
+
+        <span class="ga-eyebrow">
+            GUARDIAN DEVELOPMENT
+        </span>
+
+        <div class="ga-security-icon">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.6"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+
+                <path d="m9 12 2 2 4-4"/>
+
+            </svg>
+
+        </div>
+
+
+        {% if requires_login %}
+
+            <h1>Sign in to Guardian</h1>
+
+            <p class="ga-description">
+
+                Sign in to your Guardian Development
+                account to authorize this application.
+
+            </p>
+
+            {% if code %}
+
+                <div class="ga-code-box">
+
+                    <span>Authorization code</span>
+
+                    <strong>{{ code }}</strong>
+
+                </div>
+
+            {% endif %}
+
+            <a class="ga-button"
+               href="{{ url_for('accounts.signin') }}"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                Sign in to Guardian
+
+            </a>
+
+            <p class="ga-muted">
+
+                After signing in, return to this tab
+                and continue authorization.
+
+            </p>
+
+            <a class="ga-secondary-button"
+               href="{{ url_for(
+                   'accounts.application_authorize',
+                   code=code
+               ) }}">
+
+                Continue authorization
+
+            </a>
+
+
+        {% elif completed %}
+
+            <h1>Application authorized</h1>
+
+            <div class="ga-notice ga-success">
+
+                Your application has been successfully
+                authorized.
+
+            </div>
+
+            <p class="ga-description">
+
+                You can now return to your application.
+                This browser window can be closed.
+
+            </p>
+
+
+        {% elif denied %}
+
+            <h1>Authorization denied</h1>
+
+            <p class="ga-description">
+
+                The application has not been granted
+                access to your Guardian account.
+
+            </p>
+
+            <p class="ga-muted">
+
+                You can safely close this browser window.
+
+            </p>
+
+
+        {% else %}
+
+            <h1>Authorize application</h1>
+
+            <p class="ga-description">
+
+                Connect an application to your
+                Guardian Development account.
+
+            </p>
+
+
+            {% if g.customer %}
+
+                <div class="ga-account-box">
+
+                    <span>Signed in as</span>
+
+                    <strong>{{ g.customer.name }}</strong>
+
+                    <small>
+
+                        {{ g.customer.username }}
+
+                        {% if g.customer.company_id %}
+
+                            · Company account
+
+                        {% else %}
+
+                            · Personal account
+
+                        {% endif %}
+
+                    </small>
+
+                </div>
+
+            {% endif %}
+
+
+            {% if error %}
+
+                <div class="ga-notice ga-error"
+                     role="alert">
+
+                    {{ error }}
+
+                </div>
+
+            {% endif %}
+
+
+            {% if authorization %}
+
+                <div class="ga-application-details">
+
+                    <div>
+
+                        <span>Application</span>
+
+                        <strong>{{ product_name }}</strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Version</span>
+
+                        <strong>
+
+                            {{ authorization.application_version }}
+
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Device</span>
+
+                        <strong>
+
+                            {{ authorization.device_name }}
+
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Operating system</span>
+
+                        <strong>
+
+                            {{ authorization.platform }}
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <div class="ga-code-box">
+
+                    <span>Authorization code</span>
+
+                    <strong>{{ code }}</strong>
+
+                </div>
+
+
+                {% if device_conflict %}
+
+                    <div class="ga-notice ga-warning">
+
+                        <strong>Device limit reached</strong>
+
+                        <p>
+
+                            This application is currently
+                            authorized on
+                            {{ existing_device_name }}.
+
+                            Sign out of that device before
+                            authorizing another one.
+
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+
+                <div class="ga-notice ga-warning">
+
+                    Only approve this request if you
+                    initiated it yourself and the
+                    authorization code matches the
+                    code displayed in your application.
+
+                </div>
+
+
+                <form method="post"
+                      class="ga-authorization-form">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="code"
+                           value="{{ code }}">
+
+                    <button type="submit"
+                            name="action"
+                            value="approve"
+                            class="ga-button"
+                            {% if device_conflict %}
+                                disabled
+                            {% endif %}>
+
+                        Authorize application
+
+                    </button>
+
+                    <button type="submit"
+                            name="action"
+                            value="deny"
+                            class="ga-secondary-button">
+
+                        Deny authorization
+
+                    </button>
+
+                </form>
+
+
+            {% else %}
+
+                <form method="get"
+                      action="{{ url_for(
+                          'accounts.application_authorize'
+                      ) }}"
+                      class="ga-authorization-form">
+
+                    <label for="ga-user-code">
+
+                        Application authorization code
+
+                    </label>
+
+                    <input type="text"
+                           id="ga-user-code"
+                           name="code"
+                           class="ga-code-input"
+                           value="{{ code }}"
+                           placeholder="XXXX-XXXX"
+                           maxlength="12"
+                           autocomplete="off"
+                           spellcheck="false"
+                           required>
+
+                    <button type="submit"
+                            class="ga-button">
+
+                        Continue
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        {% endif %}
+
+
+        <div class="ga-footer">
+
+            Secure application authentication
+            powered by Guardian Development.
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
