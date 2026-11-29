@@ -13,10 +13,8 @@ Company Billing | Guardian Development
     <div class="gb-pagination">
 
         <span class="gb-pagination-info">
-
             Showing {{ p.first }}–{{ p.last }}
             of {{ p.total }}
-
         </span>
 
         {% if p.pages > 1 %}
@@ -202,10 +200,8 @@ Company Billing | Guardian Development
             </strong>
 
             <small>
-
                 {{ billing_stats.assigned_seats }}
                 seats assigned
-
             </small>
 
         </div>
@@ -812,8 +808,8 @@ Company Billing | Guardian Development
 
                 <p class="muted">
 
-                    Manage your company's payment
-                    information and billing records.
+                    Manage your company's payment methods,
+                    invoices and subscription billing.
 
                 </p>
 
@@ -822,50 +818,119 @@ Company Billing | Guardian Development
         </div>
 
 
+        {% set portal_available = (
+            billing_account
+            and billing_account.stripe_customer_id
+        ) %}
+
+
         <div class="gb-management-grid">
 
-            <article class="gb-management-card">
+            {% for title, description, action, unavailable in [
 
-                <h3>Payment methods</h3>
+                (
+                    'Payment methods',
+                    'Manage the payment methods used for your company subscriptions.',
+                    'Manage payment methods',
+                    'No billing account'
+                ),
 
-                <p class="muted">
+                (
+                    'Invoices and receipts',
+                    'View and download invoices, receipts and company payment history.',
+                    'View billing history',
+                    'No invoices available'
+                ),
 
-                    Manage the payment methods used
-                    for company subscriptions.
+                (
+                    'Billing information',
+                    'Update your company billing email, address, phone number and tax information.',
+                    'Update billing information',
+                    'No billing account'
+                ),
+
+                (
+                    'Manage subscriptions',
+                    'Review recurring subscription charges or cancel an existing company subscription.',
+                    'Manage subscriptions',
+                    'No billing account'
+                )
+
+            ] %}
+
+                <article class="gb-management-card">
+
+                    <h3>{{ title }}</h3>
+
+                    <p class="muted">
+                        {{ description }}
+                    </p>
+
+                    {% if portal_available %}
+
+                        <form method="post"
+                              action="{{ url_for(
+                                  'accounts.company_billing_portal'
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit"
+                                    class="company-action">
+
+                                {{ action }}
+
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        <button type="button"
+                                class="company-action"
+                                disabled>
+
+                            {{ unavailable }}
+
+                        </button>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="gb-policy-notice gc-portal-policy">
+
+            <div>
+
+                <h3>Subscription cancellation</h3>
+
+                <p>
+
+                    Canceling a company subscription ends
+                    software access immediately for all
+                    employees assigned to that subscription.
+
+                    Unused subscription time is not
+                    automatically refunded, subject to
+                    applicable law.
 
                 </p>
 
-                <button type="button"
-                        class="company-action"
-                        disabled>
+                <p>
 
-                    Coming soon
-
-                </button>
-
-            </article>
-
-
-            <article class="gb-management-card">
-
-                <h3>Invoices and receipts</h3>
-
-                <p class="muted">
-
-                    View and download your company's
-                    payment history and invoices.
+                    Purchased seat quantities are managed
+                    directly through Guardian Development.
 
                 </p>
 
-                <button type="button"
-                        class="company-action"
-                        disabled>
-
-                    Coming soon
-
-                </button>
-
-            </article>
+            </div>
 
         </div>
 

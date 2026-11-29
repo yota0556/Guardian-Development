@@ -2220,3 +2220,172 @@ def company_billing_suggestions():
 
 
     return response
+
+
+# =========================================================
+# COMPANY STRIPE CUSTOMER PORTAL
+# =========================================================
+
+@accounts.post('/company/billing/portal')
+@limiter.limit('10 per minute')
+def company_billing_portal():
+
+    user, company = require_company_billing(lock=True)
+
+    try:
+
+        account = get_company_billing_account(
+            company,
+            user,
+            create=False,
+            lock=True
+        )
+
+        if not account or not account.stripe_customer_id:
+
+            db.session.rollback()
+
+            flash(
+                'Your company does not have a billing account yet.'
+            )
+
+            return redirect(
+                url_for('accounts.company_billing_store')
+            )
+
+        configuration_id = os.getenv(
+            'STRIPE_COMPANY_PORTAL_CONFIGURATION_ID',
+            ''
+        ).strip()
+
+        if not configuration_id.startswith('bpc_'):
+
+            raise ValueError(
+                'Invalid company Stripe portal configuration.'
+            )
+
+        client = stripe_client()
+
+        # Verify Stripe customer ownership.
+
+        customer = client.v1.customers.retrieve(
+            account.stripe_customer_id
+        )
+
+        if getattr(customer, 'deleted', False):
+
+            raise ValueError(
+                'Company Stripe customer no longer exists.'
+            )
+
+        metadata = customer.metadata.to_dict()
+
+        if (
+            metadata.get('guardian_account_type') != 'company'
+            or metadata.get('guardian_company_id') != company.id
+        ):
+
+            raise ValueError(
+                'Company Stripe customer ownership mismatch.'
+            )
+
+        # Verify the company portal configuration.
+
+        configuration = (
+            client.v1.billing_portal.configurations.retrieve(
+                configuration_id
+            )
+        )
+
+        if not configuration.active:
+
+            raise ValueError(
+                'Company Stripe portal configuration is inactive.'
+            )
+
+        configuration_metadata = (
+            configuration.metadata.to_dict()
+        )
+
+        if (
+            configuration_metadata.get(
+                'guardian_account_type'
+            ) != 'company'
+        ):
+
+            raise ValueError(
+                'Incorrect Stripe portal configuration.'
+            )
+
+        features = configuration.features.to_dict()
+
+        # Seat changes must be handled through Guardian.
+
+        if features.get(
+            'subscription_update', {}
+        ).get('enabled', False):
+
+            raise ValueError(
+                'Company portal subscription modifications '
+                'must remain disabled.'
+            )
+
+        cancellation = features.get(
+            'subscription_cancel',
+            {}
+        )
+
+        if (
+            not cancellation.get('enabled')
+            or cancellation.get('mode') != 'immediately'
+            or cancellation.get('proration_behavior') != 'none'
+        ):
+
+            raise ValueError(
+                'Company portal cancellation policy mismatch.'
+            )
+
+        # Create the Stripe portal session.
+
+        portal = client.v1.billing_portal.sessions.create(
+            {
+                'customer': account.stripe_customer_id,
+
+                'configuration': configuration_id,
+
+                'return_url': (
+                    PUBLIC_BASE_URL
+                    + url_for('accounts.company_billing_store')
+                )
+            }
+        )
+
+        if not portal.url:
+
+            raise ValueError(
+                'Stripe did not return a billing portal URL.'
+            )
+
+        db.session.commit()
+
+        return redirect(
+            portal.url,
+            code=303
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            'Guardian company billing portal creation failed.'
+        )
+
+        flash(
+            'Company billing management is temporarily '
+            'unavailable. Please try again shortly.'
+        )
+
+        return redirect(
+            url_for('accounts.company_billing_store')
+        )

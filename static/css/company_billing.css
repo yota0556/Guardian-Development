@@ -549,3 +549,40 @@
     }
 
 }
+
+
+/* =========================================================
+   COMPANY BILLING MANAGEMENT
+   ========================================================= */
+
+.gc-billing-page .gb-management-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.gc-billing-page .gb-management-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.gc-billing-page .gb-management-card form {
+    margin-top: auto;
+}
+
+.gc-billing-page .gb-management-card > button {
+    margin-top: auto;
+}
+
+.gc-portal-policy {
+    margin-top: 20px;
+}
+
+@media (max-width: 650px) {
+
+    .gc-billing-page .gb-management-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
