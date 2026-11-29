@@ -28,6 +28,7 @@ from accounts import (
 )
 
 from customer_admin import account_available
+from sqlalchemy import or_, case, func
 
 from billing import (
     BillingAccount,
@@ -390,8 +391,302 @@ def verify_stripe_price(price):
 
 
 # =========================================================
-# CUSTOMER PRICING PAGE
+# CUSTOMER BILLING PAGE
 # =========================================================
+
+BILLING_PAGE_SIZE = 10
+
+ONGOING_SUBSCRIPTION_STATUSES = (
+    'active',
+    'trialing',
+    'past_due',
+    'unpaid',
+    'incomplete',
+    'paused'
+)
+
+BILLING_STATUS_FILTERS = (
+    'ongoing',
+    'all',
+    'active',
+    'past_due',
+    'canceled',
+    'unpaid',
+    'paused',
+    'incomplete',
+    'incomplete_expired',
+    'trialing'
+)
+
+
+def billing_search_pattern(value):
+
+    value = (
+        value.replace('\\', '\\\\')
+        .replace('%', '\\%')
+        .replace('_', '\\_')
+    )
+
+    return f'%{value}%'
+
+
+def billing_product_name(product):
+
+    if not product:
+        return None
+
+    return (
+        product.data.get('name')
+        or product.data.get('title')
+        or product.slug
+    )
+
+
+def customer_subscription_query(account):
+
+    query = (
+        db.session.query(
+            BillingSubscription,
+            BillingSubscriptionItem,
+            BillingPrice,
+            Product,
+            License
+        )
+        .select_from(BillingSubscription)
+        .join(
+            BillingSubscriptionItem,
+            BillingSubscriptionItem.subscription_id
+            == BillingSubscription.id
+        )
+        .join(
+            BillingPrice,
+            BillingPrice.id
+            == BillingSubscriptionItem.billing_price_id
+        )
+        .outerjoin(
+            Product,
+            Product.slug == BillingPrice.product
+        )
+        .outerjoin(
+            License,
+            License.id
+            == BillingSubscriptionItem.license_id
+        )
+    )
+
+    if not account:
+
+        return query.filter(
+            BillingSubscription.id == -1
+        )
+
+    return query.filter(
+        BillingSubscription.billing_account_id
+        == account.id
+    )
+
+
+def filter_customer_subscriptions(
+    query,
+    search='',
+    status='ongoing'
+):
+
+    if status == 'ongoing':
+
+        query = query.filter(
+            BillingSubscription.status.in_(
+                ONGOING_SUBSCRIPTION_STATUSES
+            )
+        )
+
+    elif status != 'all':
+
+        query = query.filter(
+            BillingSubscription.status == status
+        )
+
+    if search:
+
+        pattern = billing_search_pattern(search)
+
+        query = query.filter(
+
+            or_(
+
+                BillingPrice.name.ilike(
+                    pattern,
+                    escape='\\'
+                ),
+
+                BillingPrice.product.ilike(
+                    pattern,
+                    escape='\\'
+                ),
+
+                Product.data['name'].as_string().ilike(
+                    pattern,
+                    escape='\\'
+                ),
+
+                Product.data['title'].as_string().ilike(
+                    pattern,
+                    escape='\\'
+                )
+
+            )
+
+        )
+
+    return query
+
+
+def customer_subscription_statistics(account):
+
+    if not account:
+
+        return {
+            'active': 0,
+            'canceled': 0,
+            'attention': 0
+        }
+
+    counts = dict(
+
+        db.session.query(
+
+            BillingSubscription.status,
+
+            func.count(BillingSubscription.id)
+
+        ).filter(
+
+            BillingSubscription.billing_account_id
+            == account.id
+
+        ).group_by(
+
+            BillingSubscription.status
+
+        ).all()
+
+    )
+
+    return {
+
+        'active': (
+            counts.get('active', 0)
+            + counts.get('trialing', 0)
+        ),
+
+        'canceled': counts.get('canceled', 0),
+
+        'attention': (
+            counts.get('past_due', 0)
+            + counts.get('unpaid', 0)
+            + counts.get('incomplete', 0)
+            + counts.get('paused', 0)
+        )
+
+    }
+
+
+def billing_pagination(total, requested_page):
+
+    pages = max(
+        1,
+        (total + BILLING_PAGE_SIZE - 1)
+        // BILLING_PAGE_SIZE
+    )
+
+    page = min(
+        max(requested_page, 1),
+        pages
+    )
+
+    offset = (
+        page - 1
+    ) * BILLING_PAGE_SIZE
+
+    return {
+
+        'page': page,
+
+        'pages': pages,
+
+        'total': total,
+
+        'offset': offset,
+
+        'first': offset + 1 if total else 0,
+
+        'last': min(
+            offset + BILLING_PAGE_SIZE,
+            total
+        ),
+
+        'has_prev': page > 1,
+
+        'has_next': page < pages,
+
+        'prev_num': page - 1,
+
+        'next_num': page + 1
+
+    }
+
+
+def customer_available_plans(user, account):
+
+    prices = []
+
+    for price in available_prices(user):
+
+        if account and has_existing_subscription(
+            account,
+            price
+        ):
+            continue
+
+        if has_existing_paid_license(
+            user,
+            price
+        ):
+            continue
+
+        prices.append(price)
+
+    return prices
+
+
+def filter_available_plans(
+    prices,
+    products,
+    search
+):
+
+    if not search:
+        return prices
+
+    search = search.casefold()
+
+    return [
+
+        price
+
+        for price in prices
+
+        if search in price.name.casefold()
+
+        or search in price.product.casefold()
+
+        or search in products.get(
+            price.product,
+            price.product
+        ).casefold()
+
+    ]
+
 
 @accounts.get('/billing')
 @limiter.limit('60 per minute')
@@ -409,84 +704,146 @@ def billing_store():
         customer_id=user.id
     ).first()
 
-    subscriptions = []
+    # Independent search and pagination parameters.
+
+    search = request.args.get(
+        'q', ''
+    ).strip()[:150]
+
+    status = request.args.get(
+        'status', 'ongoing'
+    )
+
+    if status not in BILLING_STATUS_FILTERS:
+        status = 'ongoing'
+
+    requested_page = request.args.get(
+        'page', 1, type=int
+    )
+
+    plan_search = request.args.get(
+        'plan_q', ''
+    ).strip()[:150]
+
+    requested_plan_page = request.args.get(
+        'plan_page', 1, type=int
+    )
+
+    # Product display names.
 
     products = {
 
-        product.slug: (
-            product.data.get('name')
-            or product.data.get('title')
-            or product.slug
-        )
+        product.slug: billing_product_name(product)
 
         for product in Product.query.all()
 
     }
 
-    if account:
+    # Customer subscriptions.
 
-        records = BillingSubscription.query.filter_by(
-            billing_account_id=account.id
-        ).order_by(
-            BillingSubscription.created.desc()
-        ).all()
+    query = filter_customer_subscriptions(
 
-        for subscription in records:
+        customer_subscription_query(account),
 
-            items = BillingSubscriptionItem.query.filter_by(
-                subscription_id=subscription.id
-            ).all()
+        search=search,
 
-            for item in items:
+        status=status
 
-                price = db.session.get(
-                    BillingPrice,
-                    item.billing_price_id
-                )
+    )
 
-                if not price:
-                    continue
+    subscription_total = query.count()
 
-                license = None
+    pagination = billing_pagination(
 
-                if item.license_id:
+        subscription_total,
 
-                    license = db.session.get(
-                        License,
-                        item.license_id
-                    )
+        requested_page
 
-                subscriptions.append({
+    )
 
-                    'subscription': subscription,
+    records = query.order_by(
 
-                    'item': item,
+        case(
 
-                    'price': price,
+            (
+                BillingSubscription.status.in_(
+                    ONGOING_SUBSCRIPTION_STATUSES
+                ),
+                0
+            ),
 
-                    'license': license,
+            else_=1
 
-                    'product_name': products.get(
-                        price.product,
-                        price.product
-                    )
+        ),
 
-                })
+        BillingSubscription.created.desc(),
 
-    prices = []
+        BillingSubscriptionItem.id.desc()
 
-    for price in available_prices(user):
+    ).offset(
 
-        if account and has_existing_subscription(
-            account,
-            price
-        ):
-            continue
+        pagination['offset']
 
-        if has_existing_paid_license(user, price):
-            continue
+    ).limit(
 
-        prices.append(price)
+        BILLING_PAGE_SIZE
+
+    ).all()
+
+    subscriptions = []
+
+    for subscription, item, price, product, license in records:
+
+        subscriptions.append({
+
+            'subscription': subscription,
+
+            'item': item,
+
+            'price': price,
+
+            'license': license,
+
+            'product_name': (
+                billing_product_name(product)
+                or price.product
+            )
+
+        })
+
+    # Available pricing plans.
+
+    prices = customer_available_plans(
+        user,
+        account
+    )
+
+    prices = filter_available_plans(
+
+        prices,
+
+        products,
+
+        plan_search
+
+    )
+
+    plan_pagination = billing_pagination(
+
+        len(prices),
+
+        requested_plan_page
+
+    )
+
+    prices = prices[
+
+        plan_pagination['offset']:
+
+        plan_pagination['offset']
+        + BILLING_PAGE_SIZE
+
+    ]
 
     return render_template(
 
@@ -510,9 +867,180 @@ def billing_store():
 
         internal_prices=configured_values(
             'STRIPE_TEST_PRICE_IDS'
-        )
+        ),
+
+        billing_stats=customer_subscription_statistics(
+            account
+        ),
+
+        search=search,
+
+        status=status,
+
+        pagination=pagination,
+
+        plan_search=plan_search,
+
+        plan_pagination=plan_pagination
 
     )
+
+
+# =========================================================
+# BILLING SEARCH AUTOCOMPLETE
+# =========================================================
+
+@accounts.get('/billing/suggestions')
+@limiter.limit('120 per minute')
+def billing_suggestions():
+
+    from flask import jsonify
+
+    user = require_billing_customer()
+
+    search = request.args.get(
+        'q', ''
+    ).strip()[:150]
+
+    search_type = request.args.get(
+        'type', 'subscriptions'
+    )
+
+    status = request.args.get(
+        'status', 'ongoing'
+    )
+
+    if status not in BILLING_STATUS_FILTERS:
+        status = 'ongoing'
+
+    if len(search) < 2:
+
+        return jsonify({
+            'suggestions': []
+        })
+
+    account = BillingAccount.query.filter_by(
+        customer_id=user.id
+    ).first()
+
+    suggestions = []
+
+    seen = set()
+
+    def add_suggestion(name, detail):
+
+        key = name.casefold()
+
+        if key in seen:
+            return
+
+        if len(suggestions) >= 8:
+            return
+
+        seen.add(key)
+
+        suggestions.append({
+
+            'value': name,
+
+            'label': name,
+
+            'detail': detail
+
+        })
+
+    if search_type == 'subscriptions':
+
+        query = filter_customer_subscriptions(
+
+            customer_subscription_query(account),
+
+            search=search,
+
+            status=status
+
+        )
+
+        records = query.order_by(
+
+            BillingSubscription.created.desc(),
+
+            BillingSubscriptionItem.id.desc()
+
+        ).limit(50).all()
+
+        for subscription, item, price, product, license in records:
+
+            product_name = (
+                billing_product_name(product)
+                or price.product
+            )
+
+            add_suggestion(
+                product_name,
+                'Software product'
+            )
+
+            add_suggestion(
+                price.name,
+                product_name
+            )
+
+            if len(suggestions) >= 8:
+                break
+
+    elif search_type == 'plans':
+
+        products = {
+
+            product.slug: billing_product_name(product)
+
+            for product in Product.query.all()
+
+        }
+
+        prices = customer_available_plans(
+            user,
+            account
+        )
+
+        prices = filter_available_plans(
+
+            prices,
+
+            products,
+
+            search
+
+        )
+
+        for price in prices:
+
+            product_name = products.get(
+                price.product,
+                price.product
+            )
+
+            add_suggestion(
+                product_name,
+                'Software product'
+            )
+
+            add_suggestion(
+                price.name,
+                product_name
+            )
+
+            if len(suggestions) >= 8:
+                break
+
+    else:
+
+        abort(400)
+
+    return jsonify({
+        'suggestions': suggestions
+    })
 
 
 # =========================================================

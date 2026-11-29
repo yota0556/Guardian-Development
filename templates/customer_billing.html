@@ -5,14 +5,115 @@
 Billing | Guardian Development
 {% endblock %}
 
+
+{% macro portal_button(label, css_class='gb-button') %}
+
+    <form method="post"
+          action="{{ url_for('accounts.billing_portal') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit" class="{{ css_class }}">
+            {{ label }}
+        </button>
+
+    </form>
+
+{% endmacro %}
+
+
+{% macro pagination_controls(p, section) %}
+
+    {% if p.total %}
+
+        <div class="gb-pagination">
+
+            <span class="gb-pagination-info">
+                Showing {{ p.first }}–{{ p.last }}
+                of {{ p.total }}
+            </span>
+
+            {% if p.pages > 1 %}
+
+                <div class="gb-pagination-buttons">
+
+                    {% if p.has_prev %}
+
+                        <a class="gb-page-button"
+                           href="{{ url_for(
+                               'accounts.billing_store',
+                               q=search,
+                               status=status,
+                               page=p.prev_num if section == 'subscriptions' else pagination.page,
+                               plan_q=plan_search,
+                               plan_page=p.prev_num if section == 'plans' else plan_pagination.page
+                           ) }}#{{ section }}">
+
+                            &larr; Previous
+
+                        </a>
+
+                    {% else %}
+
+                        <span class="gb-page-button gb-page-disabled">
+                            &larr; Previous
+                        </span>
+
+                    {% endif %}
+
+                    <span class="gb-page-current">
+                        {{ p.page }} / {{ p.pages }}
+                    </span>
+
+                    {% if p.has_next %}
+
+                        <a class="gb-page-button"
+                           href="{{ url_for(
+                               'accounts.billing_store',
+                               q=search,
+                               status=status,
+                               page=p.next_num if section == 'subscriptions' else pagination.page,
+                               plan_q=plan_search,
+                               plan_page=p.next_num if section == 'plans' else plan_pagination.page
+                           ) }}#{{ section }}">
+
+                            Next &rarr;
+
+                        </a>
+
+                    {% else %}
+
+                        <span class="gb-page-button gb-page-disabled">
+                            Next &rarr;
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
 {% block content %}
 
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/customer_billing.css') }}">
 
-<section class="wrap section company-management">
+<section class="wrap section company-management gb-billing-page"
+         data-suggestions-url="{{ url_for('accounts.billing_suggestions') }}">
 
     {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
 
     <div class="company-page-heading">
 
@@ -32,23 +133,14 @@ Billing | Guardian Development
 
         {% if can_manage_billing %}
 
-            <form method="post"
-                  action="{{ url_for('accounts.billing_portal') }}">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <button class="gb-button" type="submit">
-                    Manage billing
-                </button>
-
-            </form>
+            {{ portal_button('Manage billing') }}
 
         {% endif %}
 
     </div>
 
+
+    <!-- Notifications -->
 
     {% for message in get_flashed_messages() %}
 
@@ -59,533 +151,1015 @@ Billing | Guardian Development
     {% endfor %}
 
 
-    <!-- Existing Subscriptions -->
+    <!-- Billing statistics -->
 
-    <div class="gb-section-heading">
+    <div class="gb-stat-grid">
 
-        <h2>Your subscriptions</h2>
+        <div class="gb-stat-card">
 
-        <p>
-            View your current and previous software subscriptions.
-        </p>
+            <span>Active subscriptions</span>
+
+            <strong class="gb-stat-active">
+                {{ billing_stats.active }}
+            </strong>
+
+            <small>
+                Active and trial subscriptions
+            </small>
+
+        </div>
+
+        <div class="gb-stat-card">
+
+            <span>Requires attention</span>
+
+            <strong class="{% if billing_stats.attention %}gb-stat-warning{% endif %}">
+                {{ billing_stats.attention }}
+            </strong>
+
+            <small>
+                Subscriptions requiring review
+            </small>
+
+        </div>
+
+        <div class="gb-stat-card">
+
+            <span>Cancelled subscriptions</span>
+
+            <strong>
+                {{ billing_stats.canceled }}
+            </strong>
+
+            <small>
+                Previous subscriptions
+            </small>
+
+        </div>
 
     </div>
 
-    {% if subscriptions %}
 
-        <div class="gb-subscriptions">
+    <!-- Customer subscriptions -->
 
-            {% for row in subscriptions %}
+    <section id="subscriptions" class="gb-billing-section">
 
-                {% set subscription = row.subscription %}
-                {% set price = row.price %}
-                {% set item = row.item %}
+        <div class="gb-section-heading">
 
-                <article class="gb-subscription">
+            <h2>Your subscriptions</h2>
 
-                    <div class="gb-subscription-heading">
+            <p>
+                Search and manage your Guardian Development subscriptions.
+            </p>
 
-                        <div>
-
-                            <span class="gb-product">
-                                {{ row.product_name }}
-                            </span>
-
-                            <h3>{{ price.name }}</h3>
-
-                        </div>
-
-                        {% if subscription.cancel_at_period_end
-                              and subscription.status in
-                              ('active', 'trialing', 'past_due') %}
-
-                            <span class="gb-status gb-status-warning">
-                                Cancelling
-                            </span>
-
-                        {% elif subscription.status == 'active' %}
-
-                            <span class="gb-status gb-status-active">
-                                Active
-                            </span>
-
-                        {% elif subscription.status == 'past_due' %}
-
-                            <span class="gb-status gb-status-warning">
-                                Past due
-                            </span>
-
-                        {% elif subscription.status == 'canceled' %}
-
-                            <span class="gb-status gb-status-inactive">
-                                Cancelled
-                            </span>
-
-                        {% else %}
-
-                            <span class="gb-status gb-status-inactive">
-                                {{ subscription.status
-                                   |replace('_', ' ')
-                                   |title }}
-                            </span>
-
-                        {% endif %}
-
-                    </div>
+        </div>
 
 
-                    <div class="gb-subscription-details">
+        <!-- Subscription search -->
 
-                        <div>
+        <form method="get"
+              action="{{ url_for('accounts.billing_store') }}#subscriptions"
+              class="gb-search-toolbar"
+              id="gb-subscription-search-form">
 
-                            <span>Subscription price</span>
+            <input type="hidden" name="page" value="1">
 
-                            <strong>
+            <input type="hidden"
+                   name="plan_q"
+                   value="{{ plan_search }}">
 
-                                ${{ "%.2f"|format(
-                                    price.amount * item.quantity / 100
-                                ) }}
+            <input type="hidden"
+                   name="plan_page"
+                   value="{{ plan_pagination.page }}">
 
-                                <small>
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="19"
+                         height="19"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <circle cx="11" cy="11" r="7"/>
+
+                        <path d="m20 20-4-4"/>
+
+                    </svg>
+
+                    <input type="search"
+                           id="gb-subscription-search"
+                           name="q"
+                           value="{{ search }}"
+                           placeholder="Search products or plans..."
+                           aria-label="Search subscriptions"
+                           autocomplete="off"
+                           maxlength="150"
+                           data-search-type="subscriptions"
+                           data-suggestions-target="gb-subscription-suggestions">
+
+                </div>
+
+                <div id="gb-subscription-suggestions"
+                     class="gb-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+
+            <!-- Subscription status filter -->
+
+            <select name="status"
+                    id="gb-subscription-status"
+                    class="gb-filter-select"
+                    aria-label="Filter subscription status">
+
+                {% for value, label in [
+
+                    ('ongoing', 'Current subscriptions'),
+                    ('all', 'All subscriptions'),
+                    ('active', 'Active'),
+                    ('past_due', 'Past due'),
+                    ('canceled', 'Cancelled'),
+                    ('unpaid', 'Unpaid'),
+                    ('paused', 'Paused'),
+                    ('incomplete', 'Incomplete'),
+                    ('incomplete_expired', 'Expired checkout'),
+                    ('trialing', 'Trial')
+
+                ] %}
+
+                    <option value="{{ value }}"
+                            {% if status == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit" class="gb-search-button">
+                Search
+            </button>
+
+            {% if search or status != 'ongoing' %}
+
+                <a class="gb-clear-search"
+                   href="{{ url_for(
+                       'accounts.billing_store',
+                       plan_q=plan_search,
+                       plan_page=plan_pagination.page
+                   ) }}#subscriptions">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Subscription results -->
+
+        {% if subscriptions %}
+
+            <div class="gb-subscription-list">
+
+                {% for row in subscriptions %}
+
+                    {% set subscription = row.subscription %}
+                    {% set price = row.price %}
+                    {% set item = row.item %}
+
+                    {% set scheduled_cancel =
+                        subscription.status != 'canceled'
+                        and (
+                            subscription.cancel_at_period_end
+                            or subscription.cancel_at
+                        )
+                    %}
+
+                    <details class="gb-subscription-row">
+
+                        <summary class="gb-subscription-summary">
+
+                            <!-- Product icon -->
+
+                            <div class="gb-subscription-icon">
+
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="22"
+                                     height="22"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.6"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <rect x="3" y="3"
+                                          width="18"
+                                          height="18"
+                                          rx="3"/>
+
+                                    <path d="M3 9h18"/>
+
+                                    <path d="M9 9v12"/>
+
+                                </svg>
+
+                            </div>
+
+
+                            <!-- Product information -->
+
+                            <div class="gb-subscription-name">
+
+                                <strong>
+                                    {{ row.product_name }}
+                                </strong>
+
+                                <span>
+                                    {{ price.name }}
+                                </span>
+
+                            </div>
+
+
+                            <!-- Price -->
+
+                            <div class="gb-subscription-price">
+
+                                <strong>
+                                    ${{ "%.2f"|format(
+                                        price.amount * item.quantity / 100
+                                    ) }}
+                                </strong>
+
+                                <span>
                                     /
                                     {% if price.interval_count > 1 %}
                                         {{ price.interval_count }}
                                     {% endif %}
+
                                     {{ price.interval }}
+
                                     {% if price.interval_count > 1 %}s{% endif %}
-                                </small>
+                                </span>
 
-                            </strong>
+                            </div>
 
-                        </div>
 
-                        <div>
+                            <!-- Subscription status -->
 
-                            <span>
-                                {% if subscription.cancel_at_period_end %}
-                                    Scheduled cancellation
+                            <div class="gb-subscription-status">
+
+                                {% if scheduled_cancel %}
+
+                                    <span class="gb-status gb-status-warning">
+                                        Cancelling
+                                    </span>
+
+                                {% elif subscription.status == 'active' %}
+
+                                    <span class="gb-status gb-status-active">
+                                        Active
+                                    </span>
+
+                                {% elif subscription.status == 'past_due' %}
+
+                                    <span class="gb-status gb-status-warning">
+                                        Past due
+                                    </span>
+
                                 {% elif subscription.status == 'canceled' %}
-                                    Subscription ended
-                                {% else %}
-                                    Current billing period ends
-                                {% endif %}
-                            </span>
 
-                            {% set period_date =
-                                subscription.ended_at
-                                if subscription.status == 'canceled'
-                                else (
-                                    subscription.cancel_at
-                                    or item.current_period_end
-                                    or subscription.current_period_end
-                                )
-                            %}
-
-                            <strong>
-
-                                {% if period_date %}
-
-                                    {{ period_date.strftime('%B %d, %Y') }}
+                                    <span class="gb-status gb-status-inactive">
+                                        Cancelled
+                                    </span>
 
                                 {% else %}
 
-                                    Unavailable
+                                    <span class="gb-status gb-status-inactive">
+
+                                        {{ subscription.status
+                                           |replace('_', ' ')
+                                           |title }}
+
+                                    </span>
 
                                 {% endif %}
 
-                            </strong>
+                            </div>
+
+
+                            <!-- Expand arrow -->
+
+                            <svg class="gb-expand-arrow"
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 width="18"
+                                 height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="m9 18 6-6-6-6"/>
+
+                            </svg>
+
+                        </summary>
+
+
+                        <!-- Expanded subscription information -->
+
+                        <div class="gb-subscription-expanded">
+
+                            <div class="gb-subscription-details">
+
+                                <div>
+
+                                    <span>Subscription started</span>
+
+                                    <strong>
+
+                                        {% if subscription.created %}
+
+                                            {{ subscription.created.strftime(
+                                                '%B %d, %Y'
+                                            ) }}
+
+                                        {% else %}
+
+                                            Unavailable
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                </div>
+
+
+                                <div>
+
+                                    <span>
+
+                                        {% if subscription.status == 'canceled' %}
+
+                                            Subscription ended
+
+                                        {% elif scheduled_cancel %}
+
+                                            Scheduled cancellation
+
+                                        {% else %}
+
+                                            Current billing period ends
+
+                                        {% endif %}
+
+                                    </span>
+
+                                    {% set period_date =
+                                        subscription.ended_at
+                                        if subscription.status == 'canceled'
+                                        else (
+                                            subscription.cancel_at
+                                            or item.current_period_end
+                                            or subscription.current_period_end
+                                        )
+                                    %}
+
+                                    <strong>
+
+                                        {% if period_date %}
+
+                                            {{ period_date.strftime(
+                                                '%B %d, %Y'
+                                            ) }}
+
+                                        {% else %}
+
+                                            Unavailable
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                </div>
+
+
+                                <div>
+
+                                    <span>Automatic renewal</span>
+
+                                    <strong>
+
+                                        {% if scheduled_cancel
+                                              or subscription.status == 'canceled' %}
+
+                                            Disabled
+
+                                        {% elif subscription.status in
+                                              ('active', 'trialing') %}
+
+                                            Enabled
+
+                                        {% else %}
+
+                                            Check billing status
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                </div>
+
+
+                                <div>
+
+                                    <span>Software license</span>
+
+                                    <strong>
+
+                                        {% if row.license and row.license.active %}
+
+                                            <span class="gb-stat-active">
+                                                Active
+                                            </span>
+
+                                        {% elif row.license %}
+
+                                            Inactive
+
+                                        {% elif subscription.status == 'canceled' %}
+
+                                            Unavailable
+
+                                        {% else %}
+
+                                            Pending
+
+                                        {% endif %}
+
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+
+                            {% if subscription.status == 'canceled' %}
+
+                                <div class="gb-subscription-message">
+
+                                    This subscription has ended and its
+                                    associated software license is no
+                                    longer active.
+
+                                    Cancelled subscriptions cannot be
+                                    reactivated. You may purchase a new
+                                    subscription when a plan is available.
+
+                                </div>
+
+                            {% elif scheduled_cancel %}
+
+                                <div class="gb-cancellation-notice">
+
+                                    This subscription is currently scheduled
+                                    to end on the cancellation date shown
+                                    above. Access will terminate when the
+                                    cancellation becomes effective.
+
+                                </div>
+
+                            {% elif subscription.status == 'past_due' %}
+
+                                <div class="gb-cancellation-notice">
+
+                                    Your latest payment requires attention.
+                                    Update your payment method to avoid
+                                    interruption to your software access.
+
+                                </div>
+
+                            {% endif %}
+
+
+                            {% if can_manage_billing
+                                  and subscription.status not in
+                                  ('canceled', 'incomplete_expired') %}
+
+                                <div class="gb-subscription-actions">
+
+                                    {{ portal_button('Manage subscription') }}
+
+                                </div>
+
+                            {% endif %}
 
                         </div>
 
-                        <div>
+                    </details>
 
-                            <span>Automatic renewal</span>
+                {% endfor %}
 
-                            <strong>
+            </div>
 
-                                {% if subscription.cancel_at_period_end
-                                      or subscription.cancel_at
-                                      or subscription.status == 'canceled' %}
+            {{ pagination_controls(
+                pagination,
+                'subscriptions'
+            ) }}
 
-                                    Disabled
+        {% else %}
 
-                                {% elif subscription.status in
-                                      ('active', 'trialing') %}
+            <div class="gb-empty">
 
-                                    Enabled
+                {% if search %}
 
-                                {% else %}
+                    <h3>No matching subscriptions</h3>
 
-                                    Check billing status
+                    <p>
+                        Try another product or plan name,
+                        or change your status filter.
+                    </p>
 
-                                {% endif %}
+                {% elif status == 'ongoing' %}
 
-                            </strong>
+                    <h3>No current subscriptions</h3>
 
-                        </div>
+                    <p>
+                        Your active subscriptions will appear here.
+                        Select All subscriptions to view your history.
+                    </p>
 
-                        <div>
+                {% else %}
 
-                            <span>Software license</span>
+                    <h3>No subscriptions found</h3>
 
-                            <strong>
+                    <p>
+                        No subscriptions match the selected status.
+                    </p>
 
-                                {% if row.license and row.license.active %}
+                {% endif %}
 
-                                    Active
+            </div>
 
-                                {% elif row.license %}
+        {% endif %}
 
-                                    Inactive
-
-                                {% else %}
-
-                                    Pending
-
-                                {% endif %}
-
-                            </strong>
-
-                        </div>
-
-                    </div>
+    </section>
 
 
-                    {% if subscription.cancel_at_period_end
-                          and subscription.status != 'canceled' %}
-
-                        <div class="gb-cancellation-notice">
-
-                            Your subscription is scheduled to end.
-                            Your existing license remains available
-                            through its valid paid period, unless
-                            otherwise restricted.
-
-                        </div>
-
-                    {% endif %}
-
-
-                    {% if subscription.status == 'past_due' %}
-
-                        <div class="gb-cancellation-notice">
-
-                            Your latest payment requires attention.
-                            Update your payment method to avoid
-                            interruption to your software access.
-
-                        </div>
-
-                    {% endif %}
-
-
-                    {% if can_manage_billing
-                          and subscription.status not in
-                          ('canceled', 'incomplete_expired') %}
-
-                        <div class="gb-subscription-actions">
-
-                            <form method="post"
-                                  action="{{ url_for('accounts.billing_portal') }}">
-
-                                <input type="hidden"
-                                       name="csrf_token"
-                                       value="{{ csrf_token() }}">
-
-                                <button class="gb-button" type="submit">
-
-                                    Manage subscription
-
-                                </button>
-
-                            </form>
-
-                        </div>
-
-                    {% endif %}
-
-                </article>
-
-            {% endfor %}
-
-        </div>
-
-    {% else %}
-
-        <div class="gb-empty">
-
-            <h3>No subscriptions yet</h3>
-
-            <p>
-                Your purchased subscriptions will appear here.
-            </p>
-
-        </div>
-
-    {% endif %}
-
-
-    <!-- Billing Management -->
+    <!-- Billing management -->
 
     {% if can_manage_billing %}
 
-        <div class="gb-section-heading">
+        <section class="gb-billing-section">
 
-            <h2>Billing management</h2>
+            <div class="gb-section-heading">
 
-            <p>
-                Manage your payment information and invoices securely.
-            </p>
-
-        </div>
-
-        <div class="gb-management-grid">
-
-            <article class="gb-management-card">
-
-                <h3>Payment methods</h3>
+                <h2>Billing management</h2>
 
                 <p>
-                    Add or update your payment information.
+                    Manage your payment information and invoices securely.
                 </p>
 
-                <form method="post"
-                      action="{{ url_for('accounts.billing_portal') }}">
+            </div>
 
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
+            <div class="gb-management-grid">
 
-                    <button class="gb-secondary-button"
-                            type="submit">
+                <article class="gb-management-card">
 
-                        Manage payment methods
+                    <h3>Payment methods</h3>
 
-                    </button>
+                    <p>
+                        Add or update your payment information.
+                    </p>
 
-                </form>
-
-            </article>
-
-            <article class="gb-management-card">
-
-                <h3>Billing history</h3>
-
-                <p>
-                    View previous payments and download invoices.
-                </p>
-
-                <form method="post"
-                      action="{{ url_for('accounts.billing_portal') }}">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
-
-                    <button class="gb-secondary-button"
-                            type="submit">
-
-                        View billing history
-
-                    </button>
-
-                </form>
-
-            </article>
-
-        </div>
-
-    {% endif %}
-
-
-    <!-- Internal Billing Notice -->
-
-    {% if internal_tester %}
-
-        <div class="gb-notice gb-test-notice">
-
-            <strong>Internal billing access</strong>
-
-            <p>
-                Your account is authorized to access designated
-                internal pricing plans.
-            </p>
-
-            <p>
-                Live Stripe checkout involves real payments.
-            </p>
-
-        </div>
-
-    {% endif %}
-
-
-    {% if not public_checkout %}
-
-        <div class="gb-notice">
-
-            <strong>Public checkout is not yet available.</strong>
-
-            <p>
-                Existing subscriptions can still be managed.
-            </p>
-
-        </div>
-
-    {% endif %}
-
-
-    <!-- Available Plans -->
-
-    <div class="gb-section-heading">
-
-        <h2>Available plans</h2>
-
-        <p>
-            Discover additional software subscriptions.
-        </p>
-
-    </div>
-
-    {% if prices %}
-
-        <div class="gb-grid">
-
-            {% for price in prices %}
-
-                <article class="gb-plan">
-
-                    <div class="gb-plan-header">
-
-                        <span class="gb-product">
-
-                            {{ products.get(
-                                price.product,
-                                price.product
-                            ) }}
-
-                        </span>
-
-                        {% if price.id|string in internal_prices %}
-
-                            <span class="gb-test-badge">
-                                Internal
-                            </span>
-
-                        {% endif %}
-
-                    </div>
-
-                    <h3>{{ price.name }}</h3>
-
-                    <div class="gb-price">
-
-                        <strong>
-                            ${{ "%.2f"|format(price.amount / 100) }}
-                        </strong>
-
-                        <span>
-                            /
-                            {% if price.interval_count > 1 %}
-                                {{ price.interval_count }}
-                            {% endif %}
-                            {{ price.interval }}
-                            {% if price.interval_count > 1 %}s{% endif %}
-                        </span>
-
-                    </div>
-
-                    <div class="gb-divider"></div>
-
-                    <div class="gb-features">
-
-                        <div>
-                            <span>✓</span>
-                            Software access
-                        </div>
-
-                        <div>
-                            <span>✓</span>
-                            Product updates
-                        </div>
-
-                        <div>
-                            <span>✓</span>
-                            Personal account license
-                        </div>
-
-                        <div>
-                            <span>✓</span>
-                            Secure Stripe checkout
-                        </div>
-
-                    </div>
-
-                    <form method="post"
-                          action="{{ url_for(
-                              'accounts.billing_start_checkout',
-                              price_id=price.id
-                          ) }}">
-
-                        <input type="hidden"
-                               name="csrf_token"
-                               value="{{ csrf_token() }}">
-
-                        <button type="submit"
-                                class="gb-button">
-
-                            Continue to checkout
-
-                        </button>
-
-                    </form>
-
-                    <small class="gb-renewal">
-
-                        Automatically renews every
-                        {% if price.interval_count > 1 %}
-                            {{ price.interval_count }}
-                        {% endif %}
-                        {{ price.interval }}
-                        {% if price.interval_count > 1 %}s{% endif %}
-                        until cancelled.
-
-                    </small>
+                    {{ portal_button(
+                        'Manage payment methods',
+                        'gb-secondary-button'
+                    ) }}
 
                 </article>
 
-            {% endfor %}
+                <article class="gb-management-card">
+
+                    <h3>Billing history</h3>
+
+                    <p>
+                        View previous payments and download invoices.
+                    </p>
+
+                    {{ portal_button(
+                        'View billing history',
+                        'gb-secondary-button'
+                    ) }}
+
+                </article>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+
+    <!-- Cancellation policy -->
+
+    <div class="gb-policy-notice">
+
+        <div class="gb-policy-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="22"
+                 height="22"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <circle cx="12" cy="12" r="10"/>
+
+                <path d="M12 8v4"/>
+
+                <path d="M12 16h.01"/>
+
+            </svg>
 
         </div>
 
-    {% else %}
+        <div>
 
-        <div class="gb-empty">
-
-            <h3>No additional plans available</h3>
+            <strong>Important cancellation information</strong>
 
             <p>
-                There are currently no additional subscriptions
-                available for your account.
+
+                Cancelling a subscription immediately terminates
+                your associated software access, including any
+                remaining time in your current billing period.
+
+            </p>
+
+            <p>
+
+                Cancelled subscriptions cannot be reactivated.
+                You may purchase a new subscription at any time,
+                subject to plan availability.
+
+                Cancellation does not automatically entitle you
+                to a refund, except where required by applicable law.
+
             </p>
 
         </div>
 
-    {% endif %}
+    </div>
 
+
+    <!-- Available plans -->
+
+    <section id="plans" class="gb-billing-section">
+
+        <div class="gb-section-heading">
+
+            <h2>Available plans</h2>
+
+            <p>
+                Discover additional Guardian Development software.
+            </p>
+
+        </div>
+
+
+        <!-- Internal billing notices -->
+
+        {% if internal_tester %}
+
+            <div class="gb-notice gb-test-notice">
+
+                <strong>Internal billing access</strong>
+
+                <p>
+
+                    Your account is authorized to access designated
+                    internal pricing plans. Live Stripe checkout
+                    involves real payments.
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+
+        {% if not public_checkout %}
+
+            <div class="gb-notice">
+
+                <strong>
+                    Public checkout is not yet available.
+                </strong>
+
+                <p>
+                    Existing subscriptions can still be managed.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- Available plan search -->
+
+        <form method="get"
+              action="{{ url_for('accounts.billing_store') }}#plans"
+              class="gb-search-toolbar"
+              id="gb-plan-search-form">
+
+            <input type="hidden"
+                   name="q"
+                   value="{{ search }}">
+
+            <input type="hidden"
+                   name="status"
+                   value="{{ status }}">
+
+            <input type="hidden"
+                   name="page"
+                   value="{{ pagination.page }}">
+
+            <input type="hidden"
+                   name="plan_page"
+                   value="1">
+
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="19"
+                         height="19"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <circle cx="11" cy="11" r="7"/>
+
+                        <path d="m20 20-4-4"/>
+
+                    </svg>
+
+                    <input type="search"
+                           name="plan_q"
+                           id="gb-plan-search"
+                           value="{{ plan_search }}"
+                           placeholder="Search available software..."
+                           aria-label="Search available plans"
+                           autocomplete="off"
+                           maxlength="150"
+                           data-search-type="plans"
+                           data-suggestions-target="gb-plan-suggestions">
+
+                </div>
+
+                <div id="gb-plan-suggestions"
+                     class="gb-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+            <button type="submit" class="gb-search-button">
+                Search
+            </button>
+
+            {% if plan_search %}
+
+                <a class="gb-clear-search"
+                   href="{{ url_for(
+                       'accounts.billing_store',
+                       q=search,
+                       status=status,
+                       page=pagination.page
+                   ) }}#plans">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Available pricing plans -->
+
+        {% if prices %}
+
+            <div class="gb-grid">
+
+                {% for price in prices %}
+
+                    <article class="gb-plan">
+
+                        <div class="gb-plan-header">
+
+                            <span class="gb-product">
+
+                                {{ products.get(
+                                    price.product,
+                                    price.product
+                                ) }}
+
+                            </span>
+
+                            {% if price.id|string in internal_prices %}
+
+                                <span class="gb-test-badge">
+                                    Internal
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                        <h3>{{ price.name }}</h3>
+
+                        <div class="gb-price">
+
+                            <strong>
+                                ${{ "%.2f"|format(price.amount / 100) }}
+                            </strong>
+
+                            <span>
+
+                                /
+
+                                {% if price.interval_count > 1 %}
+                                    {{ price.interval_count }}
+                                {% endif %}
+
+                                {{ price.interval }}
+
+                                {% if price.interval_count > 1 %}s{% endif %}
+
+                            </span>
+
+                        </div>
+
+                        <div class="gb-divider"></div>
+
+                        <div class="gb-features">
+
+                            <div>
+                                <span>✓</span>
+                                Software access
+                            </div>
+
+                            <div>
+                                <span>✓</span>
+                                Product updates
+                            </div>
+
+                            <div>
+                                <span>✓</span>
+                                Personal account license
+                            </div>
+
+                            <div>
+                                <span>✓</span>
+                                Secure Stripe checkout
+                            </div>
+
+                        </div>
+
+                        <form method="post"
+                              action="{{ url_for(
+                                  'accounts.billing_start_checkout',
+                                  price_id=price.id
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit"
+                                    class="gb-button">
+
+                                Continue to checkout
+
+                            </button>
+
+                        </form>
+
+                        <small class="gb-renewal">
+
+                            Automatically renews every
+
+                            {% if price.interval_count > 1 %}
+                                {{ price.interval_count }}
+                            {% endif %}
+
+                            {{ price.interval }}
+
+                            {% if price.interval_count > 1 %}s{% endif %}
+
+                            until cancelled.
+
+                            Cancellation immediately terminates
+                            software access.
+
+                        </small>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+            {{ pagination_controls(
+                plan_pagination,
+                'plans'
+            ) }}
+
+        {% else %}
+
+            <div class="gb-empty">
+
+                {% if plan_search %}
+
+                    <h3>No matching plans</h3>
+
+                    <p>
+                        Try searching for another product or plan.
+                    </p>
+
+                {% else %}
+
+                    <h3>No additional plans available</h3>
+
+                    <p>
+
+                        There are currently no additional subscriptions
+                        available for your account.
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Payment security -->
 
     <div class="gb-security">
 
         <strong>Secure payments</strong>
 
         <p>
+
             Payments are processed securely by Stripe.
             Guardian Development does not store your
             credit card information.
+
         </p>
 
     </div>
 
 </section>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/customer_billing.js'
+) }}" defer></script>
 
 {% endblock %}
