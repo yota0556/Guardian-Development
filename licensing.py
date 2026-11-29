@@ -1,10 +1,10 @@
 """Central entitlement foundation. All mutations must use transactional services."""
 from datetime import datetime, timezone
-from flask import request, render_template, redirect, url_for, abort, g
+from flask import request, render_template, redirect, url_for, abort, g, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from management import db, admin, Product, limiter
-from accounts import Customer, Company, accounts, company_admin
+from accounts import Customer, Company, accounts, company_admin, CompanyCode
 
 KINDS = ('subscription','lifetime','complimentary','trial','tester','developer')
 def now(): return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -65,36 +65,158 @@ def library(user):
     grants = entitlements(user)
     return [p for p in Product.query.order_by(Product.slug).all() if any(l.product is None or l.product == p.slug for l in grants)]
 
-@admin.route('/licenses', methods=['GET','POST'])
+@admin.route('/licenses', methods=['GET', 'POST'])
 @login_required
 @limiter.limit('30 per minute', methods=['POST'])
 def licenses():
+
     if request.method == 'POST':
+
         kind = request.form.get('kind')
         product = request.form.get('product') or None
-        holder = request.form.get('holder','')
-        seats = request.form.get('seats',1,type=int)
-        if kind not in KINDS or not 1 <= seats <= 100000: abort(400)
-        if product and not db.session.get(Product,product): abort(400)
-        customer = company = None
+        holder = request.form.get('holder', '')
+        seats = request.form.get('seats', 1, type=int)
+
+        # Validate license type and seat count.
+
+        if kind not in KINDS or not 1 <= seats <= 100000:
+            abort(400)
+
+        # Validate product.
+
+        if product and not db.session.get(Product, product):
+            abort(400)
+
+        customer = None
+        company = None
+
+        # Resolve the selected license holder.
+
         if holder.startswith('person:'):
-            customer = db.session.get(Customer,holder[7:])
-            if not customer or customer.company_id or seats != 1: abort(400)
+
+            customer = db.session.get(Customer, holder[7:])
+
+            if not customer or customer.company_id or seats != 1:
+                abort(400)
+
         elif holder.startswith('company:'):
-            company = db.session.get(Company,holder[8:])
-            if not company: abort(400)
-        else: abort(400)
-        if not product and (kind != 'developer' or not customer): abort(400)
-        raw = request.form.get('expires','').strip()
-        try: expires = datetime.fromisoformat(raw) if raw else None
-        except ValueError: abort(400)
-        if expires and (expires.tzinfo is not None or expires <= now()): abort(400)
-        if kind in ('trial','tester','subscription') and not expires: abort(400)
-        if kind in ('lifetime','developer') and expires: abort(400)
-        lic = License(customer_id=customer.id if customer else None, company_id=company.id if company else None, product=product, kind=kind, seat_count=seats, expires=expires, source='manual')
-        db.session.add(lic); record(lic,current_user.username,'Created manual license'); db.session.commit()
+
+            company = db.session.get(Company, holder[8:])
+
+            if not company:
+                abort(400)
+
+        else:
+
+            abort(400)
+
+        # Only personal developer licenses can cover all products.
+
+        if not product and (kind != 'developer' or not customer):
+            abort(400)
+
+        # Validate expiration.
+
+        raw = request.form.get('expires', '').strip()
+
+        try:
+
+            expires = datetime.fromisoformat(raw) if raw else None
+
+        except ValueError:
+
+            abort(400)
+
+        if expires and (
+            expires.tzinfo is not None or expires <= now()
+        ):
+            abort(400)
+
+        if kind in ('trial', 'tester', 'subscription') and not expires:
+            abort(400)
+
+        if kind in ('lifetime', 'developer') and expires:
+            abort(400)
+
+        # Create the license.
+
+        lic = License(
+            customer_id=customer.id if customer else None,
+            company_id=company.id if company else None,
+            product=product,
+            kind=kind,
+            seat_count=seats,
+            expires=expires,
+            source='manual'
+        )
+
+        db.session.add(lic)
+
+        record(
+            lic,
+            current_user.username,
+            'Created manual license'
+        )
+
+        db.session.commit()
+
         return redirect(url_for('admin.licenses'))
-    return render_template('admin_licenses.html', licenses=License.query.order_by(License.id.desc()).limit(200).all(), people=Customer.query.filter_by(company_id=None).order_by(Customer.email).all(), companies=Company.query.order_by(Company.name).all(), products=Product.query.order_by(Product.slug).all(), kinds=KINDS)
+
+    # ---------------------------------------------------------
+    # Load recent licenses.
+    # ---------------------------------------------------------
+
+    recent_licenses = (
+        License.query
+        .order_by(License.id.desc())
+        .limit(200)
+        .all()
+    )
+
+    # Only retrieve accounts associated with displayed licenses.
+
+    customer_ids = {
+        lic.customer_id
+        for lic in recent_licenses
+        if lic.customer_id
+    }
+
+    company_ids = {
+        lic.company_id
+        for lic in recent_licenses
+        if lic.company_id
+    }
+
+    people = (
+        Customer.query
+        .filter(Customer.id.in_(customer_ids))
+        .order_by(Customer.email)
+        .all()
+        if customer_ids else []
+    )
+
+    companies = (
+        Company.query
+        .filter(Company.id.in_(company_ids))
+        .order_by(Company.name)
+        .all()
+        if company_ids else []
+    )
+
+    products = (
+        Product.query
+        .order_by(Product.slug)
+        .all()
+    )
+
+    return render_template(
+        'admin_licenses.html',
+        licenses=recent_licenses,
+        people=people,
+        companies=companies,
+        products=products,
+        kinds=KINDS
+    )
 
 @admin.post('/licenses/<int:lid>/revoke')
 @login_required
@@ -127,3 +249,24 @@ def company_licenses():
     people=Customer.query.filter_by(company_id=actor.company_id).order_by(Customer.name).all()
     assignments={l.id:Assignment.query.filter_by(license_id=l.id).all() for l in licenses}
     return render_template('customer_licenses.html',licenses=licenses,people=people,assignments=assignments)
+
+@admin.get('/licenses/holders/search')
+@login_required
+@limiter.limit('120 per minute')
+def search_license_holders():
+
+    search = request.args.get('q', '').strip()[:150]
+
+    def respond(results):
+        response = jsonify(results)
+        response.headers['Cache-Control'] = 'no-store, private'
+        return response
+
+    if len(search) < 2:
+        return respond([])
+
+    escaped = (
+        search.replace('\\', '\\\\')
+              .replace('%', '\\%')
+              .replace('_', '\\_')
+    )

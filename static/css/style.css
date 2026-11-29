@@ -7177,3 +7177,476 @@ footer {
     }
 
 }
+
+/* =========================================================
+   GUARDIAN DEVELOPMENT
+   License Holder Dynamic Search
+   ========================================================= */
+
+.guardian-license-field > label {
+    color: var(--license-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-holder-search {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+}
+
+.guardian-holder-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+
+/* Search icon */
+
+.guardian-holder-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+
+    width: 18px;
+    height: 18px;
+
+    transform: translateY(-50%);
+
+    color: var(--license-muted);
+
+    pointer-events: none;
+    z-index: 1;
+}
+
+.guardian-licensing #license-holder-search {
+    height: 46px;
+    padding-left: 44px;
+    padding-right: 16px;
+}
+
+
+/* Suggestion dropdown */
+
+.guardian-holder-suggestions {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-height: 420px;
+
+    background: var(--license-surface);
+    border: 1px solid var(--license-input-border);
+    border-radius: 8px;
+
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    z-index: 1000;
+    box-sizing: border-box;
+}
+
+.guardian-holder-suggestions[hidden],
+.guardian-holder-selected[hidden] {
+    display: none !important;
+}
+
+.guardian-holder-dropdown-heading {
+    padding: 12px 16px;
+
+    background: #101420;
+    border-bottom: 1px solid var(--license-border);
+
+    color: #8e96ad;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+
+/* Search result */
+
+.guardian-licensing .guardian-holder-option {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    width: 100%;
+    min-width: 0;
+    padding: 14px 16px;
+    margin: 0;
+
+    background: transparent;
+
+    border: none;
+    border-bottom: 1px solid var(--license-border);
+    border-radius: 0;
+
+    color: var(--license-text);
+
+    font-family: inherit;
+    text-align: left;
+
+    cursor: pointer;
+    box-sizing: border-box;
+
+    transition: background 0.15s ease;
+}
+
+.guardian-holder-option:last-child {
+    border-bottom: none;
+}
+
+.guardian-licensing .guardian-holder-option:hover,
+.guardian-licensing .guardian-holder-option:focus-visible {
+    background: rgba(119, 116, 244, 0.15);
+    outline: none;
+}
+
+
+/* Account avatar */
+
+.guardian-holder-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    flex-shrink: 0;
+
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 8px;
+
+    color: var(--license-accent);
+
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.guardian-holder-avatar-company {
+    background: rgba(96, 165, 250, 0.10);
+    border-color: rgba(96, 165, 250, 0.25);
+    color: #93bdf8;
+}
+
+
+/* Account information */
+
+.guardian-holder-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-holder-name {
+    color: var(--license-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.guardian-holder-detail {
+    color: var(--license-muted);
+    font-size: 12px;
+}
+
+.guardian-holder-name,
+.guardian-holder-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* Account type and status */
+
+.guardian-holder-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+
+    flex-shrink: 0;
+}
+
+.guardian-holder-type {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 9px;
+
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 5px;
+
+    color: var(--license-accent);
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.guardian-holder-type-company {
+    background: rgba(96, 165, 250, 0.10);
+    border-color: rgba(96, 165, 250, 0.25);
+    color: #93bdf8;
+}
+
+.guardian-holder-status {
+    color: var(--license-muted);
+    font-size: 11px;
+}
+
+.guardian-holder-status-active {
+    color: var(--license-green);
+}
+
+.guardian-holder-status-disabled {
+    color: var(--license-red);
+}
+
+.guardian-holder-status-pending {
+    color: var(--license-amber);
+}
+
+
+/* Loading and empty states */
+
+.guardian-holder-message {
+    padding: 22px 16px;
+
+    color: var(--license-muted);
+
+    font-size: 13px;
+    text-align: center;
+}
+
+
+/* Selected license holder */
+
+.guardian-holder-selected {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 16px;
+    margin-top: 5px;
+
+    background: rgba(102, 207, 157, 0.05);
+    border: 1px solid rgba(102, 207, 157, 0.23);
+    border-radius: 9px;
+
+    min-width: 0;
+}
+
+.guardian-holder-selected-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    flex-shrink: 0;
+
+    background: rgba(102, 207, 157, 0.10);
+    border: 1px solid rgba(102, 207, 157, 0.20);
+    border-radius: 8px;
+
+    color: var(--license-green);
+}
+
+.guardian-holder-selected-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.guardian-holder-selected-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.guardian-holder-selected-label {
+    color: var(--license-green);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+}
+
+.guardian-holder-selected-info strong {
+    color: var(--license-text);
+    font-size: 14px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.guardian-holder-selected-info small {
+    color: var(--license-muted);
+    font-size: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Clear selected account */
+
+.guardian-licensing .guardian-holder-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    flex-shrink: 0;
+
+    background: transparent;
+    border: 1px solid var(--license-input-border);
+    border-radius: 6px;
+
+    color: var(--license-muted);
+
+    cursor: pointer;
+}
+
+.guardian-holder-clear svg {
+    width: 16px;
+    height: 16px;
+}
+
+.guardian-licensing .guardian-holder-clear:hover {
+    background: rgba(241, 140, 157, 0.10);
+    border-color: rgba(241, 140, 157, 0.35);
+    color: var(--license-red);
+}
+
+
+/* Disabled controls */
+
+.guardian-licensing #create-license-submit:disabled {
+    opacity: 0.45;
+
+    cursor: not-allowed;
+
+    box-shadow: none;
+}
+
+.guardian-licensing #create-license-submit:disabled:hover {
+    background: var(--license-primary);
+    border-color: #8986ff;
+
+    box-shadow: none;
+}
+
+.guardian-licensing #license-seat-count[readonly] {
+    background: #101420;
+    color: #858da4;
+
+    cursor: not-allowed;
+}
+
+
+/* Accessibility */
+
+.guardian-holder-sr-only {
+    position: absolute !important;
+
+    width: 1px !important;
+    height: 1px !important;
+
+    padding: 0 !important;
+    margin: -1px !important;
+
+    overflow: hidden !important;
+
+    clip: rect(0, 0, 0, 0) !important;
+
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+
+/* Dropdown scrollbar */
+
+.guardian-holder-suggestions::-webkit-scrollbar {
+    width: 6px;
+}
+
+.guardian-holder-suggestions::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.guardian-holder-suggestions::-webkit-scrollbar-thumb {
+    background: var(--license-input-border);
+    border-radius: 10px;
+}
+
+
+/* Prevent dropdown clipping */
+
+.guardian-license-form,
+.guardian-license-fields,
+.guardian-license-field,
+#create-license {
+    overflow: visible;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 550px) {
+
+    .guardian-licensing .guardian-holder-option {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .guardian-holder-avatar {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+    }
+
+    .guardian-holder-detail {
+        font-size: 11px;
+    }
+
+    .guardian-holder-type {
+        font-size: 10px;
+    }
+
+    .guardian-holder-selected {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .guardian-holder-selected-info {
+        flex-basis: calc(100% - 60px);
+    }
+
+    .guardian-holder-clear {
+        margin-left: auto;
+    }
+}

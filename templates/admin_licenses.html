@@ -26,8 +26,14 @@
         <a class="admin-btn admin-btn-primary"
            href="#create-license">
 
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 aria-hidden="true">
+
                 <path d="M12 5v14M5 12h14"/>
+
             </svg>
 
             Create license
@@ -127,7 +133,9 @@
 
         </div>
 
-        <form method="post" class="guardian-license-form">
+        <form method="post"
+              class="guardian-license-form"
+              id="create-license-form">
 
             <input type="hidden"
                    name="csrf_token"
@@ -135,53 +143,131 @@
 
             <div class="guardian-license-fields">
 
-                <!-- License holder -->
 
-                <label class="guardian-license-field">
+                <!-- Searchable license holder -->
 
-                    <span>License holder</span>
+                <div class="guardian-license-field guardian-license-field-wide">
 
-                    <select name="holder" required>
+                    <label for="license-holder-search">
+                        License holder
+                    </label>
 
-                        <option value="">
-                            Select an account or company
-                        </option>
+                    <input type="hidden"
+                           name="holder"
+                           id="license-holder-value">
 
-                        <optgroup label="Personal accounts">
+                    <div class="guardian-holder-search"
+                         id="license-holder-wrapper">
 
-                            {% for u in people %}
+                        <div class="guardian-holder-input-wrapper">
 
-                            <option value="person:{{ u.id }}">
+                            <svg class="guardian-holder-search-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
 
-                                {{ u.name }} — {{ u.email }}
+                                <circle cx="11" cy="11" r="7"/>
+                                <path d="m20 20-4-4"/>
 
-                            </option>
+                            </svg>
 
-                            {% endfor %}
+                            <input type="text"
+                                   id="license-holder-search"
+                                   placeholder="Search accounts or companies..."
+                                   autocomplete="off"
+                                   maxlength="150"
+                                   aria-controls="license-holder-suggestions"
+                                   aria-expanded="false"
+                                   data-search-url="{{ url_for('admin.search_license_holders') }}"
+                                   required>
 
-                        </optgroup>
+                        </div>
 
-                        <optgroup label="Company accounts">
+                        <div id="license-holder-suggestions"
+                             class="guardian-holder-suggestions"
+                             hidden>
 
-                            {% for c in companies %}
+                        </div>
 
-                            <option value="company:{{ c.id }}">
+                        <span id="license-holder-announcement"
+                              class="guardian-holder-sr-only"
+                              aria-live="polite">
 
-                                {{ c.name }}
+                        </span>
 
-                            </option>
-
-                            {% endfor %}
-
-                        </optgroup>
-
-                    </select>
+                    </div>
 
                     <small>
-                        The account or organization receiving access.
+                        Search by name, username, email,
+                        company name or company ID.
                     </small>
 
-                </label>
+
+                    <!-- Selected account -->
+
+                    <div class="guardian-holder-selected"
+                         id="license-holder-selected"
+                         hidden>
+
+                        <div class="guardian-holder-selected-icon">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="m5 12 4 4L19 6"/>
+
+                            </svg>
+
+                        </div>
+
+                        <div class="guardian-holder-selected-info">
+
+                            <span class="guardian-holder-selected-label">
+                                SELECTED LICENSE HOLDER
+                            </span>
+
+                            <strong id="license-holder-selected-name"></strong>
+
+                            <small id="license-holder-selected-detail"></small>
+
+                        </div>
+
+                        <span class="guardian-holder-type"
+                              id="license-holder-selected-type">
+
+                        </span>
+
+                        <button type="button"
+                                id="license-holder-clear"
+                                class="guardian-holder-clear"
+                                aria-label="Clear selected license holder"
+                                title="Clear selection">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+
+                                <path d="m6 6 12 12M18 6 6 18"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </div>
 
 
                 <!-- Product -->
@@ -253,12 +339,13 @@
 
                     <input type="number"
                            name="seats"
+                           id="license-seat-count"
                            min="1"
                            max="100000"
                            value="1"
                            required>
 
-                    <small>
+                    <small id="license-seat-description">
                         Personal licenses must have exactly one seat.
                     </small>
 
@@ -267,7 +354,7 @@
 
                 <!-- Expiration -->
 
-                <label class="guardian-license-field guardian-license-field-wide">
+                <label class="guardian-license-field">
 
                     <span>Expiration date and time (UTC)</span>
 
@@ -285,6 +372,8 @@
 
             </div>
 
+
+            <!-- Manual entitlement information -->
 
             <div class="guardian-license-info">
 
@@ -317,10 +406,18 @@
             <div class="guardian-license-form-actions">
 
                 <button class="admin-btn admin-btn-primary"
-                        type="submit">
+                        type="submit"
+                        id="create-license-submit"
+                        disabled>
 
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         aria-hidden="true">
+
                         <path d="M12 5v14M5 12h14"/>
+
                     </svg>
 
                     Create license
@@ -328,6 +425,14 @@
                 </button>
 
             </div>
+
+            <noscript>
+
+                <p class="muted">
+                    JavaScript is required to search for license holders.
+                </p>
+
+            </noscript>
 
         </form>
 
@@ -572,5 +677,8 @@
     {% endfor %}
 
 </div>
+
+<script src="{{ url_for('static', filename='js/license_holder_search.js') }}"
+        defer></script>
 
 {% endblock %}
