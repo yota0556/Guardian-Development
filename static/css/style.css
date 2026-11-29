@@ -5885,3 +5885,258 @@ footer {
     }
 
 }
+
+/* =========================================
+   Employee Search Autocomplete
+   ========================================= */
+
+#employee-search-wrapper {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+}
+
+#employee-search {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#employee-suggestions {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+
+    width: 100%;
+    max-height: 360px;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #141927;
+    border: 1px solid #34394c;
+    border-radius: 8px;
+
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    z-index: 1000;
+    box-sizing: border-box;
+}
+
+#employee-suggestions[hidden] {
+    display: none !important;
+}
+
+/* Dropdown heading */
+
+.company-suggestion-heading {
+    padding: 12px 16px;
+
+    color: #8e96ad;
+    background: #101420;
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+
+    border-bottom: 1px solid #292e40;
+}
+
+/* Individual employee option */
+
+#employee-suggestions .company-suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 14px 16px;
+
+    background: transparent;
+    color: #ffffff;
+
+    border: none;
+    border-bottom: 1px solid #292e40;
+    border-radius: 0;
+
+    text-align: left;
+    font-family: inherit;
+
+    cursor: pointer;
+    box-sizing: border-box;
+
+    transition: background 0.15s ease;
+}
+
+#employee-suggestions .company-suggestion-item:last-child {
+    border-bottom: none;
+}
+
+#employee-suggestions .company-suggestion-item:hover,
+#employee-suggestions .company-suggestion-item:focus-visible {
+    background: rgba(119, 116, 244, 0.15);
+    outline: none;
+}
+
+/* Employee avatar */
+
+.company-suggestion-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    flex-shrink: 0;
+
+    background: rgba(119, 116, 244, 0.15);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 8px;
+
+    color: #c49af7;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Employee information */
+
+.company-suggestion-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.company-suggestion-name {
+    color: #f1f2f7;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.company-suggestion-username {
+    color: #aeb3c5;
+    font-size: 12px;
+}
+
+.company-suggestion-email {
+    color: #858da4;
+    font-size: 11px;
+}
+
+.company-suggestion-name,
+.company-suggestion-username,
+.company-suggestion-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Employee role and status */
+
+.company-suggestion-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+
+    flex-shrink: 0;
+}
+
+.company-suggestion-role {
+    padding: 4px 9px;
+
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.25);
+    border-radius: 5px;
+
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.company-suggestion-status {
+    color: #aeb3c5;
+    font-size: 11px;
+}
+
+/* Loading and empty results */
+
+.company-suggestion-message {
+    padding: 20px 16px;
+
+    color: #aeb3c5;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Dropdown scrollbar */
+
+#employee-suggestions::-webkit-scrollbar {
+    width: 6px;
+}
+
+#employee-suggestions::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#employee-suggestions::-webkit-scrollbar-thumb {
+    background: #34394c;
+    border-radius: 10px;
+}
+
+/* Accessibility announcement - visually hidden */
+
+#employee-search-announcement {
+    position: absolute !important;
+
+    width: 1px !important;
+    height: 1px !important;
+
+    padding: 0 !important;
+    margin: -1px !important;
+
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Allow dropdown to extend outside filter container */
+
+.company-employee-filters,
+.company-filter-form,
+.company-search-field {
+    overflow: visible;
+}
+
+/* Mobile adjustments */
+
+@media (max-width: 550px) {
+    #employee-suggestions .company-suggestion-item {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .company-suggestion-avatar {
+        width: 34px;
+        height: 34px;
+    }
+
+    .company-suggestion-email {
+        font-size: 10px;
+    }
+
+    .company-suggestion-role {
+        font-size: 10px;
+    }
+}
