@@ -16,6 +16,7 @@ from flask import (
 from sqlalchemy.dialects.postgresql import insert
 
 from management import db, api, csrf
+from seat_invoice import verify_seat_adjustment_invoice
 
 from accounts import Customer, Company
 
@@ -26,12 +27,13 @@ from billing import (
     BillingSubscription,
     BillingSubscriptionItem,
     BillingWebhookEvent,
+    BillingSeatChange,
     stripe_client,
     grace_period_hours,
     now
 )
 
-from licensing import License, snapshot, record
+from licensing import License, Assignment, snapshot, record
 from flask import g
 
 # =========================================================
@@ -346,11 +348,253 @@ def validate_checkout(checkout, metadata, customer_id):
 
     return account, price
 
+# =========================================================
+# SUBSCRIPTION SEAT QUANTITY VALIDATION
+# =========================================================
 
+def validate_subscription_quantity(
+    checkout,
+    account,
+    item,
+    remote_quantity
+):
+
+    if (
+        isinstance(remote_quantity, bool)
+        or not isinstance(remote_quantity, int)
+        or not 1 <= remote_quantity <= 100000
+    ):
+
+        raise ValueError(
+            'Invalid Stripe subscription quantity.'
+        )
+
+    # Personal subscriptions always have one seat.
+
+    if account.customer_id:
+
+        if remote_quantity != 1:
+
+            raise ValueError(
+                'Invalid personal subscription quantity.'
+            )
+
+        return None
+
+    # Initial company purchases must match checkout.
+
+    if item is None:
+
+        if remote_quantity != checkout.quantity:
+
+            raise ValueError(
+                'Initial company subscription quantity mismatch.'
+            )
+
+        return None
+
+    # Existing subscriptions may retain their current quantity.
+
+    if remote_quantity == item.quantity:
+
+        return None
+
+    # A changed quantity must have an authorized local record.
+
+    change = BillingSeatChange.query.filter(
+
+        BillingSeatChange.subscription_item_id == item.id,
+
+        BillingSeatChange.status.in_((
+
+            'processing',
+
+            'awaiting_payment',
+
+            'requires_review'
+
+        ))
+
+    ).with_for_update().first()
+
+    if not change:
+
+        raise ValueError(
+            'Unauthorized Stripe seat quantity change.'
+        )
+
+    if change.previous_quantity != item.quantity:
+
+        raise ValueError(
+            'Seat adjustment previous quantity mismatch.'
+        )
+
+    if change.requested_quantity != remote_quantity:
+
+        raise ValueError(
+            'Seat adjustment requested quantity mismatch.'
+        )
+
+    return change
+
+def synchronize_seat_quantity(
+    context,
+    remote_quantity
+):
+
+    checkout = context['checkout']
+    account = context['account']
+    subscription = context['subscription']
+    item = context['item']
+    remote = context['remote']
+
+    change = validate_subscription_quantity(
+        checkout,
+        account,
+        item,
+        remote_quantity
+    )
+
+    if change is None:
+        return None
+
+    if remote.get('pending_update'):
+
+        raise ValueError(
+            'Stripe has not finalized the seat adjustment.'
+        )
+
+    license = get_linked_license(context)
+
+    if not license:
+
+        raise ValueError(
+            'Seat adjustment has no associated license.'
+        )
+
+    assigned_count = Assignment.query.filter_by(
+        license_id=license.id
+    ).count()
+
+    if assigned_count > remote_quantity:
+
+        raise ValueError(
+            'Requested seat quantity is below assigned seats.'
+        )
+
+    # Increases require explicit invoice confirmation.
+
+    if change.direction == 'increase':
+
+        if not change.stripe_invoice_id:
+
+            raise ValueError(
+                'Seat adjustment invoice has not been recorded.'
+            )
+
+        client = stripe_client()
+
+        invoice = stripe_dict(
+            client.v1.invoices.retrieve(
+                change.stripe_invoice_id
+            )
+        )
+
+        if invoice.get('status') != 'paid':
+
+            raise ValueError(
+                'Seat adjustment invoice has not been paid.'
+            )
+
+        if stripe_id(
+            invoice.get('customer')
+        ) != account.stripe_customer_id:
+
+            raise ValueError(
+                'Seat adjustment invoice customer mismatch.'
+            )
+
+        if invoice_subscription_id(
+            invoice
+        ) != subscription.stripe_subscription_id:
+
+            raise ValueError(
+                'Seat adjustment invoice subscription mismatch.'
+            )
+
+        if invoice.get('currency') != change.currency:
+
+            raise ValueError(
+                'Seat adjustment invoice currency mismatch.'
+            )
+
+        verify_seat_adjustment_invoice(
+            invoice,
+            change,
+            item,
+            context['price']
+        )
+        
+        change.amount_paid = invoice.get(
+            'amount_paid',
+            0
+        )
+
+    elif change.direction == 'decrease':
+
+        change.amount_paid = 0
+
+    else:
+
+        raise ValueError(
+            'Unsupported seat adjustment direction.'
+        )
+
+    previous_values = snapshot(license)
+
+    # Update both quantities in the same transaction.
+
+    item.quantity = remote_quantity
+
+    license.seat_count = remote_quantity
+
+    change.status = 'completed'
+
+    change.completed = now()
+
+    change.last_error = None
+
+    record(
+
+        license,
+
+        'Stripe',
+
+        (
+            f'Seat quantity changed from '
+            f'{change.previous_quantity} '
+            f'to {remote_quantity}'
+        ),
+
+        actor_type='stripe',
+
+        before=previous_values,
+
+        after=snapshot(license),
+
+        reason=(
+            f'Company seat adjustment #{change.id}; '
+            f'initiated by customer {change.initiated_by}'
+        )
+
+    )
+
+    return change
 
 # =========================================================
 # SUBSCRIPTION SYNCHRONIZATION
 # =========================================================
+
 
 def synchronize_subscription(subscription_id):
 
@@ -420,9 +664,11 @@ def synchronize_subscription(subscription_id):
             'Checkout is linked to a different subscription.'
         )
 
-    items = remote.get('items', {}).get('data', [])
+    remote_items = remote.get('items') or {}
 
-    if len(items) != 1:
+    items = remote_items.get('data') or []
+
+    if len(items) != 1 or remote_items.get('has_more'):
 
         raise ValueError(
             'Expected exactly one subscription item.'
@@ -438,10 +684,19 @@ def synchronize_subscription(subscription_id):
             'Subscription price mismatch.'
         )
 
-    if remote_item.get('quantity') != checkout.quantity:
+    # Validate the remote quantity without requiring it to
+    # match the original checkout quantity.
+
+    remote_quantity = remote_item.get('quantity')
+
+    if (
+        isinstance(remote_quantity, bool)
+        or not isinstance(remote_quantity, int)
+        or not 1 <= remote_quantity <= 100000
+    ):
 
         raise ValueError(
-            'Subscription quantity mismatch.'
+            'Invalid Stripe subscription quantity.'
         )
 
     period_start = stripe_datetime(
@@ -520,6 +775,21 @@ def synchronize_subscription(subscription_id):
 
     if not item:
 
+        # Initial purchases must still match the original
+        # checkout quantity.
+
+        validate_subscription_quantity(
+
+            checkout,
+
+            account,
+
+            None,
+
+            remote_quantity
+
+        )
+
         item = BillingSubscriptionItem(
 
             subscription_id=subscription.id,
@@ -568,7 +838,10 @@ def synchronize_subscription(subscription_id):
 
         checkout.status = 'awaiting_payment'
 
-    return {
+    # Build the synchronization context before processing
+    # any authorized seat quantity changes.
+
+    context = {
 
         'checkout': checkout,
 
@@ -583,6 +856,25 @@ def synchronize_subscription(subscription_id):
         'remote': remote
 
     }
+
+    # Existing subscriptions may change quantity only
+    # through an authorized Guardian seat adjustment.
+    #
+    # Paid increases and confirmed reductions update
+    # the subscription item and license together.
+
+    seat_change = synchronize_seat_quantity(
+
+        context,
+
+        remote_quantity
+
+    )
+
+    context['seat_change'] = seat_change
+
+    return context
+
 
 
 # =========================================================
@@ -1050,6 +1342,88 @@ def paid_invoice_period(invoice, context):
 
     return max(paid_periods)
 
+def handle_paid_seat_change_invoice(invoice, context):
+
+    item = context['item']
+
+    change = BillingSeatChange.query.filter_by(
+
+        stripe_invoice_id=invoice['id']
+
+    ).with_for_update().first()
+
+    if not change:
+
+        # An unrecognized subscription modification must
+        # not be processed as an ordinary renewal.
+
+        if invoice.get('billing_reason') == 'subscription_update':
+
+            raise ValueError(
+                'Unrecognized subscription adjustment invoice.'
+            )
+
+        return False
+
+    if change.subscription_item_id != item.id:
+
+        raise ValueError(
+            'Seat adjustment invoice ownership mismatch.'
+        )
+
+    if change.direction != 'increase':
+
+        raise ValueError(
+            'Unexpected invoice for a seat reduction.'
+        )
+
+    if invoice.get('currency') != change.currency:
+
+        raise ValueError(
+            'Seat adjustment invoice currency mismatch.'
+        )
+
+    if invoice.get('status') != 'paid':
+
+        raise ValueError(
+            'Seat adjustment invoice is not paid.'
+        )
+
+    if change.status == 'completed':
+
+        # Duplicate or delayed webhook delivery.
+        # Never extend the paid subscription period.
+
+        return True
+
+    if change.status not in (
+
+        'processing',
+
+        'awaiting_payment',
+
+        'requires_review'
+
+    ):
+
+        raise ValueError(
+            'Unexpected seat adjustment payment status.'
+        )
+
+    change.amount_paid = invoice.get(
+        'amount_paid',
+        0
+    )
+
+    # Stripe may deliver invoice.paid before the pending
+    # subscription update has been applied.
+    #
+    # Do not grant seats here. Subscription synchronization
+    # will grant them once Stripe confirms the new quantity.
+
+    change.status = 'awaiting_payment'
+
+    return True
 
 # =========================================================
 # SUCCESSFUL PAYMENT
@@ -1097,7 +1471,9 @@ def handle_invoice_paid(event_object):
 
     price = context['price']
 
-    if stripe_id(invoice.get('customer')) != account.stripe_customer_id:
+    if stripe_id(
+        invoice.get('customer')
+    ) != account.stripe_customer_id:
 
         raise ValueError(
             'Invoice customer mismatch.'
@@ -1109,8 +1485,29 @@ def handle_invoice_paid(event_object):
             'Invoice currency mismatch.'
         )
 
+    # =====================================================
+    # SEAT ADJUSTMENT PAYMENTS
+    # =====================================================
+
+    if handle_paid_seat_change_invoice(
+
+        invoice,
+
+        context
+
+    ):
+
+        # Adjustment invoices do not extend the paid
+        # subscription period or create new licenses.
+
+        return
+
+    # =====================================================
+    # INITIAL PURCHASES AND RENEWALS
+    # =====================================================
+
     # Initial implementation does not support free trials,
-    # zero-value invoices or promotional credits.
+    # zero-value renewal invoices or promotional credits.
 
     if invoice.get('amount_paid', 0) <= 0:
 
@@ -1119,8 +1516,11 @@ def handle_invoice_paid(event_object):
         )
 
     paid_through = paid_invoice_period(
+
         invoice,
+
         context
+
     )
 
     if item.paid_through:
@@ -1168,6 +1568,90 @@ def handle_invoice_paid(event_object):
             checkout.completed = now()
 
 
+
+def handle_failed_seat_change_invoice(invoice, context):
+
+    item = context['item']
+
+    change = BillingSeatChange.query.filter_by(
+
+        stripe_invoice_id=invoice['id']
+
+    ).with_for_update().first()
+
+    if not change:
+
+        if invoice.get('billing_reason') == 'subscription_update':
+
+            raise ValueError(
+                'Unrecognized failed subscription adjustment invoice.'
+            )
+
+        return False
+
+    if change.subscription_item_id != item.id:
+
+        raise ValueError(
+            'Seat adjustment invoice ownership mismatch.'
+        )
+
+    if change.direction != 'increase':
+
+        raise ValueError(
+            'Unexpected payment failure for a seat reduction.'
+        )
+
+    if invoice.get('currency') != change.currency:
+
+        raise ValueError(
+            'Seat adjustment invoice currency mismatch.'
+        )
+
+    if change.status in (
+
+        'completed',
+
+        'failed',
+
+        'expired',
+
+        'canceled'
+
+    ):
+
+        # Ignore duplicate or delayed failure events.
+
+        return True
+
+    if change.status not in (
+
+        'processing',
+
+        'awaiting_payment',
+
+        'requires_review'
+
+    ):
+
+        raise ValueError(
+            'Unexpected seat adjustment status.'
+        )
+
+    # A failed payment does not necessarily mean Stripe
+    # has abandoned the pending subscription update.
+    #
+    # Keep the adjustment open until Stripe confirms
+    # payment, expiration or cancellation.
+
+    change.status = 'awaiting_payment'
+
+    change.last_error = (
+        'The seat adjustment payment was unsuccessful. '
+        'Additional seats have not been granted.'
+    )
+
+    return True
+
 # =========================================================
 # FAILED PAYMENT
 # =========================================================
@@ -1210,20 +1694,60 @@ def handle_invoice_failed(event_object, event_created):
 
     item = context['item']
 
-    if stripe_id(invoice.get('customer')) != context['account'].stripe_customer_id:
+    account = context['account']
+
+    price = context['price']
+
+    if stripe_id(
+        invoice.get('customer')
+    ) != account.stripe_customer_id:
 
         raise ValueError(
             'Failed invoice customer mismatch.'
         )
+
+    if invoice.get('currency') != price.currency:
+
+        raise ValueError(
+            'Failed invoice currency mismatch.'
+        )
+
+    # =====================================================
+    # SEAT ADJUSTMENT PAYMENT FAILURES
+    # =====================================================
+
+    if handle_failed_seat_change_invoice(
+
+        invoice,
+
+        context
+
+    ):
+
+        # Failed seat increases must not affect the
+        # company's existing paid subscription.
+        #
+        # Do not start a grace period, change licensed
+        # capacity or modify the license expiration.
+
+        return
+
+    # =====================================================
+    # NORMAL SUBSCRIPTION PAYMENT FAILURES
+    # =====================================================
 
     if subscription.last_invoice_id != invoice['id']:
 
         return
 
     if subscription.status not in (
+
         'past_due',
+
         'unpaid',
+
         'incomplete'
+
     ):
 
         return
@@ -1255,7 +1779,6 @@ def handle_invoice_failed(event_object, event_created):
             )
 
     update_license_access(context)
-
 
 # =========================================================
 # CHECKOUT EVENTS
@@ -1385,6 +1908,140 @@ def handle_subscription_event(event_object):
 
 
 # =========================================================
+# PENDING SUBSCRIPTION SEAT UPDATES
+# =========================================================
+
+def handle_pending_seat_update(event_type, event_object):
+
+    subscription_id = event_object['id']
+
+    context = synchronize_subscription(
+        subscription_id
+    )
+
+    if not context:
+        return
+
+    item = context['item']
+    remote = context['remote']
+
+    if event_type == 'customer.subscription.pending_update_applied':
+
+        # synchronize_subscription() already validates
+        # payment and applies authorized quantity changes.
+
+        update_license_access(context)
+
+        return
+
+    if event_type != 'customer.subscription.pending_update_expired':
+        return
+
+    change = BillingSeatChange.query.filter(
+
+        BillingSeatChange.subscription_item_id == item.id,
+
+        BillingSeatChange.direction == 'increase',
+
+        BillingSeatChange.status.in_((
+            'processing',
+            'awaiting_payment',
+            'requires_review'
+        ))
+
+    ).with_for_update().first()
+
+    if not change:
+        return
+
+    # Never expire a change while Stripe still has
+    # a pending subscription update.
+
+    if remote.get('pending_update'):
+        return
+
+    # An expired event must belong to this adjustment,
+    # not an older adjustment delivered out of order.
+
+    event_invoice_id = stripe_id(
+        event_object.get('latest_invoice')
+    )
+
+    if not change.stripe_invoice_id:
+
+        raise ValueError(
+            'Expired seat adjustment has no recorded invoice.'
+        )
+
+    if event_invoice_id != change.stripe_invoice_id:
+        return
+
+    remote_items = (
+        remote.get('items') or {}
+    ).get('data') or []
+
+    if len(remote_items) != 1:
+
+        raise ValueError(
+            'Unexpected subscription item count.'
+        )
+
+    remote_quantity = remote_items[0].get('quantity')
+
+    if remote_quantity != change.previous_quantity:
+
+        raise ValueError(
+            'Expired seat adjustment quantity mismatch.'
+        )
+
+    if item.quantity != change.previous_quantity:
+
+        raise ValueError(
+            'Local seat adjustment quantity mismatch.'
+        )
+
+    client = stripe_client()
+
+    invoice = stripe_dict(
+        client.v1.invoices.retrieve(
+            change.stripe_invoice_id
+        )
+    )
+
+    if stripe_id(invoice.get('customer')) != (
+        context['account'].stripe_customer_id
+    ):
+
+        raise ValueError(
+            'Expired adjustment invoice customer mismatch.'
+        )
+
+    if invoice_subscription_id(invoice) != subscription_id:
+
+        raise ValueError(
+            'Expired adjustment invoice subscription mismatch.'
+        )
+
+    # Only release the adjustment once Stripe confirms
+    # that its associated invoice can no longer be paid.
+
+    if invoice.get('status') != 'void':
+
+        raise ValueError(
+            'Expired adjustment invoice is not yet void.'
+        )
+
+    change.status = 'expired'
+
+    change.completed = now()
+
+    change.last_error = (
+        'The pending Stripe seat adjustment expired. '
+        'The original seat quantity remains unchanged.'
+    )
+
+
+# =========================================================
 # EVENT DISPATCH
 # =========================================================
 
@@ -1429,6 +2086,22 @@ def process_event(event):
             event_object
         )
 
+    elif event_type in (
+
+        'customer.subscription.pending_update_applied',
+
+        'customer.subscription.pending_update_expired'
+
+    ):
+
+        handle_pending_seat_update(
+
+            event_type,
+
+            event_object
+
+        )
+
     elif event_type == 'invoice.paid':
 
         handle_invoice_paid(
@@ -1467,7 +2140,6 @@ def process_event(event):
         return 'ignored'
 
     return 'processed'
-
 
 # =========================================================
 # WEBHOOK ENDPOINT
