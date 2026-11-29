@@ -263,6 +263,47 @@ def digest(value):
 
 def send_link(user, purpose):
 
+    customer_id = user.id
+
+    expected_email = user.email
+    expected_password = user.password
+
+    user = Customer.query.filter_by(
+        id=customer_id
+    ).populate_existing().with_for_update().first()
+
+    if (
+        not user
+        or not user.enabled
+        or user.email != expected_email
+        or user.password != expected_password
+    ):
+        raise ValueError('Account state changed')
+
+    if purpose == 'activate':
+
+        if user.verified or user.password != '!':
+            raise ValueError('Account cannot be activated')
+
+    elif purpose == 'verification':
+
+        if user.verified or user.password == '!':
+            raise ValueError('Account cannot be verified')
+
+    elif purpose == 'reset':
+
+        if not user.verified or user.password == '!':
+            raise ValueError('Account cannot be reset')
+
+    else:
+
+        raise ValueError('Invalid token purpose')
+
+    base = os.environ['CUSTOMER_PUBLIC_URL'].rstrip('/')
+
+    if not base.startswith('https://'):
+        raise ValueError('HTTPS public URL required')
+
     raw = secrets.token_urlsafe(32)
 
     hours = 24 if purpose == 'activate' else 1
@@ -273,29 +314,11 @@ def send_link(user, purpose):
         else None
     )
 
-    db.session.add(
-        CustomerToken(
-            id=digest(raw),
-            customer_id=user.id,
-            purpose=purpose,
-            expires=now() + timedelta(hours=hours)
-        )
-    )
-
-    db.session.commit()
-
-    base = os.environ['CUSTOMER_PUBLIC_URL'].rstrip('/')
-
-    if not base.startswith('https://'):
-        raise ValueError('HTTPS public URL required')
-
     subjects = {
         'activate': 'Activate your Guardian account',
         'verification': 'Verify your Guardian account',
         'reset': 'Reset your Guardian password'
     }
-
-    subject = subjects[purpose]
 
     msg = EmailMessage()
 
@@ -305,7 +328,7 @@ def send_link(user, purpose):
     ))
 
     msg['To'] = user.email
-    msg['Subject'] = subject
+    msg['Subject'] = subjects[purpose]
 
     details = f'Hello {user.name},\n\n'
 
@@ -361,18 +384,41 @@ def send_link(user, purpose):
 
     msg.set_content(details)
 
-    with smtplib.SMTP_SSL(
-        os.environ['SMTP_HOST'],
-        int(os.getenv('SMTP_PORT', '465')),
-        timeout=15
-    ) as smtp:
-
-        smtp.login(
-            os.environ['SMTP_USERNAME'],
-            os.environ['SMTP_PASSWORD']
+    db.session.add(
+        CustomerToken(
+            id=digest(raw),
+            customer_id=user.id,
+            purpose=purpose,
+            expires=now() + timedelta(hours=hours)
         )
+    )
 
-        smtp.send_message(msg)
+    db.session.commit()
+
+    try:
+
+        with smtplib.SMTP_SSL(
+            os.environ['SMTP_HOST'],
+            int(os.getenv('SMTP_PORT', '465')),
+            timeout=15
+        ) as smtp:
+
+            smtp.login(
+                os.environ['SMTP_USERNAME'],
+                os.environ['SMTP_PASSWORD']
+            )
+
+            smtp.send_message(msg)
+
+    except Exception:
+
+        CustomerToken.query.filter_by(
+            id=digest(raw)
+        ).delete()
+
+        db.session.commit()
+
+        raise
 
 
 def try_send(user, purpose):
@@ -813,15 +859,39 @@ def logout():
 
 def company_admin():
 
-    user = g.customer
+    if not g.customer:
+        abort(403)
+
+    user = Customer.query.filter_by(
+        id=g.customer.id
+    ).populate_existing().with_for_update().first()
 
     if (
         not user
+        or not user.enabled
+        or not user.verified
         or not user.company_id
         or user.role not in ('owner', 'admin')
     ):
-
         abort(403)
+
+    raw = session.get('customer_session')
+
+    if not raw:
+        abort(403)
+
+    active_session = CustomerSession.query.filter_by(
+        id=digest(raw),
+        customer_id=user.id
+    ).populate_existing().first()
+
+    if (
+        not active_session
+        or active_session.expires <= now()
+    ):
+        abort(403)
+
+    g.customer = user
 
     return user
 
@@ -842,7 +912,7 @@ def employee_target(actor, uid):
     target = Customer.query.filter_by(
         id=uid,
         company_id=actor.company_id
-    ).with_for_update().first_or_404()
+    ).populate_existing().with_for_update().first_or_404()
 
     if target.id == actor.id:
         abort(403)
@@ -987,9 +1057,13 @@ def employee_edit(uid=None):
 
             if not new:
 
-                CustomerSession.query.filter_by(
-                    customer_id=target.id
-                ).delete()
+                from account_security import (
+                    revoke_sessions,
+                    revoke_challenges
+                )
+
+                revoke_sessions(target.id)
+                revoke_challenges(target.id)
 
             action = 'Created' if new else 'Edited'
 

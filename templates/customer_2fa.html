@@ -6,9 +6,12 @@ Two-Factor Authentication | Guardian Development
 
 {% block content %}
 
-<section class="wrap section company-management">
+<section class="wrap section company-management guardian-account-settings">
 
     {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
 
     <div class="company-page-heading">
 
@@ -26,21 +29,17 @@ Two-Factor Authentication | Guardian Development
 
         </div>
 
-        {% if enabled %}
+        <a class="company-action"
+           href="{{ url_for('accounts.settings') }}">
 
-        <span class="company-status active">
-            Enabled
-        </span>
+            Return to account settings
 
-        {% else %}
-
-        <span class="company-status pending">
-            Not enabled
-        </span>
-
-        {% endif %}
+        </a>
 
     </div>
+
+
+    <!-- Notifications -->
 
     {% for msg in get_flashed_messages() %}
 
@@ -50,156 +49,677 @@ Two-Factor Authentication | Guardian Development
 
     {% endfor %}
 
-    {% if not enabled %}
 
-    <div class="account-settings-panel account-security-narrow">
+    <!-- Authentication status -->
 
-        <h2>Enable two-factor authentication</h2>
+    <div class="company-section-heading">
 
-        <p class="muted">
+        <div>
 
-            Use an authenticator application such as
-            Google Authenticator, Microsoft Authenticator
-            or Bitwarden to protect your account.
+            <h2>Authentication status</h2>
 
-        </p>
+            <p class="muted">
+                Review your account's authentication protection.
+            </p>
 
-        <form class="account-settings-form"
-              method="post"
-              action="{{ url_for('accounts.two_factor_start') }}">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <label>
-
-                Confirm your password
-
-                <input name="password"
-                       type="password"
-                       autocomplete="current-password"
-                       required>
-
-            </label>
-
-            <button class="btn" type="submit">
-                Set up authenticator
-            </button>
-
-        </form>
+        </div>
 
     </div>
 
+    <div class="guardian-settings-card">
+
+        <div class="guardian-settings-row">
+
+            <div class="guardian-settings-icon
+                        {% if enabled %}
+                            verified
+                        {% else %}
+                            guardian-session-warning
+                        {% endif %}">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="24"
+                     height="24"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <path d="M20 13c0 5-3.5 7.5-8 9
+                             -4.5-1.5-8-4-8-9V5
+                             l8-3 8 3Z"/>
+
+                    {% if enabled %}
+
+                    <path d="m9 12 2 2 4-4"/>
+
+                    {% else %}
+
+                    <path d="M12 8v4"/>
+                    <path d="M12 16h.01"/>
+
+                    {% endif %}
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
+
+                {% if enabled %}
+
+                <h3>Your account is protected</h3>
+
+                <p class="muted">
+
+                    Authenticator verification is required
+                    when signing in to your account.
+
+                </p>
+
+                {% else %}
+
+                <h3>Two-factor authentication is disabled</h3>
+
+                <p class="muted">
+
+                    Enable two-factor authentication to add
+                    an additional layer of account security.
+
+                </p>
+
+                {% endif %}
+
+            </div>
+
+            {% if enabled %}
+
+            <span class="company-status active">
+                Enabled
+            </span>
+
+            {% else %}
+
+            <span class="company-status pending">
+                Not enabled
+            </span>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    {% if not enabled %}
+
+
+    <!-- Enable two-factor authentication -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Set up two-factor authentication</h2>
+
+            <p class="muted">
+                Connect an authenticator to your Guardian account.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="guardian-settings-card">
+
+        <div class="guardian-settings-row">
+
+            <div class="guardian-settings-icon">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <rect x="5"
+                          y="2"
+                          width="14"
+                          height="20"
+                          rx="2"/>
+
+                    <path d="M12 18h.01"/>
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
+
+                <h3>Authenticator application</h3>
+
+                <p class="muted">
+
+                    Use Google Authenticator, Microsoft
+                    Authenticator, Bitwarden or another
+                    compatible authenticator application.
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="guardian-2fa-benefits">
+
+            <div class="guardian-2fa-benefit">
+
+                <span>01</span>
+
+                <div>
+
+                    <strong>Confirm your identity</strong>
+
+                    <p class="muted">
+                        Verify your current account password.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="guardian-2fa-benefit">
+
+                <span>02</span>
+
+                <div>
+
+                    <strong>Connect your authenticator</strong>
+
+                    <p class="muted">
+                        Scan your unique setup QR code.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="guardian-2fa-benefit">
+
+                <span>03</span>
+
+                <div>
+
+                    <strong>Save your recovery codes</strong>
+
+                    <p class="muted">
+                        Maintain access if you lose your device.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="guardian-settings-expanded-content">
+
+            <form class="guardian-settings-form"
+                  method="post"
+                  action="{{ url_for('accounts.two_factor_start') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="guardian-settings-fields">
+
+                    <label>
+
+                        Confirm your password
+
+                        <input name="password"
+                               type="password"
+                               autocomplete="current-password"
+                               maxlength="256"
+                               required>
+
+                    </label>
+
+                </div>
+
+                <div class="guardian-settings-actions">
+
+                    <button class="company-action"
+                            type="submit">
+
+                        Set up authenticator
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
     {% else %}
 
-    <div class="account-settings-grid">
 
-        <div class="account-settings-panel">
+    <!-- Recovery codes -->
+
+    <div class="company-section-heading">
+
+        <div>
 
             <h2>Recovery codes</h2>
 
             <p class="muted">
-
-                You have {{ remaining }} unused recovery codes.
-
-                Generating new codes invalidates all
-                previously issued recovery codes.
-
+                Maintain access to your account.
             </p>
-
-            <form class="account-settings-form"
-                  method="post"
-                  action="{{ url_for('accounts.two_factor_recovery') }}">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <label>
-
-                    Current password
-
-                    <input name="password"
-                           type="password"
-                           autocomplete="current-password"
-                           required>
-
-                </label>
-
-                <label>
-
-                    Authentication or recovery code
-
-                    <input name="code"
-                           autocomplete="one-time-code"
-                           maxlength="32"
-                           required>
-
-                </label>
-
-                <button class="btn" type="submit">
-                    Generate new recovery codes
-                </button>
-
-            </form>
-
-        </div>
-
-        <div class="account-settings-panel">
-
-            <h2>Disable 2FA</h2>
-
-            <p class="muted">
-
-                Disabling two-factor authentication
-                reduces the security of your account.
-
-            </p>
-
-            <form class="account-settings-form"
-                  method="post"
-                  action="{{ url_for('accounts.two_factor_disable') }}"
-                  onsubmit="return confirm('Disable two-factor authentication?');">
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
-
-                <label>
-
-                    Current password
-
-                    <input name="password"
-                           type="password"
-                           autocomplete="current-password"
-                           required>
-
-                </label>
-
-                <label>
-
-                    Authentication or recovery code
-
-                    <input name="code"
-                           autocomplete="one-time-code"
-                           maxlength="32"
-                           required>
-
-                </label>
-
-                <button class="company-action danger"
-                        type="submit">
-                    Disable two-factor authentication
-                </button>
-
-            </form>
 
         </div>
 
     </div>
 
+    <div class="guardian-settings-card">
+
+        <div class="guardian-settings-row">
+
+            <div class="guardian-settings-icon">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <circle cx="8" cy="15" r="5"/>
+
+                    <path d="m12 11 8-8"/>
+                    <path d="m16 7 3 3"/>
+                    <path d="m19 4 2 2"/>
+
+                </svg>
+
+            </div>
+
+            <div class="guardian-settings-row-info">
+
+                <h3>Backup recovery codes</h3>
+
+                <p class="muted">
+
+                    Recovery codes allow you to access
+                    your account if your authenticator
+                    becomes unavailable.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Remaining recovery codes -->
+
+        <div class="guardian-recovery-stat">
+
+            <div>
+
+                <span>Unused recovery codes</span>
+
+                <strong class="{% if remaining <= 2 %}
+                                   guardian-recovery-low
+                               {% else %}
+                                   guardian-recovery-available
+                               {% endif %}">
+
+                    {{ remaining }}
+
+                </strong>
+
+            </div>
+
+            <div class="guardian-recovery-stat-description">
+
+                {% if remaining == 0 %}
+
+                    You have no recovery codes remaining.
+                    Generate new codes to maintain access
+                    to your account.
+
+                {% elif remaining <= 2 %}
+
+                    You are running low on recovery codes.
+                    Consider generating a new set.
+
+                {% else %}
+
+                    Keep your recovery codes somewhere
+                    secure and accessible.
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- Generate new recovery codes -->
+
+        <details class="guardian-settings-expand guardian-2fa-expand">
+
+            <summary class="guardian-settings-row">
+
+                <div class="guardian-settings-row-info">
+
+                    <h3>Generate new recovery codes</h3>
+
+                    <p class="muted">
+
+                        Previously issued recovery codes
+                        will be invalidated.
+
+                    </p>
+
+                </div>
+
+                <span class="company-action">
+
+                    <span class="guardian-expand-closed">
+                        Generate codes
+                    </span>
+
+                    <span class="guardian-expand-open">
+                        Cancel
+                    </span>
+
+                </span>
+
+            </summary>
+
+            <div class="guardian-settings-expanded-content">
+
+                <div class="guardian-session-notice">
+
+                    <strong>Existing codes will stop working</strong>
+
+                    <p>
+
+                        Generating a new set of recovery codes
+                        permanently invalidates all previously
+                        issued codes.
+
+                    </p>
+
+                </div>
+
+                <form class="guardian-settings-form"
+                      method="post"
+                      action="{{ url_for('accounts.two_factor_recovery') }}"
+                      onsubmit="return confirm(
+                          'Generate new recovery codes and invalidate existing codes?'
+                      );">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <div class="guardian-settings-fields">
+
+                        <label>
+
+                            Current password
+
+                            <input name="password"
+                                   type="password"
+                                   autocomplete="current-password"
+                                   maxlength="256"
+                                   required>
+
+                        </label>
+
+                        <label>
+
+                            Authentication or recovery code
+
+                            <input name="code"
+                                   autocomplete="one-time-code"
+                                   maxlength="32"
+                                   required>
+
+                        </label>
+
+                    </div>
+
+                    <div class="guardian-settings-actions">
+
+                        <button class="company-action"
+                                type="submit">
+
+                            Generate new recovery codes
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </details>
+
+    </div>
+
+
+    <!-- Disable two-factor authentication -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Security management</h2>
+
+            <p class="muted">
+                Manage your authentication preferences.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="guardian-settings-card guardian-2fa-danger-card">
+
+        <details class="guardian-settings-expand">
+
+            <summary class="guardian-settings-row">
+
+                <div class="guardian-settings-icon guardian-2fa-danger-icon">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="22"
+                         height="22"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <path d="M20 13c0 5-3.5 7.5-8 9
+                                 -4.5-1.5-8-4-8-9V5
+                                 l8-3 8 3Z"/>
+
+                        <path d="M12 8v4"/>
+                        <path d="M12 16h.01"/>
+
+                    </svg>
+
+                </div>
+
+                <div class="guardian-settings-row-info">
+
+                    <h3>Disable two-factor authentication</h3>
+
+                    <p class="muted">
+
+                        Removing two-factor authentication
+                        reduces the security of your account.
+
+                    </p>
+
+                </div>
+
+                <span class="company-action danger">
+
+                    <span class="guardian-expand-closed">
+                        Disable 2FA
+                    </span>
+
+                    <span class="guardian-expand-open">
+                        Cancel
+                    </span>
+
+                </span>
+
+            </summary>
+
+            <div class="guardian-settings-expanded-content">
+
+                <div class="guardian-2fa-danger-notice">
+
+                    <strong>Account security warning</strong>
+
+                    <p>
+
+                        Disabling two-factor authentication
+                        removes the additional authenticator
+                        verification required during sign-in.
+
+                        We recommend keeping this protection
+                        enabled whenever possible.
+
+                    </p>
+
+                </div>
+
+                <form class="guardian-settings-form"
+                      method="post"
+                      action="{{ url_for('accounts.two_factor_disable') }}"
+                      onsubmit="return confirm(
+                          'Are you sure you want to disable two-factor authentication?'
+                      );">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <div class="guardian-settings-fields">
+
+                        <label>
+
+                            Current password
+
+                            <input name="password"
+                                   type="password"
+                                   autocomplete="current-password"
+                                   maxlength="256"
+                                   required>
+
+                        </label>
+
+                        <label>
+
+                            Authentication or recovery code
+
+                            <input name="code"
+                                   autocomplete="one-time-code"
+                                   maxlength="32"
+                                   required>
+
+                        </label>
+
+                    </div>
+
+                    <div class="guardian-settings-actions">
+
+                        <button class="company-action danger"
+                                type="submit">
+
+                            Disable two-factor authentication
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </details>
+
+    </div>
+
     {% endif %}
+
+
+    <!-- Security assistance -->
+
+    <div class="company-section-heading">
+
+        <div>
+
+            <h2>Need assistance?</h2>
+
+            <p class="muted">
+                Get help securing your Guardian account.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="personal-feature-panel">
+
+        <div>
+
+            <h3>Guardian Development Support</h3>
+
+            <p class="muted">
+
+                Contact us if you are experiencing
+                problems with your authenticator
+                or account recovery.
+
+            </p>
+
+        </div>
+
+        <a class="company-action" href="/support">
+
+            Contact support
+
+        </a>
+
+    </div>
 
 </section>
 

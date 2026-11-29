@@ -4633,3 +4633,326 @@ footer {
     }
 
 }
+
+/* =====================================================
+   Guardian Customer Account Navigation
+   ===================================================== */
+
+.customer-navigation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+    margin: 0 0 32px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+}
+
+
+/* Navigation links */
+
+.customer-navigation .customer-nav-link {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 20px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #aeb3c5;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+}
+
+.customer-navigation .customer-nav-link svg {
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
+
+/* Hover state */
+
+.customer-navigation .customer-nav-link:hover {
+    background: #1c2131;
+    border-color: #34394c;
+    color: #f4f4f8;
+    text-decoration: none;
+}
+
+
+/* Active page */
+
+.customer-navigation .customer-nav-link.active {
+    background: rgba(119, 116, 244, 0.12);
+    border-color: rgba(119, 116, 244, 0.30);
+    color: #c49af7;
+    font-weight: 600;
+}
+
+.customer-navigation .customer-nav-link.active svg {
+    opacity: 1;
+}
+
+.customer-navigation .customer-nav-link.active:hover {
+    background: rgba(119, 116, 244, 0.18);
+    border-color: rgba(119, 116, 244, 0.45);
+}
+
+
+/* Keyboard accessibility */
+
+.customer-navigation .customer-nav-link:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 3px;
+}
+
+
+/* Reduce unnecessary toolbar spacing */
+
+.company-account-toolbar {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+
+/* Tablet layout */
+
+@media (max-width: 700px) {
+
+    .customer-navigation {
+        gap: 6px;
+        padding: 6px;
+        margin-bottom: 24px;
+    }
+
+    .customer-navigation .customer-nav-link {
+        flex: 1 1 auto;
+        padding: 12px 14px;
+        font-size: 13px;
+        gap: 8px;
+    }
+
+}
+
+
+/* Mobile layout */
+
+@media (max-width: 480px) {
+
+    .customer-navigation {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .customer-navigation .customer-nav-link {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 14px 16px;
+    }
+
+}
+
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .customer-navigation .customer-nav-link {
+        transition: none;
+    }
+
+}
+
+/* =====================================================
+   Guardian Two-Factor Authentication
+   ===================================================== */
+
+
+/* Authenticator setup steps */
+
+.guardian-2fa-benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.guardian-2fa-benefit {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 8px;
+}
+
+.guardian-2fa-benefit > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background: rgba(119, 116, 244, 0.12);
+    border: 1px solid rgba(119, 116, 244, 0.20);
+    border-radius: 7px;
+    color: #c49af7;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.guardian-2fa-benefit strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #f4f4f8;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-2fa-benefit p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* Recovery code statistics */
+
+.guardian-recovery-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px;
+    margin-top: 24px;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 8px;
+}
+
+.guardian-recovery-stat > div:first-child {
+    flex-shrink: 0;
+}
+
+.guardian-recovery-stat span {
+    display: block;
+    margin-bottom: 8px;
+    color: #aeb3c5;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.guardian-recovery-stat strong {
+    display: block;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.guardian-recovery-available {
+    color: #65c995;
+}
+
+.guardian-recovery-low {
+    color: #e8bb69;
+}
+
+.guardian-recovery-stat-description {
+    max-width: 420px;
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* Expandable recovery code form */
+
+.guardian-2fa-expand {
+    padding-top: 24px;
+    margin-top: 24px;
+    border-top: 1px solid #292e40;
+}
+
+
+/* Disable authentication */
+
+.guardian-2fa-danger-icon {
+    color: #f29ba4;
+    background: rgba(242, 155, 164, 0.08);
+    border-color: rgba(242, 155, 164, 0.18);
+}
+
+.guardian-2fa-danger-card {
+    border-color: rgba(242, 155, 164, 0.16);
+}
+
+.guardian-2fa-danger-notice {
+    padding: 16px;
+    margin-bottom: 24px;
+    background: rgba(242, 155, 164, 0.04);
+    border: 1px solid rgba(242, 155, 164, 0.18);
+    border-radius: 8px;
+}
+
+.guardian-2fa-danger-notice strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #f29ba4;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.guardian-2fa-danger-notice p {
+    margin: 0;
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+
+    .guardian-2fa-benefits {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .guardian-recovery-stat {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .guardian-2fa-expand
+    .guardian-settings-row-info {
+        flex-basis: 100%;
+    }
+
+    .guardian-2fa-expand
+    .guardian-settings-row > .company-action {
+        margin-left: 0;
+    }
+
+    .guardian-recovery-stat-description {
+        max-width: none;
+    }
+
+}

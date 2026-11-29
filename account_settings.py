@@ -98,6 +98,16 @@ def confirm_identity(user):
         ''
     )
 
+    if not 12 <= len(password) <= 256:
+        return False
+
+    if (
+        not user.enabled
+        or not user.verified
+        or user.password == '!'
+    ):
+        return False
+
     if not check_password_hash(
         user.password,
         password
@@ -106,9 +116,17 @@ def confirm_identity(user):
 
     if has_2fa(user.id):
 
+        code = request.form.get(
+            'code',
+            ''
+        ).strip()
+
+        if not 1 <= len(code) <= 32:
+            return False
+
         return verify_factor(
             security_record(user.id),
-            request.form.get('code', '')
+            code
         )
 
     return True

@@ -105,9 +105,36 @@ def init(app):
     app.register_blueprint(admin); app.register_blueprint(api)
     @app.after_request
     def headers(resp):
-        if request.path.startswith(('/admin','/api/')): resp.headers['Cache-Control']='no-store'
-        resp.headers['X-Content-Type-Options']='nosniff'; resp.headers['X-Frame-Options']='DENY'; resp.headers['Referrer-Policy']='no-referrer'
+
+        if request.path.startswith(
+            ('/admin', '/api/', '/account')
+        ):
+            resp.headers['Cache-Control'] = 'no-store'
+
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
+
+        resp.headers['X-Frame-Options'] = 'DENY'
+
+        resp.headers['Referrer-Policy'] = 'no-referrer'
+
+        resp.headers['Permissions-Policy'] = (
+            'camera=(), '
+            'microphone=(), '
+            'geolocation=()'
+        )
+
+        resp.headers['X-Permitted-Cross-Domain-Policies'] = (
+            'none'
+        )
+
+        if production:
+
+            resp.headers['Strict-Transport-Security'] = (
+                'max-age=31536000'
+            )
+
         return resp
+    
     @app.cli.command('seed-products')
     def seed():
         for slug,data in PRODUCTS.items():
