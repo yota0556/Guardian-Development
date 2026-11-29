@@ -25,6 +25,9 @@ from billing_event_discovery import (
     discover_missed_webhooks
 )
 
+from billing_revenue import (
+    reconcile_revenue_estimates
+)
 
 # =========================================================
 # WORKER CONFIGURATION
@@ -198,39 +201,47 @@ def run_reconciliation_cycle():
 
                 tasks = [
 
-                    (
+                        (
 
-                        'Seat reconciliation',
+                            'Seat reconciliation',
 
-                        reconcile_pending_seat_changes
+                            reconcile_pending_seat_changes
 
-                    ),
+                        ),
 
-                    (
+                        (
 
-                        'Stripe event discovery',
+                            'Stripe event discovery',
 
-                        discover_missed_webhooks
+                            discover_missed_webhooks
 
-                    ),
+                        ),
 
-                    (
+                        (
 
-                        'Webhook reconciliation',
+                            'Webhook reconciliation',
 
-                        reconcile_failed_webhooks
+                            reconcile_failed_webhooks
 
-                    ),
+                        ),
 
-                    (
+                        (
 
-                        'Subscription reconciliation',
+                            'Subscription reconciliation',
 
-                        reconcile_subscriptions
+                            reconcile_subscriptions
 
-                    )
+                        ),
 
-                ]
+                        (
+
+                            'Revenue reconciliation',
+
+                            reconcile_revenue_estimates
+
+                        )
+
+                    ]
 
                 for name, task in tasks:
 
