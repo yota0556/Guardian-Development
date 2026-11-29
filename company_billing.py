@@ -1657,6 +1657,18 @@ def company_billing_store():
 
     user, company = require_company_billing()
 
+    from company_seats import (
+        can_manage_seats,
+        seat_execution_enabled
+    )
+
+    seat_management_available = can_manage_seats(company)
+
+    seat_payment_available = (
+        seat_management_available
+        and seat_execution_enabled()
+    )
+
 
     account = get_company_billing_account(
 
@@ -1992,7 +2004,11 @@ def company_billing_store():
 
         public_checkout=billing_enabled(),
 
-        payment_ready=company_payment_processing_ready()
+        payment_ready=company_payment_processing_ready(),
+
+        seat_management_available=seat_management_available,
+    
+        seat_payment_available=seat_payment_available
 
     )
 

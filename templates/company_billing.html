@@ -723,6 +723,7 @@ Company Billing | Guardian Development
 
                         {% endif %}
 
+
                         {% if sub.status in (
                             'active',
                             'trialing',
@@ -731,8 +732,30 @@ Company Billing | Guardian Development
 
                             <button type="button"
                                     class="company-action"
-                                    disabled
-                                    title="Seat management is not yet available">
+                                    data-manage-seats
+                                    data-product="{{ row.product_name }}"
+                                    data-plan="{{ price.name }}"
+                                    data-current="{{ item.quantity }}"
+                                    data-assigned="{{ row.assigned_seats }}"
+                                    data-minimum="{{ price.minimum_seats }}"
+                                    data-maximum="{{ price.maximum_seats }}"
+                                    data-preview-url="{{ url_for(
+                                        'accounts.company_seat_preview',
+                                        item_id=item.id
+                                    ) }}"
+                                    data-execute-url="{{ url_for(
+                                        'accounts.company_seat_execute',
+                                        item_id=item.id
+                                    ) }}"
+                                    data-status-url="{{ url_for(
+                                        'accounts.company_seat_status',
+                                        item_id=item.id
+                                    ) }}"
+                                    {% if not seat_management_available
+                                        or not row.license_active
+                                        or not price.seat_based %}
+                                        disabled
+                                    {% endif %}>
 
                                 Manage seats
 
@@ -1061,8 +1084,8 @@ Company Billing | Guardian Development
                            value="{{ plan_search }}"
                            placeholder="Search available software..."
                            aria-label="Search company software plans"
-                           maxlength="150"
                            autocomplete="off"
+                           maxlength="150"
                            data-search-type="plans"
                            data-suggestions-target="gb-plan-suggestions">
 
@@ -1392,6 +1415,315 @@ Company Billing | Guardian Development
 </section>
 
 
+<!-- =====================================================
+     MANAGE COMPANY SUBSCRIPTION SEATS
+     ===================================================== -->
+
+<dialog id="gc-seat-dialog"
+        class="gc-seat-dialog"
+        aria-labelledby="gc-seat-title"
+        data-execution-enabled="{{ 'true' if seat_payment_available else 'false' }}">
+
+    <!-- Modal header -->
+
+    <div class="gc-modal-header">
+
+        <div>
+
+            <span class="gc-product-label">
+                COMPANY SUBSCRIPTION
+            </span>
+
+            <h2 id="gc-seat-title">
+                Manage seats
+            </h2>
+
+            <p id="gc-seat-product"
+               class="muted">
+            </p>
+
+        </div>
+
+        <button type="button"
+                class="gc-modal-close"
+                id="gc-seat-close"
+                aria-label="Close">
+
+            &times;
+
+        </button>
+
+    </div>
+
+
+    <!-- CSRF protection -->
+
+    <input type="hidden"
+           id="gc-seat-csrf"
+           value="{{ csrf_token() }}">
+
+
+    <!-- Current seat statistics -->
+
+    <div class="gc-seat-grid">
+
+        <div class="gc-seat-stat">
+
+            <span>Purchased</span>
+
+            <strong id="gc-seat-current">0</strong>
+
+        </div>
+
+
+        <div class="gc-seat-stat">
+
+            <span>Assigned</span>
+
+            <strong id="gc-seat-assigned">0</strong>
+
+        </div>
+
+
+        <div class="gc-seat-stat">
+
+            <span>Available</span>
+
+            <strong id="gc-seat-available"
+                    class="gc-available-seats">0</strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- Seat adjustment editor -->
+
+    <div id="gc-seat-editor">
+
+        <div class="gc-quantity-section">
+
+            <label for="gc-seat-quantity">
+
+                New seat quantity
+
+            </label>
+
+            <div class="gc-quantity-control">
+
+                <button type="button"
+                        class="gc-quantity-button"
+                        id="gc-seat-minus"
+                        aria-label="Remove one seat">
+
+                    &minus;
+
+                </button>
+
+
+                <input type="number"
+                       id="gc-seat-quantity"
+                       class="gc-quantity-input"
+                       step="1"
+                       inputmode="numeric">
+
+
+                <button type="button"
+                        class="gc-quantity-button"
+                        id="gc-seat-plus"
+                        aria-label="Add one seat">
+
+                    +
+
+                </button>
+
+            </div>
+
+
+            <small id="gc-seat-limits"
+                   class="muted">
+            </small>
+
+        </div>
+
+
+        <!-- Calculate adjustment -->
+
+        <button type="button"
+                class="gb-button"
+                id="gc-seat-preview-button"
+                disabled>
+
+            Calculate adjustment
+
+        </button>
+
+
+        <!-- Stripe adjustment preview -->
+
+        <div id="gc-seat-preview" hidden>
+
+            <div class="gc-adjustment-summary">
+
+                <div class="gc-adjustment-row">
+
+                    <span>Current recurring cost</span>
+
+                    <strong id="gc-seat-old-cost"></strong>
+
+                </div>
+
+
+                <div class="gc-adjustment-row">
+
+                    <span>New recurring cost</span>
+
+                    <strong id="gc-seat-new-cost"></strong>
+
+                </div>
+
+
+                <div class="gc-adjustment-row">
+
+                    <span>Available seats after change</span>
+
+                    <strong id="gc-seat-new-available"></strong>
+
+                </div>
+
+
+                <div class="gc-adjustment-row">
+
+                    <span>Next renewal</span>
+
+                    <strong id="gc-seat-renewal"></strong>
+
+                </div>
+
+
+                <div class="gb-divider"></div>
+
+
+                <div class="gc-adjustment-row gc-immediate-charge">
+
+                    <span>Estimated immediate charge</span>
+
+                    <strong id="gc-seat-immediate"></strong>
+
+                </div>
+
+
+                <small class="muted">
+
+                    Recurring amounts reflect the base
+                    subscription price before applicable
+                    taxes or discounts.
+
+                </small>
+
+            </div>
+
+
+            <!-- Adjustment policy -->
+
+            <div id="gc-seat-policy"
+                 class="gc-adjustment-notice">
+            </div>
+
+
+            <!-- Preview expiration -->
+
+            <div id="gc-seat-expiration"
+                 class="gc-preview-expiration">
+            </div>
+
+
+            <!-- Confirm adjustment -->
+
+            <button type="button"
+                    class="gb-button"
+                    id="gc-seat-confirm"
+                    disabled>
+
+                Confirm adjustment
+
+            </button>
+
+
+            {% if not seat_payment_available %}
+
+                <div class="gc-adjustment-notice">
+
+                    Seat management is currently in preview mode.
+                    No payment or subscription changes will be made.
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- Pending adjustment and payment status -->
+
+    <div id="gc-seat-pending"
+         class="gc-adjustment-notice"
+         hidden>
+
+        <h3 id="gc-seat-status-title"></h3>
+
+        <p id="gc-seat-status-description"></p>
+
+
+        <a id="gc-seat-payment-link"
+           class="gb-button"
+           target="_blank"
+           rel="noopener noreferrer"
+           hidden>
+
+            Complete payment
+
+        </a>
+
+
+        <button type="button"
+                class="company-action"
+                id="gc-seat-refresh">
+
+            Refresh status
+
+        </button>
+
+    </div>
+
+
+    <!-- Notifications and errors -->
+
+    <div id="gc-seat-message"
+         class="gc-seat-message"
+         role="status"
+         aria-live="polite"
+         hidden>
+    </div>
+
+
+    <!-- Modal footer -->
+
+    <div class="gc-modal-footer">
+
+        Payments are securely processed by Stripe.
+
+    </div>
+
+</dialog>
+
+
+<!-- =====================================================
+     JAVASCRIPT
+     ===================================================== -->
+
 <script src="{{ url_for(
     'static',
     filename='js/customer_billing.js'
@@ -1400,6 +1732,11 @@ Company Billing | Guardian Development
 <script src="{{ url_for(
     'static',
     filename='js/company_billing.js'
+) }}" defer></script>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/company_seats.js'
 ) }}" defer></script>
 
 {% endblock %}
