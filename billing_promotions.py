@@ -4,6 +4,9 @@ import secrets
 
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
+from math import ceil
+
+from billing_webhooks import stripe_dict
 
 import stripe
 
@@ -409,18 +412,15 @@ def promotion_row(promotion, coupon):
 
     if coupon.get('percent_off') is not None:
 
-        discount = (
-
-            f"{coupon['percent_off']:g}% off"
-
-        )
+        discount = f"{coupon['percent_off']:g}% off"
 
     elif coupon.get('amount_off') is not None:
 
+        currency = coupon.get('currency', 'usd').upper()
+
         discount = (
-
-            f"${coupon['amount_off'] / 100:.2f} off"
-
+            f"{coupon['amount_off'] / 100:.2f} "
+            f"{currency} off"
         )
 
     else:
@@ -440,9 +440,7 @@ def promotion_row(promotion, coupon):
     elif duration == 'repeating':
 
         duration_label = (
-
             f"{coupon.get('duration_in_months')} months"
-
         )
 
     else:
@@ -452,20 +450,27 @@ def promotion_row(promotion, coupon):
     expires_at = promotion.get('expires_at')
 
     expired = bool(
-
         expires_at
-
         and expires_at <= datetime.now(
             timezone.utc
         ).timestamp()
-
     )
 
     maximum = promotion.get('max_redemptions')
 
     redeemed = promotion.get('times_redeemed', 0)
 
-    if expired:
+    metadata = promotion.get('metadata') or {}
+
+    archived = (
+        metadata.get('guardian_archived') == 'true'
+    )
+
+    if archived:
+
+        status = 'Archived'
+
+    elif expired:
 
         status = 'Expired'
 
@@ -507,15 +512,99 @@ def promotion_row(promotion, coupon):
 
         'active': promotion.get('active', False),
 
+        'archived': archived,
+
+        'created': promotion.get('created', 0),
+
         'managed': (
-
-            (promotion.get('metadata') or {}).get(
-                'guardian_managed'
-            ) == 'true'
-
+            metadata.get('guardian_managed') == 'true'
         )
 
     }
+
+def load_promotion_rows():
+
+    client = stripe_client()
+
+    promotions = client.v1.promotion_codes.list(
+
+        params={
+
+            'limit': 100,
+
+            'expand': [
+                'data.promotion.coupon'
+            ]
+
+        }
+
+    )
+
+    rows = []
+
+    coupon_cache = {}
+
+    for raw in promotions.auto_paging_iter():
+
+        promotion = stripe_dict(raw)
+
+        details = promotion.get('promotion') or {}
+
+        coupon = details.get('coupon')
+
+        if not coupon:
+
+            coupon = promotion.get('coupon')
+
+        if isinstance(coupon, str):
+
+            if coupon not in coupon_cache:
+
+                try:
+
+                    coupon_cache[coupon] = stripe_dict(
+
+                        client.v1.coupons.retrieve(
+                            coupon
+                        )
+
+                    )
+
+                except stripe.InvalidRequestError as exc:
+
+                    if exc.code != 'resource_missing':
+
+                        raise
+
+                    coupon_cache[coupon] = {}
+
+            coupon = coupon_cache[coupon]
+
+        if not isinstance(coupon, dict):
+
+            coupon = {}
+
+        rows.append(
+
+            promotion_row(
+                promotion,
+                coupon
+            )
+
+        )
+
+    rows.sort(
+
+        key=lambda row: (
+            row['created'],
+            row['id']
+        ),
+
+        reverse=True
+
+    )
+
+    return rows
 
 
 # =========================================================
@@ -527,98 +616,71 @@ def promotion_row(promotion, coupon):
 @limiter.limit('30 per minute')
 def billing_promotions():
 
-    rows = []
+    mode = 'unavailable'
 
     error = None
 
-    has_more = False
+    all_rows = []
 
     search = request.args.get(
         'q', ''
-    ).strip()[:50]
+    ).strip()[:100]
 
-    cursor = request.args.get(
-        'after', ''
-    ).strip()[:255]
+    status = request.args.get(
+        'status', 'all'
+    ).strip().lower()
 
-    next_cursor = None
+    allowed_statuses = {
+
+        'all',
+
+        'active',
+
+        'disabled',
+
+        'expired',
+
+        'exhausted',
+
+        'unavailable'
+
+    }
+
+    if status not in allowed_statuses:
+
+        status = 'all'
+
+    show_archived = (
+        request.args.get('archived') == '1'
+    )
+
+    page = max(
+
+        1,
+
+        request.args.get(
+            'page',
+            1,
+            type=int
+        )
+
+    )
+
+    per_page = request.args.get(
+        'per_page',
+        25,
+        type=int
+    )
+
+    if per_page not in (10, 25, 50, 100):
+
+        per_page = 25
 
     try:
 
         mode = require_stripe_configuration()
 
-        client = stripe_client()
-
-        params = {
-
-            'limit': 50,
-
-            'expand': [
-                'data.promotion.coupon'
-            ]
-
-        }
-
-        if search:
-
-            params['code'] = search
-
-        elif cursor:
-
-            params['starting_after'] = cursor
-
-        promotions = client.v1.promotion_codes.list(
-
-            params=params
-
-        )
-
-        has_more = promotions.has_more
-
-        coupon_cache = {}
-
-        for raw in promotions.data:
-
-            promotion = raw.to_dict()
-
-            details = promotion.get('promotion') or {}
-
-            coupon = details.get('coupon')
-
-            # Compatibility with older Stripe objects.
-
-            if not coupon:
-
-                coupon = promotion.get('coupon')
-
-            if isinstance(coupon, str):
-
-                if coupon not in coupon_cache:
-
-                    coupon_cache[coupon] = (
-
-                        client.v1.coupons.retrieve(
-                            coupon
-                        ).to_dict()
-
-                    )
-
-                coupon = coupon_cache[coupon]
-
-            if not isinstance(coupon, dict):
-
-                coupon = {}
-
-            rows.append(
-
-                promotion_row(
-                    promotion,
-                    coupon
-                )
-
-            )
-
-            next_cursor = promotion['id']
+        all_rows = load_promotion_rows()
 
     except (stripe.StripeError, ValueError):
 
@@ -626,9 +688,176 @@ def billing_promotions():
             'Unable to retrieve Stripe promotions.'
         )
 
-        error = 'Unable to retrieve promotions from Stripe.'
+        error = (
+            'Unable to retrieve promotions from Stripe.'
+        )
 
-        mode = 'unavailable'
+    # =====================================================
+    # DASHBOARD STATISTICS
+    # =====================================================
+
+    stats = {
+
+        'total': sum(
+            not row['archived']
+            for row in all_rows
+        ),
+
+        'active': sum(
+            row['status'] == 'Active'
+            for row in all_rows
+        ),
+
+        'disabled': sum(
+            row['status'] == 'Disabled'
+            for row in all_rows
+        ),
+
+        'archived': sum(
+            row['archived']
+            for row in all_rows
+        ),
+
+        'redeemed': sum(
+            row['redeemed']
+            for row in all_rows
+        )
+
+    }
+
+    # =====================================================
+    # ARCHIVE FILTER
+    # =====================================================
+
+    visible_rows = [
+
+        row
+
+        for row in all_rows
+
+        if row['archived'] == show_archived
+
+    ]
+
+    # =====================================================
+    # AUTOCOMPLETE DATA
+    # =====================================================
+
+    suggestions = [
+
+        {
+
+            'code': row['code'],
+
+            'name': row['name'],
+
+            'discount': row['discount'],
+
+            'status': row['status']
+
+        }
+
+        for row in visible_rows
+
+    ]
+
+    # =====================================================
+    # SEARCH
+    # =====================================================
+
+    if search:
+
+        query = search.casefold()
+
+        visible_rows = [
+
+            row
+
+            for row in visible_rows
+
+            if (
+
+                query in row['code'].casefold()
+
+                or query in row['name'].casefold()
+
+            )
+
+        ]
+
+    # =====================================================
+    # STATUS FILTER
+    # =====================================================
+
+    if status != 'all' and not show_archived:
+
+        visible_rows = [
+
+            row
+
+            for row in visible_rows
+
+            if row['status'].lower() == status
+
+        ]
+
+    # =====================================================
+    # PAGINATION
+    # =====================================================
+
+    total = len(visible_rows)
+
+    total_pages = max(
+
+        1,
+
+        ceil(total / per_page)
+
+    )
+
+    page = min(page, total_pages)
+
+    start = (page - 1) * per_page
+
+    end = start + per_page
+
+    rows = visible_rows[start:end]
+
+    pagination = {
+
+        'page': page,
+
+        'per_page': per_page,
+
+        'total': total,
+
+        'pages': total_pages,
+
+        'has_prev': page > 1,
+
+        'has_next': page < total_pages,
+
+        'prev_num': page - 1,
+
+        'next_num': page + 1,
+
+        'first': start + 1 if total else 0,
+
+        'last': min(end, total),
+
+        'numbers': list(
+
+            range(
+
+                max(1, page - 2),
+
+                min(total_pages, page + 2) + 1
+
+            )
+
+        )
+
+    }
 
     return render_template(
 
@@ -642,9 +871,15 @@ def billing_promotions():
 
         search=search,
 
-        has_more=has_more,
+        status=status,
 
-        next_cursor=next_cursor
+        stats=stats,
+
+        suggestions=suggestions,
+
+        pagination=pagination,
+
+        show_archived=show_archived
 
     )
 
@@ -831,9 +1066,7 @@ def billing_promotion_new():
 # DEACTIVATE PROMOTION
 # =========================================================
 
-@admin.post(
-    '/billing/promotions/<promotion_id>/disable'
-)
+@admin.post('/billing/promotions/<promotion_id>/disable')
 @login_required
 @limiter.limit('10 per minute')
 def billing_promotion_disable(promotion_id):
@@ -849,32 +1082,8 @@ def billing_promotion_disable(promotion_id):
         client = stripe_client()
 
         promotion = client.v1.promotion_codes.retrieve(
-
             promotion_id
-
         )
-
-        if (
-
-            (promotion.metadata or {}).get(
-                'guardian_managed'
-            ) != 'true'
-
-        ):
-
-            flash(
-
-                'This promotion must be managed in Stripe.',
-
-                'error'
-
-            )
-
-            return redirect(
-
-                url_for('admin.billing_promotions')
-
-            )
 
         if promotion.active:
 
@@ -882,7 +1091,9 @@ def billing_promotion_disable(promotion_id):
 
                 promotion_id,
 
-                params={'active': False}
+                params={
+                    'active': False
+                }
 
             )
 
@@ -904,7 +1115,7 @@ def billing_promotion_disable(promotion_id):
 
         )
 
-    except (stripe.StripeError, ValueError):
+    except Exception:
 
         db.session.rollback()
 
@@ -914,7 +1125,8 @@ def billing_promotion_disable(promotion_id):
 
         flash(
 
-            'Unable to confirm promotion deactivation.',
+            'Unable to confirm promotion deactivation. '
+            'Refresh the list to verify its current status.',
 
             'error'
 
@@ -925,3 +1137,173 @@ def billing_promotion_disable(promotion_id):
         url_for('admin.billing_promotions')
 
     )
+
+# =========================================================
+# ARCHIVE PROMOTION
+# =========================================================
+
+@admin.post('/billing/promotions/<promotion_id>/archive')
+@login_required
+@limiter.limit('10 per minute')
+def billing_promotion_archive(promotion_id):
+
+    if not promotion_id.startswith('promo_'):
+
+        abort(404)
+
+    try:
+
+        require_stripe_configuration()
+
+        client = stripe_client()
+
+        promotion = client.v1.promotion_codes.retrieve(
+            promotion_id
+        )
+
+        client.v1.promotion_codes.update(
+
+            promotion_id,
+
+            params={
+
+                'active': False,
+
+                'metadata': {
+
+                    'guardian_archived': 'true'
+
+                }
+
+            }
+
+        )
+
+        audit(
+
+            f'Billing: Archived promotion '
+            f'{promotion.code} | '
+            f'Promotion: {promotion.id}'
+
+        )
+
+        db.session.commit()
+
+        flash(
+
+            f'Promotion {promotion.code} archived.',
+
+            'success'
+
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            'Promotion archive failed.'
+        )
+
+        flash(
+
+            'Unable to confirm promotion archive. '
+            'Refresh the list to verify its current status.',
+
+            'error'
+
+        )
+
+    return redirect(
+
+        url_for('admin.billing_promotions')
+
+    )
+
+
+# =========================================================
+# RESTORE ARCHIVED PROMOTION
+# =========================================================
+
+@admin.post('/billing/promotions/<promotion_id>/restore')
+@login_required
+@limiter.limit('10 per minute')
+def billing_promotion_restore(promotion_id):
+
+    if not promotion_id.startswith('promo_'):
+
+        abort(404)
+
+    try:
+
+        require_stripe_configuration()
+
+        client = stripe_client()
+
+        promotion = client.v1.promotion_codes.retrieve(
+            promotion_id
+        )
+
+        client.v1.promotion_codes.update(
+
+            promotion_id,
+
+            params={
+
+                'metadata': {
+
+                    'guardian_archived': ''
+
+                }
+
+            }
+
+        )
+
+        audit(
+
+            f'Billing: Restored archived promotion '
+            f'{promotion.code} | '
+            f'Promotion: {promotion.id}'
+
+        )
+
+        db.session.commit()
+
+        flash(
+
+            f'Promotion {promotion.code} restored '
+            f'to the promotions list.',
+
+            'success'
+
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            'Promotion restore failed.'
+        )
+
+        flash(
+
+            'Unable to confirm promotion restoration.',
+
+            'error'
+
+        )
+
+    return redirect(
+
+        url_for(
+
+            'admin.billing_promotions',
+
+            archived='1'
+
+        )
+
+    )
+

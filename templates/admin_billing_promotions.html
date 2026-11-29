@@ -28,6 +28,19 @@ Create and manage promotional codes for Guardian products.
           filename='css/billing_promotions.css'
       ) }}">
 
+{% macro page_url(number) -%}
+
+    {{ url_for(
+        'admin.billing_promotions',
+        page=number,
+        per_page=pagination.per_page,
+        q=search,
+        status=status,
+        archived='1' if show_archived else '0'
+    ) }}
+
+{%- endmacro %}
+
 <div class="gp-notice">
 
     Stripe environment:
@@ -47,22 +60,165 @@ Create and manage promotional codes for Guardian products.
 
 {% endif %}
 
+<div class="gp-stat-grid">
+
+    <div class="gp-stat">
+        <span>Total promotions</span>
+        <strong>{{ stats.total }}</strong>
+    </div>
+
+    <div class="gp-stat">
+        <span>Active promotions</span>
+        <strong>{{ stats.active }}</strong>
+    </div>
+
+    <div class="gp-stat">
+        <span>Disabled promotions</span>
+        <strong>{{ stats.disabled }}</strong>
+    </div>
+
+    <div class="gp-stat">
+        <span>Total redemptions</span>
+        <strong>{{ stats.redeemed }}</strong>
+    </div>
+
+</div>
+
+<div class="gp-view-tabs">
+
+    <a class="gp-button
+       {% if show_archived %}gp-secondary{% endif %}"
+       href="{{ url_for(
+           'admin.billing_promotions',
+           per_page=pagination.per_page
+       ) }}">
+
+        Promotions ({{ stats.total }})
+
+    </a>
+
+    <a class="gp-button
+       {% if not show_archived %}gp-secondary{% endif %}"
+       href="{{ url_for(
+           'admin.billing_promotions',
+           archived='1',
+           per_page=pagination.per_page
+       ) }}">
+
+        Archived ({{ stats.archived }})
+
+    </a>
+
+</div>
+
 <div class="gp-panel">
 
-    <form method="get" class="gp-filters">
+    <form method="get"
+          class="gp-filters"
+          id="promotion-search-form"
+          autocomplete="off">
 
-        <input type="search"
-               name="q"
-               value="{{ search }}"
-               placeholder="Search exact promotional code...">
+        {% if show_archived %}
 
-        <button class="gp-button" type="submit">
+        <input type="hidden"
+               name="archived"
+               value="1">
+
+        {% endif %}
+
+        <div class="gp-search-container">
+
+            <input type="search"
+                   id="promotion-search"
+                   name="q"
+                   value="{{ search }}"
+                   placeholder="Search codes or promotion names..."
+                   maxlength="100"
+                   autocomplete="off"
+                   role="combobox"
+                   aria-label="Search promotions"
+                   aria-autocomplete="list"
+                   aria-expanded="false"
+                   aria-controls="promotion-suggestions">
+
+            <div id="promotion-suggestions"
+                 class="gp-suggestions"
+                 role="listbox"
+                 hidden>
+            </div>
+
+        </div>
+
+        {% if not show_archived %}
+
+        <select name="status"
+                aria-label="Promotion status">
+
+            {% for value, label in [
+
+                ('all', 'All statuses'),
+
+                ('active', 'Active'),
+
+                ('disabled', 'Disabled'),
+
+                ('expired', 'Expired'),
+
+                ('exhausted', 'Exhausted'),
+
+                ('unavailable', 'Unavailable')
+
+            ] %}
+
+            <option value="{{ value }}"
+                {% if status == value %}
+                    selected
+                {% endif %}>
+
+                {{ label }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+        {% endif %}
+
+        <select name="per_page"
+                aria-label="Results per page">
+
+            {% for size in [10, 25, 50, 100] %}
+
+            <option value="{{ size }}"
+                {% if pagination.per_page == size %}
+                    selected
+                {% endif %}>
+
+                {{ size }} per page
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button class="gp-button"
+                type="submit">
+
             Search
+
         </button>
 
         <a class="gp-button gp-secondary"
-           href="{{ url_for('admin.billing_promotions') }}">
+           href="{{ url_for(
+               'admin.billing_promotions',
+               archived='1' if show_archived else '0',
+               per_page=pagination.per_page
+           ) }}">
+
             Clear
+
         </a>
 
     </form>
@@ -74,6 +230,7 @@ Create and manage promotional codes for Guardian products.
             <thead>
 
                 <tr>
+
                     <th>Code</th>
                     <th>Discount</th>
                     <th>Duration</th>
@@ -81,6 +238,7 @@ Create and manage promotional codes for Guardian products.
                     <th>Expires</th>
                     <th>Status</th>
                     <th>Actions</th>
+
                 </tr>
 
             </thead>
@@ -94,10 +252,20 @@ Create and manage promotional codes for Guardian products.
                     <td>
 
                         <strong class="gp-code">
+
                             {{ row.code }}
+
                         </strong>
 
                         <small>{{ row.name }}</small>
+
+                        {% if not row.managed %}
+
+                        <small>
+                            Created outside Guardian
+                        </small>
+
+                        {% endif %}
 
                     </td>
 
@@ -112,15 +280,21 @@ Create and manage promotional codes for Guardian products.
                         /
 
                         {% if row.maximum is not none %}
+
                             {{ row.maximum }}
+
                         {% else %}
+
                             Unlimited
+
                         {% endif %}
 
                     </td>
 
                     <td>
+
                         {{ row.expires or 'Never' }}
+
                     </td>
 
                     <td>
@@ -136,45 +310,78 @@ Create and manage promotional codes for Guardian products.
 
                     <td>
 
-                        {% if row.active and row.managed %}
+                        <div class="gp-row-actions">
 
-                        <form method="post"
-                              action="{{ url_for(
-                                  'admin.billing_promotion_disable',
-                                  promotion_id=row.id
-                              ) }}">
+                            {% if row.archived %}
 
-                            <input type="hidden"
-                                   name="csrf_token"
-                                   value="{{ csrf_token() }}">
+                            <form method="post"
+                                  action="{{ url_for(
+                                      'admin.billing_promotion_restore',
+                                      promotion_id=row.id
+                                  ) }}">
 
-                            <label class="gp-confirm">
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
 
-                                <input type="checkbox"
-                                       required>
+                                <button type="submit"
+                                        class="gp-button gp-secondary">
 
-                                Confirm
+                                    Restore
 
-                            </label>
+                                </button>
 
-                            <button type="submit"
-                                    class="gp-button gp-danger">
+                            </form>
 
-                                Disable
+                            {% else %}
 
-                            </button>
+                                {% if row.active %}
 
-                        </form>
+                                <form method="post"
+                                      data-confirm="Disable this promotional code?"
+                                      action="{{ url_for(
+                                          'admin.billing_promotion_disable',
+                                          promotion_id=row.id
+                                      ) }}">
 
-                        {% elif not row.managed %}
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
 
-                            <small>Managed in Stripe</small>
+                                    <button type="submit"
+                                            class="gp-button gp-secondary">
 
-                        {% else %}
+                                        Disable
 
-                            <small>No actions</small>
+                                    </button>
 
-                        {% endif %}
+                                </form>
+
+                                {% endif %}
+
+                                <form method="post"
+                                      data-confirm="Disable and archive this promotional code?"
+                                      action="{{ url_for(
+                                          'admin.billing_promotion_archive',
+                                          promotion_id=row.id
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="gp-button gp-danger">
+
+                                        Archive
+
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </div>
 
                     </td>
 
@@ -186,7 +393,23 @@ Create and manage promotional codes for Guardian products.
 
                     <td colspan="7" class="gp-empty">
 
-                        No promotional codes found.
+                        {% if error %}
+
+                            Promotions could not be loaded.
+
+                        {% elif search %}
+
+                            No promotions match your search.
+
+                        {% elif show_archived %}
+
+                            No archived promotions found.
+
+                        {% else %}
+
+                            No promotions found.
+
+                        {% endif %}
 
                     </td>
 
@@ -200,32 +423,112 @@ Create and manage promotional codes for Guardian products.
 
     </div>
 
-    {% if has_more and next_cursor and not search %}
-
     <div class="gp-pagination">
 
-        <a class="gp-button gp-secondary"
-           href="{{ url_for(
-               'admin.billing_promotions',
-               after=next_cursor
-           ) }}">
+        <span class="gp-results-count">
 
-            Next page
+            Showing {{ pagination.first }}
+            – {{ pagination.last }}
+            of {{ pagination.total }} promotions
 
-        </a>
+        </span>
+
+        {% if pagination.pages > 1 %}
+
+        <nav class="gp-page-links"
+             aria-label="Promotion pagination">
+
+            {% if pagination.has_prev %}
+
+            <a href="{{ page_url(1) }}"
+               class="gp-page-button">
+
+                First
+
+            </a>
+
+            <a href="{{ page_url(pagination.prev_num) }}"
+               class="gp-page-button">
+
+                Previous
+
+            </a>
+
+            {% endif %}
+
+            {% for number in pagination.numbers %}
+
+            <a href="{{ page_url(number) }}"
+               class="gp-page-button
+                   {% if number == pagination.page %}
+                       current
+                   {% endif %}"
+               {% if number == pagination.page %}
+                   aria-current="page"
+               {% endif %}>
+
+                {{ number }}
+
+            </a>
+
+            {% endfor %}
+
+            {% if pagination.has_next %}
+
+            <a href="{{ page_url(pagination.next_num) }}"
+               class="gp-page-button">
+
+                Next
+
+            </a>
+
+            <a href="{{ page_url(pagination.pages) }}"
+               class="gp-page-button">
+
+                Last
+
+            </a>
+
+            {% endif %}
+
+        </nav>
+
+        {% endif %}
 
     </div>
-
-    {% endif %}
 
 </div>
 
 <div class="gp-notice">
 
-    Disabling a promotional code prevents future
-    redemptions. Existing subscription discounts
-    are not automatically removed.
+    {% if show_archived %}
+
+        Restoring an archived promotion makes it visible
+        again without reactivating the promotional code.
+
+    {% else %}
+
+        Disabling prevents future redemptions.
+        Archiving disables the code and removes it
+        from the main promotions list.
+
+        Existing subscription discounts are not
+        automatically removed.
+
+    {% endif %}
 
 </div>
+
+<script type="application/json"
+        id="promotion-search-data">
+
+    {{ suggestions | tojson }}
+
+</script>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/billing_promotions.js'
+) }}" defer></script>
 
 {% endblock %}
