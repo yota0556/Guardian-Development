@@ -1,0 +1,551 @@
+
+/* =========================================================
+   GUARDIAN DEVELOPMENT - COMPANY BILLING
+   ========================================================= */
+
+.gc-billing-page {
+    --gc-background: #141927;
+    --gc-surface: #1d2232;
+    --gc-border: #292e40;
+    --gc-text: #f1f2f8;
+    --gc-muted: #aeb3c5;
+    --gc-accent: #c49af7;
+    --gc-primary: #7774f4;
+}
+
+
+/* =========================================================
+   BILLING STATISTICS
+   ========================================================= */
+
+.gc-billing-page .gc-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+
+/* =========================================================
+   SUBSCRIPTION CARDS
+   ========================================================= */
+
+.gc-subscription-card {
+    background: var(--gc-background);
+    border: 1px solid var(--gc-border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: border-color 0.2s ease;
+}
+
+.gc-subscription-card:hover {
+    border-color: rgba(119, 116, 244, 0.45);
+}
+
+.gc-subscription-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 22px;
+}
+
+.gc-product-label {
+    display: block;
+    color: var(--gc-accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+.gc-subscription-header h3 {
+    color: var(--gc-text);
+    font-size: 22px;
+    margin: 0 0 6px;
+}
+
+.gc-subscription-header p {
+    margin: 0;
+}
+
+.gc-subscription-cost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.gc-subscription-cost > strong {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--gc-text);
+}
+
+.gc-subscription-cost > small {
+    color: var(--gc-muted);
+    font-size: 12px;
+}
+
+
+/* =========================================================
+   SEAT STATISTICS
+   ========================================================= */
+
+.gc-seat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.gc-seat-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border-radius: 10px;
+    background: var(--gc-surface);
+    min-width: 0;
+}
+
+.gc-seat-stat > span {
+    color: var(--gc-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.gc-seat-stat > strong {
+    color: var(--gc-text);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.gc-seat-stat > .gc-available-seats {
+    color: var(--gc-accent);
+}
+
+
+/* =========================================================
+   SEAT UTILIZATION
+   ========================================================= */
+
+.gc-seat-utilization {
+    margin: 20px 0;
+}
+
+.gc-seat-utilization-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: var(--gc-muted);
+    font-size: 12px;
+}
+
+.gc-seat-progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--gc-border);
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.gc-seat-progress::-webkit-progress-bar {
+    background: var(--gc-border);
+    border-radius: 20px;
+}
+
+.gc-seat-progress::-webkit-progress-value {
+    background: linear-gradient(
+        90deg,
+        var(--gc-primary),
+        var(--gc-accent)
+    );
+    border-radius: 20px;
+}
+
+.gc-seat-progress::-moz-progress-bar {
+    background: linear-gradient(
+        90deg,
+        var(--gc-primary),
+        var(--gc-accent)
+    );
+    border-radius: 20px;
+}
+
+
+/* =========================================================
+   SUBSCRIPTION DETAILS
+   ========================================================= */
+
+.gc-subscription-details {
+    margin-top: 20px;
+    border-top: 1px solid var(--gc-border);
+    border-bottom: 1px solid var(--gc-border);
+}
+
+.gc-subscription-details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    color: var(--gc-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.gc-subscription-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.gc-subscription-details > summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+    border-right: 2px solid var(--gc-muted);
+    border-bottom: 2px solid var(--gc-muted);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+.gc-subscription-details[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.gc-subscription-details > summary:hover {
+    color: var(--gc-accent);
+}
+
+.gc-subscription-details .gb-subscription-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    padding: 4px 0 22px;
+}
+
+.gc-subscription-details .gb-subscription-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.gc-subscription-details .gb-subscription-details span {
+    color: var(--gc-muted);
+    font-size: 12px;
+}
+
+.gc-subscription-details .gb-subscription-details strong {
+    color: var(--gc-text);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   SUBSCRIPTION ACTIONS
+   ========================================================= */
+
+.gc-subscription-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.gc-subscription-actions .company-action {
+    text-align: center;
+}
+
+
+/* =========================================================
+   COMPANY PRICING PLANS
+   ========================================================= */
+
+.gc-plan {
+    min-width: 0;
+}
+
+.gc-per-seat-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: rgba(196, 154, 247, 0.08);
+    border: 1px solid rgba(196, 154, 247, 0.2);
+    color: var(--gc-accent);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.gc-checkout-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: auto;
+    padding-top: 24px;
+}
+
+
+/* =========================================================
+   SEAT QUANTITY SELECTOR
+   ========================================================= */
+
+.gc-quantity-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gc-quantity-section > label {
+    color: var(--gc-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.gc-quantity-section > small {
+    font-size: 11px;
+}
+
+.gc-quantity-control {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 46px;
+    min-height: 46px;
+    overflow: hidden;
+    background: #0d1019;
+    border: 1px solid var(--gc-border);
+    border-radius: 9px;
+    transition: border-color 0.2s ease;
+}
+
+.gc-quantity-control:focus-within {
+    border-color: var(--gc-primary);
+}
+
+.gc-quantity-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: var(--gc-surface);
+    color: var(--gc-text);
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.gc-quantity-button:hover:not(:disabled) {
+    background: rgba(119, 116, 244, 0.18);
+    color: var(--gc-accent);
+}
+
+.gc-quantity-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.gc-quantity-button[data-seat-action="decrease"] {
+    border-right: 1px solid var(--gc-border);
+}
+
+.gc-quantity-button[data-seat-action="increase"] {
+    border-left: 1px solid var(--gc-border);
+}
+
+.gc-quantity-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 4px;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: var(--gc-text);
+    text-align: center;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.gc-quantity-input::-webkit-inner-spin-button,
+.gc-quantity-input::-webkit-outer-spin-button {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.gc-quantity-input[aria-invalid="true"] {
+    color: #fca5a5;
+}
+
+
+/* =========================================================
+   LIVE SUBSCRIPTION TOTAL
+   ========================================================= */
+
+.gc-order-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid var(--gc-border);
+    border-bottom: 1px solid var(--gc-border);
+}
+
+.gc-order-total > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.gc-order-total span {
+    color: var(--gc-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gc-order-total small {
+    color: var(--gc-muted);
+    font-size: 11px;
+}
+
+.gc-order-total-amount {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.gc-order-total-amount > strong {
+    color: var(--gc-accent);
+    font-size: 24px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   CHECKOUT BUTTONS
+   ========================================================= */
+
+.gc-checkout-form .gb-button {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.gc-billing-page button:disabled {
+    cursor: not-allowed;
+}
+
+.gc-billing-page .gb-button:disabled,
+.gc-billing-page .company-action:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    box-shadow: none;
+}
+
+.gc-billing-page button:focus-visible,
+.gc-billing-page a:focus-visible,
+.gc-billing-page summary:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   RESPONSIVE LAYOUT
+   ========================================================= */
+
+@media (max-width: 1050px) {
+
+    .gc-billing-page .gc-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 760px) {
+
+    .gc-subscription-card {
+        padding: 18px;
+    }
+
+    .gc-subscription-details .gb-subscription-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gc-seat-stat {
+        padding: 14px;
+    }
+
+    .gc-seat-stat > strong {
+        font-size: 22px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .gc-subscription-header {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .gc-subscription-cost {
+        align-items: flex-start;
+    }
+
+    .gc-seat-grid {
+        gap: 6px;
+    }
+
+    .gc-seat-stat {
+        padding: 10px;
+    }
+
+    .gc-seat-stat > span {
+        font-size: 10px;
+    }
+
+    .gc-seat-stat > strong {
+        font-size: 20px;
+    }
+
+    .gc-subscription-details .gb-subscription-details {
+        grid-template-columns: 1fr;
+    }
+
+    .gc-subscription-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .gc-subscription-actions .company-action {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .gc-order-total-amount > strong {
+        font-size: 21px;
+    }
+
+}

@@ -1,0 +1,199 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Company Checkout Status | Guardian Development
+{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/customer_billing.css'
+      ) }}">
+
+<section class="wrap section company-management">
+
+    {% include 'customer_navigation.html' %}
+
+    <div class="gb-success-card">
+
+        {% if checkout.status == 'completed'
+              and checkout.license_id %}
+
+            <div class="gb-success-icon">
+                ✓
+            </div>
+
+            <span class="customer-section-label">
+                COMPANY PURCHASE COMPLETE
+            </span>
+
+            <h1>Your company is all set!</h1>
+
+            <p>
+
+                Your company's purchase has been
+                processed and your software license
+                has been issued.
+
+            </p>
+
+            <p>
+
+                Your purchased seats are now available
+                for assignment to company employees.
+
+            </p>
+
+        {% elif checkout.status in ('expired', 'failed') %}
+
+            <div class="gb-pending-icon">
+                !
+            </div>
+
+            <span class="customer-section-label">
+                CHECKOUT INCOMPLETE
+            </span>
+
+            <h1>Your purchase was not completed</h1>
+
+            <p>
+
+                This checkout has expired or payment
+                could not be completed.
+
+            </p>
+
+            <p>
+
+                Return to company billing to review
+                your available purchase options.
+
+            </p>
+
+        {% else %}
+
+            <div class="gb-pending-icon">
+                …
+            </div>
+
+            <span class="customer-section-label">
+                PAYMENT CONFIRMATION
+            </span>
+
+            <h1>Confirming your company purchase</h1>
+
+            <p>
+
+                Guardian Development is waiting for
+                payment confirmation from Stripe.
+
+            </p>
+
+            <p>
+
+                Your company's software seats will
+                become available after your payment
+                has been verified.
+
+            </p>
+
+        {% endif %}
+
+
+        <!-- Purchase information -->
+
+        <div class="gb-reference">
+
+            <span>Company</span>
+
+            <strong>{{ company.name }}</strong>
+
+        </div>
+
+        <div class="gb-reference">
+
+            <span>Software</span>
+
+            <strong>{{ product_name }}</strong>
+
+        </div>
+
+        <div class="gb-reference">
+
+            <span>Pricing plan</span>
+
+            <strong>{{ price.name }}</strong>
+
+        </div>
+
+        <div class="gb-reference">
+
+            <span>Purchased seats</span>
+
+            <strong>{{ checkout.quantity }}</strong>
+
+        </div>
+
+        <div class="gb-reference">
+
+            <span>Checkout reference</span>
+
+            <strong>#{{ checkout.id }}</strong>
+
+        </div>
+
+
+        <!-- Checkout actions -->
+
+        {% if checkout.status == 'completed'
+              and checkout.license_id %}
+
+            <a class="gb-button"
+               href="{{ url_for(
+                   'accounts.company_licenses'
+               ) }}">
+
+                Manage company licenses
+
+            </a>
+
+        {% elif checkout.status not in ('expired', 'failed') %}
+
+            <a class="gb-button"
+               href="{{ url_for(
+                   'accounts.company_billing_success',
+                   session_id=checkout.stripe_session_id
+               ) }}">
+
+                Refresh payment status
+
+            </a>
+
+        {% endif %}
+
+        <a class="gb-secondary-button"
+           href="{{ url_for(
+               'accounts.company_billing_store'
+           ) }}">
+
+            Return to company billing
+
+        </a>
+
+        <a class="gb-secondary-button"
+           href="{{ url_for(
+               'accounts.dashboard'
+           ) }}">
+
+            Return to dashboard
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

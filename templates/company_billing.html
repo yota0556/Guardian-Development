@@ -1,0 +1,1340 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Company Billing | Guardian Development
+{% endblock %}
+
+
+{% macro pagination_controls(p, target) %}
+
+    {% if p.total > 0 %}
+
+    <div class="gb-pagination">
+
+        <span class="gb-pagination-info">
+
+            Showing {{ p.first }}–{{ p.last }}
+            of {{ p.total }}
+
+        </span>
+
+        {% if p.pages > 1 %}
+
+        <div class="gb-pagination-buttons">
+
+            {% for direction, label, enabled, number in [
+                ('previous', 'Previous', p.has_prev, p.prev_num),
+                ('next', 'Next', p.has_next, p.next_num)
+            ] %}
+
+                {% if direction == 'next' %}
+
+                    <span class="gb-page-current">
+                        Page {{ p.page }} of {{ p.pages }}
+                    </span>
+
+                {% endif %}
+
+                {% if enabled %}
+
+                    <a class="gb-page-button"
+                       href="{{ url_for(
+                           'accounts.company_billing_store',
+                           q=search,
+                           status=status,
+                           page=number if target == 'subscriptions'
+                               else pagination.page,
+                           plan_q=plan_search,
+                           plan_page=number if target == 'plans'
+                               else plan_pagination.page
+                       ) }}#{{ target }}">
+
+                        {{ label }}
+
+                    </a>
+
+                {% else %}
+
+                    <span class="gb-page-button gb-page-disabled">
+                        {{ label }}
+                    </span>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/customer_billing.css'
+      ) }}">
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/company_billing.css'
+      ) }}">
+
+
+<section class="wrap section company-management gb-billing-page gc-billing-page"
+         data-suggestions-url="{{ url_for(
+             'accounts.company_billing_suggestions'
+         ) }}">
+
+
+    <!-- Shared account navigation -->
+
+    {% include 'customer_navigation.html' %}
+
+
+    <!-- Page heading -->
+
+    <div class="company-page-heading">
+
+        <div>
+
+            <span class="customer-section-label">
+                COMPANY BILLING
+            </span>
+
+            <h1>Billing &amp; subscriptions</h1>
+
+            <p class="muted">
+
+                Manage software subscriptions and purchased
+                seats for {{ company.name }}.
+
+            </p>
+
+        </div>
+
+        <a class="company-action"
+           href="{{ url_for('accounts.company_licenses') }}">
+
+            Manage company licenses
+
+        </a>
+
+    </div>
+
+
+    <!-- Notifications -->
+
+    {% for msg in get_flashed_messages() %}
+
+        <div class="gb-notice" role="status">
+            {{ msg }}
+        </div>
+
+    {% endfor %}
+
+
+    <!-- Billing statistics -->
+
+    <div class="gb-stat-grid gc-stat-grid">
+
+        <div class="gb-stat-card">
+
+            <span>Active subscriptions</span>
+
+            <strong class="gb-stat-active">
+                {{ billing_stats.active_subscriptions }}
+            </strong>
+
+            <small>
+                {{ billing_stats.attention_required }}
+                require attention
+            </small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Monthly list-price cost</span>
+
+            <strong>
+                ${{ '%.2f'|format(billing_stats.monthly_cost) }}
+            </strong>
+
+            <small>
+                Estimated monthly equivalent
+            </small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Licensed seats</span>
+
+            <strong>
+                {{ billing_stats.purchased_seats }}
+            </strong>
+
+            <small>
+                Currently usable subscription seats
+            </small>
+
+        </div>
+
+
+        <div class="gb-stat-card">
+
+            <span>Available seats</span>
+
+            <strong class="gb-stat-active">
+                {{ billing_stats.available_seats }}
+            </strong>
+
+            <small>
+
+                {{ billing_stats.assigned_seats }}
+                seats assigned
+
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <!-- Company subscriptions -->
+
+    <section id="subscriptions"
+             class="gb-billing-section">
+
+        <div class="gb-section-heading">
+
+            <div>
+
+                <h2>Company subscriptions</h2>
+
+                <p class="muted">
+
+                    View your company's subscriptions,
+                    billing status and software seat usage.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Subscription search -->
+
+        <form method="get"
+              action="{{ url_for(
+                  'accounts.company_billing_store'
+              ) }}#subscriptions"
+              class="gb-search-toolbar"
+              id="gb-subscription-search-form">
+
+            <input type="hidden"
+                   name="page"
+                   value="1">
+
+            <input type="hidden"
+                   name="plan_q"
+                   value="{{ plan_search }}">
+
+            <input type="hidden"
+                   name="plan_page"
+                   value="{{ plan_pagination.page }}">
+
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <input type="search"
+                           name="q"
+                           id="gb-subscription-search"
+                           value="{{ search }}"
+                           placeholder="Search subscriptions..."
+                           aria-label="Search company subscriptions"
+                           autocomplete="off"
+                           maxlength="150"
+                           data-search-type="subscriptions"
+                           data-suggestions-target="gb-subscription-suggestions">
+
+                </div>
+
+                <div id="gb-subscription-suggestions"
+                     class="gb-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+
+            <select name="status"
+                    id="gb-subscription-status"
+                    class="gb-filter-select"
+                    aria-label="Subscription status">
+
+                {% for value, label in [
+                    ('ongoing', 'Ongoing'),
+                    ('all', 'All subscriptions'),
+                    ('active', 'Active'),
+                    ('trialing', 'Trialing'),
+                    ('past_due', 'Past due'),
+                    ('canceled', 'Canceled'),
+                    ('unpaid', 'Unpaid'),
+                    ('paused', 'Paused'),
+                    ('incomplete', 'Incomplete'),
+                    ('incomplete_expired', 'Expired checkout')
+                ] %}
+
+                    <option value="{{ value }}"
+                            {% if status == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <button type="submit"
+                    class="gb-search-button">
+
+                Search
+
+            </button>
+
+
+            {% if search or status != 'ongoing' %}
+
+                <a class="gb-clear-search"
+                   href="{{ url_for(
+                       'accounts.company_billing_store',
+                       plan_q=plan_search,
+                       plan_page=plan_pagination.page
+                   ) }}#subscriptions">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Subscription results -->
+
+        {% if subscriptions %}
+
+        <div class="gb-subscription-list">
+
+            {% for row in subscriptions %}
+
+                {% set sub = row.subscription %}
+                {% set item = row.item %}
+                {% set price = row.price %}
+                {% set license = row.license %}
+
+
+                <article class="gc-subscription-card">
+
+                    <div class="gc-subscription-header">
+
+                        <div>
+
+                            <span class="gc-product-label">
+                                COMPANY SUBSCRIPTION
+                            </span>
+
+                            <h3>{{ row.product_name }}</h3>
+
+                            <p class="muted">
+                                {{ price.name }}
+                            </p>
+
+                        </div>
+
+
+                        <div class="gc-subscription-cost">
+
+                            {% if sub.status in ('active', 'trialing') %}
+
+                                <span class="gb-status gb-status-active">
+
+                                    {{ sub.status|replace('_', ' ')|title }}
+
+                                </span>
+
+                            {% elif sub.status in (
+                                'past_due',
+                                'unpaid',
+                                'incomplete',
+                                'paused'
+                            ) %}
+
+                                <span class="gb-status gb-status-warning">
+
+                                    {{ sub.status|replace('_', ' ')|title }}
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="gb-status gb-status-inactive">
+
+                                    {{ sub.status|replace('_', ' ')|title }}
+
+                                </span>
+
+                            {% endif %}
+
+
+                            <strong>
+
+                                ${{ '%.2f'|format(
+                                    row.total_amount / 100
+                                ) }}
+
+                            </strong>
+
+                            <small>
+
+                                {% if price.interval_count > 1 %}
+
+                                    Every {{ price.interval_count }}
+                                    {{ price.interval }}s
+
+                                {% else %}
+
+                                    Per {{ price.interval }}
+
+                                {% endif %}
+
+                                · List price
+
+                            </small>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Seat statistics -->
+
+                    <div class="gc-seat-grid">
+
+                        <div class="gc-seat-stat">
+
+                            <span>Purchased seats</span>
+
+                            <strong>
+                                {{ row.purchased_seats }}
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gc-seat-stat">
+
+                            <span>Assigned seats</span>
+
+                            <strong>
+                                {{ row.assigned_seats }}
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gc-seat-stat">
+
+                            <span>Available seats</span>
+
+                            <strong class="gc-available-seats">
+
+                                {{ row.available_seats }}
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Seat utilization -->
+
+                    {% if row.license_active and row.licensed_seats > 0 %}
+
+                        {% set usage = (
+                            row.assigned_seats
+                            / row.licensed_seats
+                            * 100
+                        ) %}
+
+                        <div class="gc-seat-utilization">
+
+                            <div class="gc-seat-utilization-label">
+
+                                <span>Seat utilization</span>
+
+                                <span>
+
+                                    {{ row.assigned_seats }}
+                                    of {{ row.licensed_seats }}
+                                    assigned
+
+                                </span>
+
+                            </div>
+
+                            <progress class="gc-seat-progress"
+                                      value="{{ [
+                                          row.assigned_seats,
+                                          row.licensed_seats
+                                      ]|min }}"
+                                      max="{{ row.licensed_seats }}"
+                                      aria-label="Assigned software seats">
+
+                                {{ usage|round|int }}%
+
+                            </progress>
+
+                        </div>
+
+                    {% elif not row.license_active %}
+
+                        <div class="gb-subscription-message">
+
+                            Software access is currently unavailable
+                            for this subscription.
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Expanded billing information -->
+
+                    <details class="gc-subscription-details">
+
+                        <summary>
+                            Subscription details
+                        </summary>
+
+                        <div class="gb-subscription-details">
+
+                            <div>
+
+                                <span>Price per seat</span>
+
+                                <strong>
+
+                                    ${{ '%.2f'|format(
+                                        price.amount / 100
+                                    ) }}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>Subscription started</span>
+
+                                <strong>
+
+                                    {{ sub.created.strftime('%b %d, %Y') }}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>Current billing period ends</span>
+
+                                <strong>
+
+                                    {% if item.current_period_end %}
+
+                                        {{ item.current_period_end.strftime(
+                                            '%b %d, %Y'
+                                        ) }}
+
+                                    {% else %}
+
+                                        Unavailable
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>License expiration</span>
+
+                                <strong>
+
+                                    {% if license and license.expires %}
+
+                                        {{ license.expires.strftime(
+                                            '%b %d, %Y'
+                                        ) }}
+
+                                    {% elif license %}
+
+                                        No expiration
+
+                                    {% else %}
+
+                                        Not issued
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>License status</span>
+
+                                <strong>
+
+                                    {% if row.license_active %}
+
+                                        <span class="gb-stat-active">
+                                            Active
+                                        </span>
+
+                                    {% elif license and license.revoked %}
+
+                                        Revoked
+
+                                    {% elif license and license.suspended %}
+
+                                        Suspended
+
+                                    {% elif license %}
+
+                                        Expired
+
+                                    {% else %}
+
+                                        Pending
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>License reference</span>
+
+                                <strong>
+
+                                    {% if license %}
+
+                                        #{{ license.id }}
+
+                                    {% else %}
+
+                                        Not issued
+
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    </details>
+
+
+                    {% if sub.cancel_at_period_end %}
+
+                        <div class="gb-cancellation-notice">
+
+                            This subscription is scheduled
+                            to end at the close of its
+                            current billing period.
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if sub.status == 'past_due' %}
+
+                        <div class="gb-cancellation-notice">
+
+                            Payment is past due.
+
+                            {% if sub.grace_until %}
+
+                                The billing grace period ends
+                                {{ sub.grace_until.strftime(
+                                    '%b %d, %Y'
+                                ) }}.
+
+                            {% endif %}
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Subscription actions -->
+
+                    <div class="gc-subscription-actions">
+
+                        {% if row.license_active %}
+
+                            <a class="company-action"
+                               href="{{ url_for(
+                                   'accounts.company_licenses'
+                               ) }}">
+
+                                Manage assignments
+
+                            </a>
+
+                        {% endif %}
+
+                        {% if sub.status in (
+                            'active',
+                            'trialing',
+                            'past_due'
+                        ) %}
+
+                            <button type="button"
+                                    class="company-action"
+                                    disabled
+                                    title="Seat management is not yet available">
+
+                                Manage seats
+
+                            </button>
+
+                        {% endif %}
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        {{ pagination_controls(
+            pagination,
+            'subscriptions'
+        ) }}
+
+
+        {% else %}
+
+            <div class="gb-empty">
+
+                {% if search or status != 'ongoing' %}
+
+                    <h3>No matching subscriptions</h3>
+
+                    <p class="muted">
+
+                        Try changing your search or status filter.
+
+                    </p>
+
+                {% else %}
+
+                    <h3>No ongoing company subscriptions</h3>
+
+                    <p class="muted">
+
+                        Purchased software subscriptions will
+                        appear here after payment is confirmed.
+
+                    </p>
+
+                    <a class="company-action"
+                       href="#plans">
+
+                        Browse available plans
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Billing management -->
+
+    <section class="gb-billing-section">
+
+        <div class="gb-section-heading">
+
+            <div>
+
+                <h2>Billing management</h2>
+
+                <p class="muted">
+
+                    Manage your company's payment
+                    information and billing records.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="gb-management-grid">
+
+            <article class="gb-management-card">
+
+                <h3>Payment methods</h3>
+
+                <p class="muted">
+
+                    Manage the payment methods used
+                    for company subscriptions.
+
+                </p>
+
+                <button type="button"
+                        class="company-action"
+                        disabled>
+
+                    Coming soon
+
+                </button>
+
+            </article>
+
+
+            <article class="gb-management-card">
+
+                <h3>Invoices and receipts</h3>
+
+                <p class="muted">
+
+                    View and download your company's
+                    payment history and invoices.
+
+                </p>
+
+                <button type="button"
+                        class="company-action"
+                        disabled>
+
+                    Coming soon
+
+                </button>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- Company billing policy -->
+
+    <div class="gb-policy-notice">
+
+        <div>
+
+            <h3>About company subscriptions</h3>
+
+            <p>
+
+                Company subscriptions are billed according
+                to the number of purchased seats, regardless
+                of how many seats are currently assigned.
+
+                Company administrators can reassign
+                available seats to employees without
+                purchasing additional licenses.
+
+            </p>
+
+            <p>
+
+                Prices displayed on this page exclude
+                discounts, taxes and prorated adjustments.
+
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Available pricing plans -->
+
+    <section id="plans"
+             class="gb-billing-section">
+
+        <div class="gb-section-heading">
+
+            <div>
+
+                <h2>Available software plans</h2>
+
+                <p class="muted">
+
+                    Purchase software seats for your company.
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        {% if internal_tester %}
+
+            <div class="gb-notice gb-test-notice">
+
+                Your company is authorized to access
+                internal billing test plans.
+
+            </div>
+
+        {% endif %}
+
+
+        {% if not payment_ready %}
+
+            <div class="gb-notice">
+
+                Company checkout is currently unavailable.
+                You can browse available plans, but
+                payments are not being accepted.
+
+            </div>
+
+        {% elif not public_checkout and not internal_tester %}
+
+            <div class="gb-notice">
+
+                Public company purchases are
+                not yet available.
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- Plan search -->
+
+        <form method="get"
+              action="{{ url_for(
+                  'accounts.company_billing_store'
+              ) }}#plans"
+              class="gb-search-toolbar"
+              id="gb-plan-search-form">
+
+            <input type="hidden"
+                   name="q"
+                   value="{{ search }}">
+
+            <input type="hidden"
+                   name="status"
+                   value="{{ status }}">
+
+            <input type="hidden"
+                   name="page"
+                   value="{{ pagination.page }}">
+
+            <input type="hidden"
+                   name="plan_page"
+                   value="1">
+
+
+            <div class="gb-search-wrapper">
+
+                <div class="gb-search-input-wrapper">
+
+                    <input type="search"
+                           name="plan_q"
+                           id="gb-plan-search"
+                           value="{{ plan_search }}"
+                           placeholder="Search available software..."
+                           aria-label="Search company software plans"
+                           maxlength="150"
+                           autocomplete="off"
+                           data-search-type="plans"
+                           data-suggestions-target="gb-plan-suggestions">
+
+                </div>
+
+                <div id="gb-plan-suggestions"
+                     class="gb-suggestions"
+                     hidden>
+                </div>
+
+            </div>
+
+
+            <button type="submit"
+                    class="gb-search-button">
+
+                Search
+
+            </button>
+
+
+            {% if plan_search %}
+
+                <a class="gb-clear-search"
+                   href="{{ url_for(
+                       'accounts.company_billing_store',
+                       q=search,
+                       status=status,
+                       page=pagination.page
+                   ) }}#plans">
+
+                    Clear
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Pricing plan cards -->
+
+        {% if plans %}
+
+        <div class="gb-grid">
+
+            {% for row in plans %}
+
+                {% set price = row.price %}
+
+                <article class="gb-plan gc-plan">
+
+                    <div class="gb-plan-header">
+
+                        <span class="gb-product">
+
+                            {{ row.product_name }}
+
+                        </span>
+
+                        <span class="gc-per-seat-badge">
+                            Per seat
+                        </span>
+
+                    </div>
+
+
+                    <h3>{{ price.name }}</h3>
+
+
+                    <div class="gb-price">
+
+                        <strong>
+
+                            ${{ '%.2f'|format(
+                                price.amount / 100
+                            ) }}
+
+                        </strong>
+
+                        <span>
+
+                            / seat
+
+                            {% if price.interval_count > 1 %}
+
+                                / {{ price.interval_count }}
+                                {{ price.interval }}s
+
+                            {% else %}
+
+                                / {{ price.interval }}
+
+                            {% endif %}
+
+                        </span>
+
+                    </div>
+
+
+                    <div class="gb-divider"></div>
+
+
+                    <div class="gb-features">
+
+                        <div>Company-owned software license</div>
+
+                        <div>Individual employee seat assignments</div>
+
+                        <div>Reassign seats as needed</div>
+
+                        <div>Automatic subscription renewal</div>
+
+                    </div>
+
+
+                    <!-- Seat-based checkout -->
+
+                    <form method="post"
+                          action="{{ url_for(
+                              'accounts.company_billing_start_checkout',
+                              price_id=price.id
+                          ) }}"
+                          class="gc-checkout-form"
+                          data-unit-amount="{{ price.amount }}"
+                          data-currency="{{ price.currency }}"
+                          data-interval="{{ price.interval }}"
+                          data-interval-count="{{ price.interval_count }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+
+                        <div class="gc-quantity-section">
+
+                            <label for="gc-quantity-{{ price.id }}">
+
+                                Number of seats
+
+                            </label>
+
+                            <div class="gc-quantity-control">
+
+                                <button type="button"
+                                        class="gc-quantity-button"
+                                        data-seat-action="decrease"
+                                        aria-label="Decrease seat quantity">
+
+                                    −
+
+                                </button>
+
+
+                                <input type="number"
+                                       id="gc-quantity-{{ price.id }}"
+                                       name="quantity"
+                                       class="gc-quantity-input"
+                                       value="{{ price.minimum_seats }}"
+                                       min="{{ price.minimum_seats }}"
+                                       max="{{ price.maximum_seats }}"
+                                       step="1"
+                                       inputmode="numeric"
+                                       required>
+
+
+                                <button type="button"
+                                        class="gc-quantity-button"
+                                        data-seat-action="increase"
+                                        aria-label="Increase seat quantity">
+
+                                    +
+
+                                </button>
+
+                            </div>
+
+
+                            <small class="muted">
+
+                                {{ price.minimum_seats }}–{{ price.maximum_seats }}
+                                seats available per subscription
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- Calculated subscription total -->
+
+                        <div class="gc-order-total">
+
+                            <div>
+
+                                <span>Subscription total</span>
+
+                                <small data-seat-summary>
+
+                                    {{ price.minimum_seats }}
+                                    × ${{ '%.2f'|format(
+                                        price.amount / 100
+                                    ) }}
+
+                                </small>
+
+                            </div>
+
+
+                            <div class="gc-order-total-amount"
+                                 aria-live="polite">
+
+                                <strong data-seat-total>
+
+                                    ${{ '%.2f'|format(
+                                        price.amount
+                                        * price.minimum_seats
+                                        / 100
+                                    ) }}
+
+                                </strong>
+
+                                <small>
+
+                                    {% if price.interval_count > 1 %}
+
+                                        Every {{ price.interval_count }}
+                                        {{ price.interval }}s
+
+                                    {% else %}
+
+                                        Per {{ price.interval }}
+
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+
+                        <button type="submit"
+                                class="gb-button"
+                                data-checkout-button
+                                {% if not payment_ready %}
+                                    disabled
+                                {% endif %}>
+
+                            {% if payment_ready %}
+
+                                Continue to checkout
+
+                            {% else %}
+
+                                Checkout unavailable
+
+                            {% endif %}
+
+                        </button>
+
+                    </form>
+
+
+                    <small class="gb-renewal">
+
+                        Automatically renews until canceled.
+
+                    </small>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        {{ pagination_controls(
+            plan_pagination,
+            'plans'
+        ) }}
+
+
+        {% else %}
+
+            <div class="gb-empty">
+
+                {% if plan_search %}
+
+                    <h3>No matching software plans</h3>
+
+                    <p class="muted">
+
+                        Try searching for another product.
+
+                    </p>
+
+                {% else %}
+
+                    <h3>No additional plans available</h3>
+
+                    <p class="muted">
+
+                        Available company software plans
+                        will appear here.
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Security notice -->
+
+    <div class="gb-security">
+
+        Payments are securely processed by Stripe.
+        Guardian Development does not store your
+        payment card information.
+
+    </div>
+
+</section>
+
+
+<script src="{{ url_for(
+    'static',
+    filename='js/customer_billing.js'
+) }}" defer></script>
+
+<script src="{{ url_for(
+    'static',
+    filename='js/company_billing.js'
+) }}" defer></script>
+
+{% endblock %}

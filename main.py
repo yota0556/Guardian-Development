@@ -25,11 +25,13 @@ import billing_checkout
 import billing_webhooks
 import billing_monitor
 import customer_software
+import company_billing
 
 load_dotenv(Path(__file__).with_name('.env'))
 
 app = Flask(__name__)
 
+# Personal payment processing
 app.config['GUARDIAN_PAYMENT_PROCESSING_READY'] = (
     os.getenv(
         'GUARDIAN_PAYMENT_PROCESSING_READY',
@@ -37,9 +39,18 @@ app.config['GUARDIAN_PAYMENT_PROCESSING_READY'] = (
     ).strip().lower() in ('true', '1', 'yes')
 )
 
+# Company payment processing
+app.config['GUARDIAN_COMPANY_PAYMENT_PROCESSING_READY'] = (
+    os.getenv(
+        'GUARDIAN_COMPANY_PAYMENT_PROCESSING_READY',
+        'false'
+    ).strip().lower() in ('true', '1', 'yes')
+)
+
 init(app)
 
 app.register_blueprint(accounts)
+
 
 @app.context_processor
 def globals_for_templates():

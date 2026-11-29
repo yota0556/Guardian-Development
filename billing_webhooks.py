@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from management import db, api, csrf
 
-from accounts import Customer
+from accounts import Customer, Company
 
 from billing import (
     BillingAccount,
@@ -180,23 +180,41 @@ def validate_checkout(checkout, metadata, customer_id):
             'Guardian pricing plan was not found.'
         )
 
-    if not account.customer_id or account.company_id:
+
+    # Verify that the billing account belongs
+    # to exactly one account type.
+
+    if bool(account.customer_id) == bool(account.company_id):
 
         raise ValueError(
-            'Only personal subscriptions are supported.'
+            'Invalid Guardian billing account ownership.'
         )
 
-    if account.stripe_customer_id != customer_id:
+
+    # Verify Stripe customer ownership.
+
+    if (
+        not customer_id
+        or account.stripe_customer_id != customer_id
+    ):
 
         raise ValueError(
             'Stripe customer ownership mismatch.'
         )
 
+
+    if price.billing_type != 'subscription':
+
+        raise ValueError(
+            'Unexpected billing plan type.'
+        )
+
+
+    # Metadata shared by both account types.
+
     expected = {
 
         'guardian_checkout_id': str(checkout.id),
-
-        'guardian_customer_id': account.customer_id,
 
         'guardian_billing_account_id': str(account.id),
 
@@ -206,6 +224,117 @@ def validate_checkout(checkout, metadata, customer_id):
 
     }
 
+
+    # =====================================================
+    # COMPANY SUBSCRIPTION
+    # =====================================================
+
+    if account.company_id:
+
+        company = db.session.get(
+            Company,
+            account.company_id
+        )
+
+        if not company:
+
+            raise ValueError(
+                'Guardian company no longer exists.'
+            )
+
+
+        if not price.seat_based:
+
+            raise ValueError(
+                'Company subscription requires seat-based pricing.'
+            )
+
+
+        if price.audience not in ('company', 'both'):
+
+            raise ValueError(
+                'Invalid company pricing plan.'
+            )
+
+
+        if not 1 <= checkout.quantity <= 100000:
+
+            raise ValueError(
+                'Invalid company subscription quantity.'
+            )
+
+
+        expected.update({
+
+            'guardian_account_type': 'company',
+
+            'guardian_company_id': account.company_id,
+
+            'guardian_customer_id': checkout.initiated_by,
+
+            'guardian_quantity': str(checkout.quantity)
+
+        })
+
+
+    # =====================================================
+    # PERSONAL SUBSCRIPTION
+    # =====================================================
+
+    else:
+
+        if checkout.initiated_by != account.customer_id:
+
+            raise ValueError(
+                'Checkout account ownership mismatch.'
+            )
+
+
+        if checkout.quantity != 1:
+
+            raise ValueError(
+                'Invalid personal subscription quantity.'
+            )
+
+
+        if not db.session.get(
+            Customer,
+            account.customer_id
+        ):
+
+            raise ValueError(
+                'Guardian customer no longer exists.'
+            )
+
+
+        if metadata.get('guardian_account_type') not in (
+            None,
+            'personal'
+        ):
+
+            raise ValueError(
+                'Invalid personal account metadata.'
+            )
+
+
+        if metadata.get('guardian_company_id'):
+
+            raise ValueError(
+                'Unexpected company ownership metadata.'
+            )
+
+
+        expected.update({
+
+            'guardian_customer_id': account.customer_id
+
+        })
+
+
+    # =====================================================
+    # FINAL METADATA VALIDATION
+    # =====================================================
+
     for key, value in expected.items():
 
         if metadata.get(key) != value:
@@ -214,31 +343,9 @@ def validate_checkout(checkout, metadata, customer_id):
                 f'Checkout metadata mismatch: {key}'
             )
 
-    if checkout.initiated_by != account.customer_id:
-
-        raise ValueError(
-            'Checkout account ownership mismatch.'
-        )
-
-    if checkout.quantity != 1:
-
-        raise ValueError(
-            'Invalid personal subscription quantity.'
-        )
-
-    if price.billing_type != 'subscription':
-
-        raise ValueError(
-            'Unexpected billing plan type.'
-        )
-
-    if not db.session.get(Customer, account.customer_id):
-
-        raise ValueError(
-            'Guardian customer no longer exists.'
-        )
 
     return account, price
+
 
 
 # =========================================================
@@ -486,9 +593,15 @@ def get_linked_license(context):
 
     item = context['item']
 
+    account = context['account']
+
+    price = context['price']
+
+
     if not item.license_id:
 
         return None
+
 
     license = License.query.filter_by(
 
@@ -496,22 +609,51 @@ def get_linked_license(context):
 
     ).with_for_update().one()
 
+
+    # Verify the license belongs to the correct
+    # billing account and software product.
+
     if (
 
         license.source != 'stripe'
 
         or license.kind != 'subscription'
 
-        or license.customer_id
-        != context['account'].customer_id
+        or license.customer_id != account.customer_id
 
-        or license.product != context['price'].product
+        or license.company_id != account.company_id
+
+        or license.product != price.product
 
     ):
 
         raise ValueError(
             'Linked license ownership mismatch.'
         )
+
+
+    # Personal licenses must always have one seat.
+
+    if account.customer_id:
+
+        if license.seat_count != 1:
+
+            raise ValueError(
+                'Invalid personal license seat count.'
+            )
+
+
+    # Company seat quantities must match the
+    # currently supported fixed subscription quantity.
+
+    if account.company_id:
+
+        if license.seat_count != item.quantity:
+
+            raise ValueError(
+                'Company license seat quantity mismatch.'
+            )
+
 
     return license
 
@@ -528,9 +670,40 @@ def update_license_access(context, allow_create=False):
 
     price = context['price']
 
+
     license = get_linked_license(context)
 
     before = snapshot(license) if license else None
+
+
+    # =====================================================
+    # LICENSE SEAT QUANTITY
+    # =====================================================
+
+    if account.company_id:
+
+        seat_count = item.quantity
+
+        if not 1 <= seat_count <= 100000:
+
+            raise ValueError(
+                'Invalid company license seat count.'
+            )
+
+    else:
+
+        seat_count = 1
+
+        if item.quantity != 1:
+
+            raise ValueError(
+                'Invalid personal subscription quantity.'
+            )
+
+
+    # =====================================================
+    # BILLING ACCESS EXPIRATION
+    # =====================================================
 
     access_until = item.paid_through
 
@@ -539,8 +712,11 @@ def update_license_access(context, allow_create=False):
         if subscription.grace_until and access_until:
 
             access_until = max(
+
                 access_until,
+
                 subscription.grace_until
+
             )
 
     elif subscription.status not in (
@@ -549,29 +725,46 @@ def update_license_access(context, allow_create=False):
     ):
 
         access_until = min(
+
             access_until or now(),
+
             now()
+
         )
 
+
     created = False
+
+
+    # =====================================================
+    # ISSUE NEW LICENSE
+    # =====================================================
 
     if not license:
 
         if not allow_create:
+
             return None
 
+
         if not access_until or access_until <= now():
+
             return None
+
 
         if subscription.status not in (
             'active',
             'past_due'
         ):
+
             return None
+
 
         license = License(
 
             customer_id=account.customer_id,
+
+            company_id=account.company_id,
 
             product=price.product,
 
@@ -579,7 +772,7 @@ def update_license_access(context, allow_create=False):
 
             source='stripe',
 
-            seat_count=1,
+            seat_count=seat_count,
 
             expires=access_until,
 
@@ -589,58 +782,106 @@ def update_license_access(context, allow_create=False):
 
         )
 
+
         db.session.add(license)
 
         db.session.flush()
+
 
         item.license_id = license.id
 
         created = True
 
+
+    # =====================================================
+    # UPDATE EXISTING LICENSE
+    # =====================================================
+
     else:
 
         # Never alter manual administrative flags.
-        # Stripe controls billing expiration only.
+        #
+        # Stripe controls billing expiration.
+        #
+        # Seat quantity changes will be handled
+        # by our company seat management system.
 
         if access_until:
 
             license.expires = access_until
 
         elif (
+
             license.expires is None
+
             or license.expires > now()
+
         ):
 
             license.expires = now()
 
+
     checkout.license_id = license.id
+
+
+    # =====================================================
+    # LICENSE AUDIT
+    # =====================================================
 
     after = snapshot(license)
 
+
     event_id = getattr(
+
         g,
+
         'stripe_billing_event_id',
+
         None
+
     )
 
+
     event_type = getattr(
+
         g,
+
         'stripe_billing_event_type',
+
         'subscription synchronization'
+
     )
+
 
     if created:
 
-        action = 'Stripe subscription license issued'
+        if account.company_id:
+
+            action = 'Stripe company subscription license issued'
+
+        else:
+
+            action = 'Stripe subscription license issued'
+
 
     elif before != after:
 
-        action = 'Stripe subscription license updated'
+        if account.company_id:
+
+            action = 'Stripe company subscription license updated'
+
+        else:
+
+            action = 'Stripe subscription license updated'
+
 
     else:
 
-        # Do not create audit entries when nothing changed.
+        # Do not create audit entries when
+        # nothing actually changed.
+
         return license
+
 
     reason = (
 
@@ -649,9 +890,15 @@ def update_license_access(context, allow_create=False):
         f'Subscription status: {subscription.status}. '
 
         f'Subscription ID: '
-        f'{subscription.stripe_subscription_id}.'
+        f'{subscription.stripe_subscription_id}. '
+
+        f'Account type: '
+        f'{"company" if account.company_id else "personal"}. '
+
+        f'Licensed seats: {seat_count}.'
 
     )
+
 
     record(
 
@@ -674,6 +921,7 @@ def update_license_access(context, allow_create=False):
         external_event_id=event_id
 
     )
+
 
     return license
 

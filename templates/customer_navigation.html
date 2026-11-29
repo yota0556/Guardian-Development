@@ -17,18 +17,25 @@
             {% if account_user.company_id %}
 
                 {% if account_user.role == 'member' %}
+
                     Employee
+
                 {% else %}
+
                     {{ account_user.role | capitalize }}
+
                 {% endif %}
 
             {% else %}
+
                 Personal account
+
             {% endif %}
 
         </span>
 
     </div>
+
 
     <form method="post"
           action="{{ url_for('accounts.logout') }}">
@@ -38,7 +45,9 @@
                value="{{ csrf_token() }}">
 
         <button class="company-action" type="submit">
+
             Sign out
+
         </button>
 
     </form>
@@ -50,6 +59,7 @@
 
 <nav class="customer-navigation"
      aria-label="Account navigation">
+
 
     <!-- Dashboard -->
 
@@ -89,28 +99,29 @@
 
     </a>
 
+
     <!-- My Software -->
 
     {% set software_active =
         endpoint.startswith('accounts.software_') %}
 
     <a href="{{ url_for('accounts.software_library') }}"
-    class="customer-nav-link
-            {% if software_active %}active{% endif %}"
-    {% if software_active %}
-        aria-current="location"
-    {% endif %}>
+       class="customer-nav-link
+              {% if software_active %}active{% endif %}"
+       {% if software_active %}
+           aria-current="location"
+       {% endif %}>
 
         <svg xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true">
+             width="18"
+             height="18"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
 
             <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
 
@@ -123,6 +134,7 @@
         <span>My Software</span>
 
     </a>
+
 
     <!-- Account management -->
 
@@ -160,14 +172,31 @@
     </a>
 
 
-    <!-- Billing -->
+    <!-- Personal and company billing -->
 
-    {% if not account_user.company_id %}
+    {% if not account_user.company_id
+          or account_user.role in ('owner', 'admin') %}
 
-        {% set billing_active =
-            endpoint.startswith('accounts.billing_') %}
+        {% if account_user.company_id %}
 
-        <a href="{{ url_for('accounts.billing_store') }}"
+            {% set billing_endpoint =
+                'accounts.company_billing_store' %}
+
+            {% set billing_active =
+                endpoint.startswith('accounts.company_billing_') %}
+
+        {% else %}
+
+            {% set billing_endpoint =
+                'accounts.billing_store' %}
+
+            {% set billing_active =
+                endpoint.startswith('accounts.billing_') %}
+
+        {% endif %}
+
+
+        <a href="{{ url_for(billing_endpoint) }}"
            class="customer-nav-link
                   {% if billing_active %}active{% endif %}"
            {% if billing_active %}
@@ -208,7 +237,8 @@
 
         {% set company_active =
             endpoint == 'accounts.company_dashboard'
-            or endpoint.startswith('accounts.employee') %}
+            or endpoint.startswith('accounts.employee')
+            or endpoint.startswith('accounts.company_license') %}
 
         <a href="{{ url_for('accounts.company_dashboard') }}"
            class="customer-nav-link
