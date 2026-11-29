@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block title %}Administration{% endblock %}
@@ -31,13 +32,16 @@
                 Dashboard
 
             </a>
-            
+
+
+            <!-- Customers -->
+
             <a href="{{ url_for('admin.customers') }}"
-                class="admin-btn {{ 'active' if request.endpoint in (
-                    'admin.customers',
-                    'admin.customer_detail',
-                    'admin.company_detail'
-                ) else '' }}">
+               class="admin-btn {{ 'active' if request.endpoint in (
+                   'admin.customers',
+                   'admin.customer_detail',
+                   'admin.company_detail'
+               ) else '' }}">
 
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="9" cy="7" r="3"/>
@@ -50,7 +54,40 @@
 
             </a>
 
-            <a class="admin-btn" href="{{ url_for('admin.licenses') }}">Licenses</a>
+
+            <!-- Licenses -->
+
+            <a href="{{ url_for('admin.licenses') }}"
+               class="admin-btn {{ 'active' if request.endpoint and 'license' in request.endpoint and request.endpoint.startswith('admin.') else '' }}">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="8" cy="15" r="5"/>
+                    <path d="M11.5 11.5L21 2"/>
+                    <path d="M17 6l3 3"/>
+                    <path d="M14 9l3 3"/>
+                </svg>
+
+                Licenses
+
+            </a>
+
+
+            <!-- Billing -->
+
+            <a href="{{ url_for('admin.billing_dashboard') }}"
+               class="admin-btn {{ 'active' if request.endpoint and request.endpoint.startswith('admin.billing_') else '' }}">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <path d="M2 10h20"/>
+                    <path d="M6 15h4"/>
+                </svg>
+
+                Billing
+
+            </a>
+
+
             <!-- New Product -->
 
             <a href="{{ url_for('admin.edit_product') }}"

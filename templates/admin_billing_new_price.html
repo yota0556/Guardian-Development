@@ -1,0 +1,292 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}New Pricing Plan | Guardian Development{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/billing_admin.css') }}">
+
+<div class="ba-page">
+
+    <a class="ba-back"
+       href="{{ url_for('admin.billing_dashboard') }}">
+        &larr; Back to pricing
+    </a>
+
+    <div class="ba-heading">
+
+        <div>
+            <span class="ba-eyebrow">BILLING MANAGEMENT</span>
+            <h1>New pricing plan</h1>
+            <p>Configure pricing for a Guardian product.</p>
+        </div>
+
+    </div>
+
+    <form method="post" class="ba-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <section class="ba-panel">
+
+            <div class="ba-panel-heading">
+                <h2>Product information</h2>
+            </div>
+
+            <div class="ba-panel-body ba-form-grid">
+
+                <div class="ba-field">
+
+                    <label for="product">Product</label>
+
+                    <select name="product"
+                            id="product"
+                            required>
+
+                        <option value="">
+                            Select a product
+                        </option>
+
+                        {% for product in products %}
+
+                        <option value="{{ product.slug }}"
+                            {{ 'selected' if request.form.get('product') == product.slug }}>
+
+                            {{ product_name(product) }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="ba-field">
+
+                    <label for="name">Plan name</label>
+
+                    <input type="text"
+                           id="name"
+                           name="name"
+                           maxlength="150"
+                           value="{{ request.form.get('name', '') }}"
+                           placeholder="Monthly subscription"
+                           required>
+
+                </div>
+
+                <div class="ba-field">
+
+                    <label for="audience">Account eligibility</label>
+
+                    <select id="audience" name="audience">
+
+                        <option value="both"
+                            {{ 'selected' if request.form.get('audience', 'both') == 'both' }}>
+                            Personal and company
+                        </option>
+
+                        <option value="personal"
+                            {{ 'selected' if request.form.get('audience') == 'personal' }}>
+                            Personal only
+                        </option>
+
+                        <option value="company"
+                            {{ 'selected' if request.form.get('audience') == 'company' }}>
+                            Company only
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="ba-panel">
+
+            <div class="ba-panel-heading">
+                <h2>Pricing configuration</h2>
+            </div>
+
+            <div class="ba-panel-body ba-form-grid">
+
+                <div class="ba-field">
+
+                    <label for="billing_type">Billing type</label>
+
+                    <select name="billing_type"
+                            id="billing_type">
+
+                        <option value="subscription"
+                            {{ 'selected' if request.form.get('billing_type', 'subscription') == 'subscription' }}>
+                            Subscription
+                        </option>
+
+                        <option value="one_time"
+                            {{ 'selected' if request.form.get('billing_type') == 'one_time' }}>
+                            One-time purchase
+                        </option>
+
+                        <option value="free"
+                            {{ 'selected' if request.form.get('billing_type') == 'free' }}>
+                            Free
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="ba-field">
+
+                    <label for="amount">Price</label>
+
+                    <div class="ba-input-group">
+
+                        <span>$</span>
+
+                        <input type="number"
+                               name="amount"
+                               id="amount"
+                               min="0"
+                               max="999999.99"
+                               step="0.01"
+                               value="{{ request.form.get('amount', '10.00') }}"
+                               required>
+
+                    </div>
+
+                    <small>
+                        For seat-based plans, this is the price per seat.
+                    </small>
+
+                </div>
+
+                <div class="ba-field">
+
+                    <label for="currency">Currency</label>
+
+                    <select name="currency" id="currency">
+                        <option value="usd">USD — US Dollar</option>
+                    </select>
+
+                </div>
+
+                <div class="ba-field">
+
+                    <label for="interval">Billing interval</label>
+
+                    <select name="interval" id="interval">
+
+                        <option value="month"
+                            {{ 'selected' if request.form.get('interval', 'month') == 'month' }}>
+                            Monthly
+                        </option>
+
+                        <option value="year"
+                            {{ 'selected' if request.form.get('interval') == 'year' }}>
+                            Annually
+                        </option>
+
+                    </select>
+
+                    <small>Applies to subscriptions only.</small>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="ba-panel">
+
+            <div class="ba-panel-heading">
+                <h2>Company licensing</h2>
+                <p>Configure optional per-seat pricing.</p>
+            </div>
+
+            <div class="ba-panel-body">
+
+                <label class="ba-check">
+
+                    <input type="checkbox"
+                           name="seat_based"
+                           value="1"
+                           {{ 'checked' if request.form.get('seat_based') == '1' }}>
+
+                    Enable per-seat pricing
+
+                </label>
+
+                <p class="ba-help">
+                    Per-seat pricing requires company-only eligibility.
+                </p>
+
+                <div class="ba-form-grid">
+
+                    <div class="ba-field">
+
+                        <label for="minimum_seats">Minimum seats</label>
+
+                        <input type="number"
+                               id="minimum_seats"
+                               name="minimum_seats"
+                               min="1"
+                               max="1000"
+                               value="{{ request.form.get('minimum_seats', '1') }}">
+
+                    </div>
+
+                    <div class="ba-field">
+
+                        <label for="maximum_seats">Maximum seats</label>
+
+                        <input type="number"
+                               id="maximum_seats"
+                               name="maximum_seats"
+                               min="1"
+                               max="1000"
+                               value="{{ request.form.get('maximum_seats', '100') }}">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <div class="ba-notice">
+
+            This plan will be saved as a draft.
+            Nothing will be created in Stripe until you publish it.
+
+        </div>
+
+        <div class="ba-actions">
+
+            <a class="ba-btn"
+               href="{{ url_for('admin.billing_dashboard') }}">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="ba-btn ba-primary">
+
+                Create pricing plan
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

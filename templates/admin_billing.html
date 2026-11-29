@@ -1,0 +1,226 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}Billing | Guardian Development{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/billing_admin.css') }}">
+
+<div class="ba-page">
+
+    <div class="ba-heading">
+
+        <div>
+            <span class="ba-eyebrow">BILLING MANAGEMENT</span>
+            <h1>Product pricing</h1>
+            <p>Manage pricing plans and Stripe integration.</p>
+        </div>
+
+        <a class="ba-btn ba-primary"
+           href="{{ url_for('admin.billing_new_price') }}">
+            + New price
+        </a>
+
+    </div>
+
+    <div class="ba-connection">
+
+        <div>
+            <span>Stripe configuration</span>
+
+            <strong class="ba-purple">
+                {{ stripe_mode|capitalize }} mode
+            </strong>
+        </div>
+
+        <div>
+            <span>Public checkout</span>
+
+            <strong>
+                {{ 'Enabled' if billing_enabled else 'Disabled' }}
+            </strong>
+        </div>
+
+        <form method="post"
+              action="{{ url_for('admin.billing_test_connection') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="ba-btn" type="submit">
+                Test connection
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="ba-stats">
+
+        <div class="ba-stat">
+            <span>Total plans</span>
+            <strong>{{ stats.total }}</strong>
+        </div>
+
+        <div class="ba-stat">
+            <span>Active plans</span>
+            <strong>{{ stats.active }}</strong>
+        </div>
+
+        <div class="ba-stat">
+            <span>Subscription plans</span>
+            <strong>{{ stats.subscriptions }}</strong>
+        </div>
+
+        <div class="ba-stat">
+            <span>Paid drafts</span>
+            <strong>{{ stats.drafts }}</strong>
+        </div>
+
+    </div>
+
+    <section class="ba-panel">
+
+        <div class="ba-panel-heading">
+
+            <h2>Pricing plans</h2>
+
+            <p>Manage available product pricing.</p>
+
+        </div>
+
+        {% if prices %}
+
+        <div class="ba-table-wrap">
+
+            <table class="ba-table">
+
+                <thead>
+                    <tr>
+                        <th>Product / Plan</th>
+                        <th>Price</th>
+                        <th>Audience</th>
+                        <th>Status</th>
+                        <th>Visibility</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for price in prices %}
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ products.get(price.product, price.product) }}
+                            </strong>
+
+                            <small>{{ price.name }}</small>
+                        </td>
+
+                        <td>
+
+                            {% if price.billing_type == 'free' %}
+
+                                <strong>Free</strong>
+
+                            {% else %}
+
+                                <strong>
+                                    ${{ "%.2f"|format(price.amount / 100) }}
+                                </strong>
+
+                                {% if price.interval %}
+                                    / {{ price.interval }}
+                                {% endif %}
+
+                                {% if price.seat_based %}
+                                    <small>Per seat</small>
+                                {% endif %}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ price.audience|capitalize }}
+                        </td>
+
+                        <td>
+
+                            {% if price.active %}
+
+                                <span class="ba-badge ba-green">
+                                    Active
+                                </span>
+
+                            {% elif price.stripe_price_id %}
+
+                                <span class="ba-badge ba-red">
+                                    Retired
+                                </span>
+
+                            {% else %}
+
+                                <span class="ba-badge ba-yellow">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ 'Visible' if price.visible else 'Hidden' }}
+                        </td>
+
+                        <td>
+
+                            <a class="ba-btn"
+                               href="{{ url_for('admin.billing_price_detail', price_id=price.id) }}">
+
+                                Manage
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="ba-empty">
+
+            <h3>No pricing plans yet</h3>
+
+            <p>Create your first product pricing plan.</p>
+
+            <a class="ba-btn ba-primary"
+               href="{{ url_for('admin.billing_new_price') }}">
+
+                Create pricing plan
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

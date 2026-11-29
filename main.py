@@ -7,6 +7,8 @@ from management import (init, catalog, db, Release, limiter, latest_stable_relea
 import licensing
 from accounts import accounts
 import customer_admin
+import billing
+import billing_admin
 
 load_dotenv(Path(__file__).with_name('.env'))
 app = Flask(__name__)

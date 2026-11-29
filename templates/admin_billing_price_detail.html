@@ -1,0 +1,291 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}Pricing Plan | Guardian Development{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/billing_admin.css') }}">
+
+<div class="ba-page">
+
+    <a class="ba-back"
+       href="{{ url_for('admin.billing_dashboard') }}">
+        &larr; Back to pricing
+    </a>
+
+    <div class="ba-heading">
+
+        <div>
+
+            <span class="ba-eyebrow">
+                PRICING PLAN #{{ price.id }}
+            </span>
+
+            <h1>{{ price.name }}</h1>
+
+            <p>
+                {{ product_name(product) if product else price.product }}
+            </p>
+
+        </div>
+
+        {% if price.active %}
+
+            <span class="ba-badge ba-green">Active</span>
+
+        {% elif price.stripe_price_id %}
+
+            <span class="ba-badge ba-red">Retired</span>
+
+        {% else %}
+
+            <span class="ba-badge ba-yellow">Inactive</span>
+
+        {% endif %}
+
+    </div>
+
+    <div class="ba-detail-grid">
+
+        <section class="ba-panel">
+
+            <div class="ba-panel-heading">
+                <h2>Pricing information</h2>
+            </div>
+
+            <div class="ba-panel-body">
+
+                <div class="ba-large-price">
+
+                    {% if price.billing_type == 'free' %}
+
+                        Free
+
+                    {% else %}
+
+                        ${{ "%.2f"|format(price.amount / 100) }}
+
+                        {% if price.interval %}
+                            <small>/ {{ price.interval }}</small>
+                        {% endif %}
+
+                        {% if price.seat_based %}
+                            <small>per seat</small>
+                        {% endif %}
+
+                    {% endif %}
+
+                </div>
+
+                <dl class="ba-details">
+
+                    <dt>Billing type</dt>
+                    <dd>
+                        {{ price.billing_type.replace('_', ' ')|capitalize }}
+                    </dd>
+
+                    <dt>Currency</dt>
+                    <dd>{{ price.currency|upper }}</dd>
+
+                    <dt>Audience</dt>
+                    <dd>{{ price.audience|capitalize }}</dd>
+
+                    <dt>Seat-based</dt>
+                    <dd>{{ 'Yes' if price.seat_based else 'No' }}</dd>
+
+                    {% if price.seat_based %}
+
+                    <dt>Minimum seats</dt>
+                    <dd>{{ price.minimum_seats }}</dd>
+
+                    <dt>Maximum seats</dt>
+                    <dd>{{ price.maximum_seats }}</dd>
+
+                    {% endif %}
+
+                    <dt>Visibility</dt>
+                    <dd>{{ 'Visible' if price.visible else 'Hidden' }}</dd>
+
+                    <dt>Created</dt>
+                    <dd>{{ price.created.strftime('%Y-%m-%d %H:%M') }} UTC</dd>
+
+                </dl>
+
+            </div>
+
+        </section>
+
+        <section class="ba-panel">
+
+            <div class="ba-panel-heading">
+                <h2>Stripe integration</h2>
+            </div>
+
+            <div class="ba-panel-body">
+
+                {% if price.billing_type == 'free' %}
+
+                    <div class="ba-notice">
+                        Free plans do not require a Stripe product or price.
+                    </div>
+
+                {% else %}
+
+                    <dl class="ba-details">
+
+                        <dt>Environment</dt>
+                        <dd>{{ stripe_mode|capitalize }}</dd>
+
+                        <dt>Stripe product</dt>
+                        <dd class="ba-mono">
+                            {{ price.stripe_product_id or 'Not created' }}
+                        </dd>
+
+                        <dt>Stripe price</dt>
+                        <dd class="ba-mono">
+                            {{ price.stripe_price_id or 'Not created' }}
+                        </dd>
+
+                    </dl>
+
+                    {% if price.stripe_product_id and stripe_mode == 'test' %}
+
+                    <a class="ba-btn"
+                       href="https://dashboard.stripe.com/test/products/{{ price.stripe_product_id }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+
+                        View in Stripe
+
+                    </a>
+
+                    {% endif %}
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <section class="ba-panel">
+
+        <div class="ba-panel-heading">
+
+            <h2>Plan management</h2>
+
+            <p>Manage availability for new customers.</p>
+
+        </div>
+
+        <div class="ba-panel-body">
+
+            {% if not price.active %}
+
+                <p class="ba-help">
+
+                    Publishing makes this pricing plan active.
+                    Paid plans will be synchronized with Stripe.
+
+                </p>
+
+                <form method="post"
+                      action="{{ url_for('admin.billing_price_action', price_id=price.id) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="action"
+                           value="publish">
+
+                    <label class="ba-check">
+
+                        <input type="checkbox" required>
+
+                        I confirm that this pricing plan is correct.
+
+                    </label>
+
+                    <button type="submit"
+                            class="ba-btn ba-primary">
+
+                        {{ 'Reactivate plan' if price.stripe_price_id else 'Publish pricing plan' }}
+
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <div class="ba-actions ba-actions-left">
+
+                    <form method="post"
+                          action="{{ url_for('admin.billing_price_action', price_id=price.id) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="{{ 'hide' if price.visible else 'show' }}">
+
+                        <button type="submit" class="ba-btn">
+
+                            {{ 'Hide pricing plan' if price.visible else 'Show pricing plan' }}
+
+                        </button>
+
+                    </form>
+
+                    <form method="post"
+                          action="{{ url_for('admin.billing_price_action', price_id=price.id) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="retire">
+
+                        <button type="submit"
+                                class="ba-btn ba-danger">
+
+                            Retire pricing plan
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+                <p class="ba-help">
+
+                    Retiring a pricing plan prevents new purchases
+                    without cancelling existing subscriptions.
+
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    <div class="ba-notice">
+
+        Pricing amounts cannot be edited after creation.
+        Create a replacement pricing plan to change the price
+        for future customers.
+
+    </div>
+
+</div>
+
+{% endblock %}
