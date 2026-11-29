@@ -13,4 +13,4 @@ pyotp>=2.9,<3
 packaging>=24
 redis>=5
 qrcode[pil]>=8.0,<9
-stripe
+stripe==17.1.0
