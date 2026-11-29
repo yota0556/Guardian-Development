@@ -284,7 +284,6 @@ def publish_price(price):
         stripe_product = client.v1.products.create(
 
             {
-
                 'id': stripe_product_id,
 
                 'name': product_name(product),
@@ -292,7 +291,6 @@ def publish_price(price):
                 'metadata': {
                     'guardian_product': product.slug
                 }
-
             },
 
             options={
@@ -302,8 +300,11 @@ def publish_price(price):
 
         )
 
+    # Convert Stripe metadata into a Python dictionary.
+    product_metadata = stripe_product.metadata.to_dict()
+
     if (
-        stripe_product.metadata.get('guardian_product')
+        product_metadata.get('guardian_product')
         != product.slug
     ):
 
@@ -327,11 +328,14 @@ def publish_price(price):
             price.stripe_price_id
         )
 
+        # Convert Stripe metadata into a Python dictionary.
+        price_metadata = existing.metadata.to_dict()
+
         if (
             existing.product != stripe_product.id
             or existing.unit_amount != price.amount
             or existing.currency != price.currency
-            or existing.metadata.get('guardian_price_id')
+            or price_metadata.get('guardian_price_id')
                 != str(price.id)
         ):
 
