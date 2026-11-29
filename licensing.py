@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from flask import request, render_template, redirect, url_for, abort, g, jsonify
 from flask_login import login_required, current_user
-from sqlalchemy import or_
+from sqlalchemy import or_, and_, case, cast, String
 from management import db, admin, Product, limiter
 from accounts import Customer, Company, accounts, company_admin, CompanyCode
 
@@ -77,12 +77,8 @@ def licenses():
         holder = request.form.get('holder', '')
         seats = request.form.get('seats', 1, type=int)
 
-        # Validate license type and seat count.
-
         if kind not in KINDS or not 1 <= seats <= 100000:
             abort(400)
-
-        # Validate product.
 
         if product and not db.session.get(Product, product):
             abort(400)
@@ -90,18 +86,22 @@ def licenses():
         customer = None
         company = None
 
-        # Resolve the selected license holder.
-
         if holder.startswith('person:'):
 
-            customer = db.session.get(Customer, holder[7:])
+            customer = db.session.get(
+                Customer,
+                holder[7:]
+            )
 
             if not customer or customer.company_id or seats != 1:
                 abort(400)
 
         elif holder.startswith('company:'):
 
-            company = db.session.get(Company, holder[8:])
+            company = db.session.get(
+                Company,
+                holder[8:]
+            )
 
             if not company:
                 abort(400)
@@ -110,35 +110,44 @@ def licenses():
 
             abort(400)
 
-        # Only personal developer licenses can cover all products.
-
-        if not product and (kind != 'developer' or not customer):
+        if not product and (
+            kind != 'developer' or not customer
+        ):
             abort(400)
-
-        # Validate expiration.
 
         raw = request.form.get('expires', '').strip()
 
         try:
 
-            expires = datetime.fromisoformat(raw) if raw else None
+            expires = (
+                datetime.fromisoformat(raw)
+                if raw else None
+            )
 
         except ValueError:
 
             abort(400)
 
         if expires and (
-            expires.tzinfo is not None or expires <= now()
+            expires.tzinfo is not None
+            or expires <= now()
         ):
             abort(400)
 
-        if kind in ('trial', 'tester', 'subscription') and not expires:
+        if kind in (
+            'trial',
+            'tester',
+            'subscription'
+        ) and not expires:
+
             abort(400)
 
-        if kind in ('lifetime', 'developer') and expires:
-            abort(400)
+        if kind in (
+            'lifetime',
+            'developer'
+        ) and expires:
 
-        # Create the license.
+            abort(400)
 
         lic = License(
             customer_id=customer.id if customer else None,
@@ -162,59 +171,13 @@ def licenses():
 
         return redirect(url_for('admin.licenses'))
 
-    # ---------------------------------------------------------
-    # Load recent licenses.
-    # ---------------------------------------------------------
-
-    recent_licenses = (
-        License.query
-        .order_by(License.id.desc())
-        .limit(200)
-        .all()
-    )
-
-    # Only retrieve accounts associated with displayed licenses.
-
-    customer_ids = {
-        lic.customer_id
-        for lic in recent_licenses
-        if lic.customer_id
-    }
-
-    company_ids = {
-        lic.company_id
-        for lic in recent_licenses
-        if lic.company_id
-    }
-
-    people = (
-        Customer.query
-        .filter(Customer.id.in_(customer_ids))
-        .order_by(Customer.email)
-        .all()
-        if customer_ids else []
-    )
-
-    companies = (
-        Company.query
-        .filter(Company.id.in_(company_ids))
-        .order_by(Company.name)
-        .all()
-        if company_ids else []
-    )
-
-    products = (
-        Product.query
-        .order_by(Product.slug)
-        .all()
-    )
+    context = license_search_context()
 
     return render_template(
         'admin_licenses.html',
-        licenses=recent_licenses,
-        people=people,
-        companies=companies,
-        products=products,
+        **context,
+        stats=license_statistics(),
+        products=Product.query.order_by(Product.slug).all(),
         kinds=KINDS
     )
 
@@ -377,3 +340,319 @@ def search_license_holders():
         item.pop('_exact', None)
 
     return respond(results)
+
+def license_statistics():
+
+    current_time = now()
+
+    active_condition = and_(
+        License.revoked.is_(False),
+        or_(
+            License.expires.is_(None),
+            License.expires > current_time
+        )
+    )
+
+    return {
+        'total': License.query.count(),
+
+        'active': License.query.filter(
+            active_condition
+        ).count(),
+
+        'manual': License.query.filter_by(
+            source='manual'
+        ).count(),
+
+        'company': License.query.filter(
+            License.company_id.isnot(None)
+        ).count(),
+
+        'revoked': License.query.filter_by(
+            revoked=True
+        ).count(),
+
+        'expired': License.query.filter(
+            License.revoked.is_(False),
+            License.expires.isnot(None),
+            License.expires <= current_time
+        ).count()
+    }
+
+def license_search_context():
+
+    search = request.args.get('q', '').strip()[:150]
+    status = request.args.get('status', '').strip()
+    product = request.args.get('product', '').strip()
+    kind = request.args.get('kind', '').strip()
+
+    page = request.args.get('page', 1, type=int)
+    page = max(1, min(page, 1000000))
+
+    current_time = now()
+
+    query = (
+        License.query
+        .outerjoin(
+            Customer,
+            License.customer_id == Customer.id
+        )
+        .outerjoin(
+            Company,
+            License.company_id == Company.id
+        )
+        .outerjoin(
+            CompanyCode,
+            CompanyCode.company_id == Company.id
+        )
+        .outerjoin(
+            Product,
+            License.product == Product.slug
+        )
+    )
+
+    # Search the entire license database.
+
+    if search:
+
+        escaped = (
+            search.replace('\\', '\\\\')
+                  .replace('%', '\\%')
+                  .replace('_', '\\_')
+        )
+
+        pattern = f'%{escaped}%'
+
+        conditions = [
+
+            Customer.name.ilike(pattern, escape='\\'),
+
+            Customer.username.ilike(pattern, escape='\\'),
+
+            Customer.email.ilike(pattern, escape='\\'),
+
+            Company.name.ilike(pattern, escape='\\'),
+
+            CompanyCode.code.ilike(pattern, escape='\\'),
+
+            Product.slug.ilike(pattern, escape='\\'),
+
+            Product.data['name'].as_string().ilike(
+                pattern,
+                escape='\\'
+            ),
+
+            License.kind.ilike(pattern, escape='\\'),
+
+            License.source.ilike(pattern, escape='\\')
+        ]
+
+        # Allow searching by license ID, including #123.
+
+        license_number = search.removeprefix('#')
+
+        if license_number.isascii() and license_number.isdigit():
+
+            if len(license_number) <= 10:
+
+                numeric_id = int(license_number)
+
+                if numeric_id <= 2147483647:
+
+                    conditions.append(
+                        License.id == numeric_id
+                    )
+
+        if search.casefold() == 'all products':
+
+            conditions.append(
+                License.product.is_(None)
+            )
+
+        query = query.filter(or_(*conditions))
+
+    # Filter by license status.
+
+    if status == 'active':
+
+        query = query.filter(
+            License.revoked.is_(False),
+            or_(
+                License.expires.is_(None),
+                License.expires > current_time
+            )
+        )
+
+    elif status == 'expired':
+
+        query = query.filter(
+            License.revoked.is_(False),
+            License.expires.isnot(None),
+            License.expires <= current_time
+        )
+
+    elif status == 'revoked':
+
+        query = query.filter(
+            License.revoked.is_(True)
+        )
+
+    # Filter by product.
+
+    if product == '__all_products__':
+
+        query = query.filter(
+            License.product.is_(None)
+        )
+
+    elif product:
+
+        query = query.filter(
+            License.product == product
+        )
+
+    # Filter by license type.
+
+    if kind in KINDS:
+
+        query = query.filter(
+            License.kind == kind
+        )
+
+    # Always display newest licenses first.
+
+    query = query.order_by(
+        License.created.desc(),
+        License.id.desc()
+    )
+
+    pagination = query.paginate(
+        page=page,
+        per_page=10,
+        error_out=False
+    )
+
+    # Handle a page that no longer exists.
+
+    if pagination.pages and page > pagination.pages:
+
+        pagination = query.paginate(
+            page=pagination.pages,
+            per_page=10,
+            error_out=False
+        )
+
+    licenses = pagination.items
+
+    customer_ids = {
+        lic.customer_id
+        for lic in licenses
+        if lic.customer_id
+    }
+
+    company_ids = {
+        lic.company_id
+        for lic in licenses
+        if lic.company_id
+    }
+
+    product_ids = {
+        lic.product
+        for lic in licenses
+        if lic.product
+    }
+
+    people = (
+        Customer.query
+        .filter(Customer.id.in_(customer_ids))
+        .all()
+        if customer_ids else []
+    )
+
+    companies = (
+        Company.query
+        .filter(Company.id.in_(company_ids))
+        .all()
+        if company_ids else []
+    )
+
+    license_products = (
+        Product.query
+        .filter(Product.slug.in_(product_ids))
+        .all()
+        if product_ids else []
+    )
+
+    company_codes = (
+        CompanyCode.query
+        .filter(CompanyCode.company_id.in_(company_ids))
+        .all()
+        if company_ids else []
+    )
+
+    return {
+
+        'licenses': licenses,
+
+        'pagination': pagination,
+
+        'people': {
+            person.id: person
+            for person in people
+        },
+
+        'companies': {
+            company.id: company
+            for company in companies
+        },
+
+        'company_codes': {
+            item.company_id: item.code
+            for item in company_codes
+        },
+
+        'license_products': {
+            item.slug: item
+            for item in license_products
+        },
+
+        'search': search,
+
+        'status_filter': status,
+
+        'product_filter': product,
+
+        'kind_filter': kind
+    }
+
+@admin.get('/licenses/search')
+@login_required
+@limiter.limit('120 per minute')
+def search_licenses():
+
+    context = license_search_context()
+
+    html = render_template(
+        'admin_license_results.html',
+        **context
+    )
+
+    pagination = context['pagination']
+
+    response = jsonify({
+
+        'html': html,
+
+        'total': pagination.total,
+
+        'page': pagination.page,
+
+        'pages': pagination.pages,
+
+        'per_page': pagination.per_page
+
+    })
+
+    response.headers['Cache-Control'] = 'no-store, private'
+
+    return response

@@ -1,0 +1,370 @@
+<div class="guardian-license-results-summary">
+
+    {% if pagination.total %}
+
+        <span>
+            Showing
+            {{ ((pagination.page - 1) * pagination.per_page) + 1 }}
+            –
+            {{ ((pagination.page - 1) * pagination.per_page) + licenses|length }}
+            of {{ pagination.total }} licenses
+        </span>
+
+    {% else %}
+
+        <span>0 matching licenses</span>
+
+    {% endif %}
+
+    <span>Newest first</span>
+
+</div>
+
+
+{% for l in licenses %}
+
+    {% set person = people.get(l.customer_id) %}
+    {% set company = companies.get(l.company_id) %}
+    {% set product = license_products.get(l.product) %}
+
+    {% if person %}
+
+        {% set holder_name = person.name %}
+        {% set holder_detail = person.email %}
+
+    {% elif company %}
+
+        {% set holder_name = company.name %}
+
+        {% set code = company_codes.get(company.id) %}
+
+        {% set holder_detail = 'Company ID: ' ~ code if code else 'Company account' %}
+
+    {% else %}
+
+        {% set holder_name = 'Unknown account' %}
+        {% set holder_detail = '' %}
+
+    {% endif %}
+
+
+    <div class="guardian-license-card guardian-license-record">
+
+        <div class="guardian-license-record-header">
+
+            <div class="guardian-license-record-identity">
+
+                <div class="guardian-license-avatar">
+
+                    {{ holder_name[0]|upper }}
+
+                </div>
+
+                <div>
+
+                    <h3>{{ holder_name }}</h3>
+
+                    <p class="muted">
+
+                        {{ holder_detail }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            {% if l.revoked %}
+
+                <span class="guardian-license-status status-revoked">
+                    Revoked
+                </span>
+
+            {% elif l.active %}
+
+                <span class="guardian-license-status status-active">
+                    Active
+                </span>
+
+            {% else %}
+
+                <span class="guardian-license-status status-expired">
+                    Expired
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="guardian-license-record-details">
+
+            <div>
+
+                <span>License ID</span>
+
+                <strong>#{{ l.id }}</strong>
+
+            </div>
+
+            <div>
+
+                <span>Product</span>
+
+                <strong>
+
+                    {% if product %}
+
+                        {{ product.data.get('name', product.slug) }}
+
+                    {% else %}
+
+                        {{ l.product or 'All products' }}
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>License type</span>
+
+                <strong>{{ l.kind|capitalize }}</strong>
+
+            </div>
+
+            <div>
+
+                <span>Source</span>
+
+                <strong>{{ l.source|capitalize }}</strong>
+
+            </div>
+
+            <div>
+
+                <span>Seats</span>
+
+                <strong>{{ l.seat_count }}</strong>
+
+            </div>
+
+            <div>
+
+                <span>Expiration</span>
+
+                <strong>
+
+                    {% if l.expires %}
+
+                        {{ l.expires.strftime('%b %d, %Y') }}
+
+                    {% else %}
+
+                        Never
+
+                    {% endif %}
+
+                </strong>
+
+                {% if l.expires %}
+
+                    <small>
+                        {{ l.expires.strftime('%H:%M') }} UTC
+                    </small>
+
+                {% endif %}
+
+            </div>
+
+            <div>
+
+                <span>Created</span>
+
+                <strong>
+                    {{ l.created.strftime('%b %d, %Y') }}
+                </strong>
+
+                <small>
+                    {{ l.created.strftime('%H:%M') }} UTC
+                </small>
+
+            </div>
+
+            <div>
+
+                <span>Account type</span>
+
+                <strong>
+                    {{ 'Company' if l.company_id else 'Personal' }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        {% if not l.revoked and l.source == 'manual' %}
+
+            <div class="guardian-license-record-footer">
+
+                <span class="muted">
+                    Manually managed entitlement
+                </span>
+
+                <form method="post"
+                      action="{{ url_for('admin.revoke_license', lid=l.id) }}"
+                      onsubmit="return confirm('Permanently revoke this license? This action cannot be undone.');">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="admin-btn admin-btn-danger"
+                            type="submit">
+
+                        Revoke license
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+{% else %}
+
+    <div class="guardian-license-empty">
+
+        <div class="guardian-license-icon">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.6"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-4-4"/>
+                <path d="m9 9 4 4m0-4-4 4"/>
+
+            </svg>
+
+        </div>
+
+        <h3>No matching licenses</h3>
+
+        <p class="muted">
+
+            {% if search or status_filter or product_filter or kind_filter %}
+
+                Try adjusting your search or clearing the filters.
+
+            {% else %}
+
+                No software licenses have been created yet.
+
+            {% endif %}
+
+        </p>
+
+    </div>
+
+{% endfor %}
+
+
+{% if pagination.pages > 1 %}
+
+    <div class="guardian-license-pagination">
+
+        <span class="guardian-license-page-info">
+
+            Page {{ pagination.page }} of {{ pagination.pages }}
+
+        </span>
+
+        <div class="guardian-license-page-buttons">
+
+            <button type="button"
+                    class="guardian-license-page-button"
+                    data-page="{{ pagination.prev_num or 1 }}"
+                    aria-label="Previous page"
+                    {% if not pagination.has_prev %}disabled{% endif %}>
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="m15 18-6-6 6-6"/>
+
+                </svg>
+
+            </button>
+
+
+            {% for number in pagination.iter_pages(
+                left_edge=1,
+                left_current=2,
+                right_current=2,
+                right_edge=1
+            ) %}
+
+                {% if number %}
+
+                    <button type="button"
+                            class="guardian-license-page-button
+                            {% if number == pagination.page %}active{% endif %}"
+                            data-page="{{ number }}"
+                            {% if number == pagination.page %}
+                                aria-current="page"
+                                disabled
+                            {% endif %}>
+
+                        {{ number }}
+
+                    </button>
+
+                {% else %}
+
+                    <span class="guardian-license-page-ellipsis">
+                        ...
+                    </span>
+
+                {% endif %}
+
+            {% endfor %}
+
+
+            <button type="button"
+                    class="guardian-license-page-button"
+                    data-page="{{ pagination.next_num or pagination.page }}"
+                    aria-label="Next page"
+                    {% if not pagination.has_next %}disabled{% endif %}>
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="m9 18 6-6-6-6"/>
+
+                </svg>
+
+            </button>
+
+        </div>
+
+    </div>
+
+{% endif %}

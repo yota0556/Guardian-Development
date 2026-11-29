@@ -4,8 +4,6 @@
 
 <div class="guardian-licensing">
 
-    <!-- Page heading -->
-
     <div class="guardian-license-heading">
 
         <div>
@@ -29,8 +27,7 @@
             <svg viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"
-                 stroke-width="2"
-                 aria-hidden="true">
+                 stroke-width="2">
 
                 <path d="M12 5v14M5 12h14"/>
 
@@ -43,21 +40,17 @@
     </div>
 
 
-    <!-- License statistics -->
-
-    {% set active_licenses = licenses|selectattr('active')|list %}
-    {% set manual_licenses = licenses|selectattr('source', 'equalto', 'manual')|list %}
-    {% set company_licenses = licenses|selectattr('company_id')|list %}
+    <!-- Global statistics -->
 
     <div class="guardian-license-stat-grid">
 
         <div class="guardian-license-stat">
 
-            <span>Recent licenses</span>
+            <span>Total licenses</span>
 
-            <strong>{{ licenses|length }}</strong>
+            <strong>{{ '{:,}'.format(stats.total) }}</strong>
 
-            <small>Latest 200 records</small>
+            <small>All issued entitlements</small>
 
         </div>
 
@@ -66,7 +59,7 @@
             <span>Active licenses</span>
 
             <strong class="guardian-license-green">
-                {{ active_licenses|length }}
+                {{ '{:,}'.format(stats.active) }}
             </strong>
 
             <small>Currently valid</small>
@@ -77,7 +70,7 @@
 
             <span>Manual licenses</span>
 
-            <strong>{{ manual_licenses|length }}</strong>
+            <strong>{{ '{:,}'.format(stats.manual) }}</strong>
 
             <small>Administrator managed</small>
 
@@ -87,7 +80,7 @@
 
             <span>Company licenses</span>
 
-            <strong>{{ company_licenses|length }}</strong>
+            <strong>{{ '{:,}'.format(stats.company) }}</strong>
 
             <small>Organization entitlements</small>
 
@@ -109,8 +102,7 @@
                      stroke="currentColor"
                      stroke-width="1.7"
                      stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+                     stroke-linejoin="round">
 
                     <circle cx="8" cy="15" r="5"/>
                     <path d="m11.5 11.5 9-9"/>
@@ -134,6 +126,7 @@
         </div>
 
         <form method="post"
+              action="{{ url_for('admin.licenses') }}"
               class="guardian-license-form"
               id="create-license-form">
 
@@ -144,7 +137,7 @@
             <div class="guardian-license-fields">
 
 
-                <!-- Searchable license holder -->
+                <!-- Dynamic holder search -->
 
                 <div class="guardian-license-field guardian-license-field-wide">
 
@@ -167,8 +160,7 @@
                                  stroke="currentColor"
                                  stroke-width="1.8"
                                  stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
+                                 stroke-linejoin="round">
 
                                 <circle cx="11" cy="11" r="7"/>
                                 <path d="m20 20-4-4"/>
@@ -190,13 +182,11 @@
                         <div id="license-holder-suggestions"
                              class="guardian-holder-suggestions"
                              hidden>
-
                         </div>
 
                         <span id="license-holder-announcement"
                               class="guardian-holder-sr-only"
                               aria-live="polite">
-
                         </span>
 
                     </div>
@@ -205,9 +195,6 @@
                         Search by name, username, email,
                         company name or company ID.
                     </small>
-
-
-                    <!-- Selected account -->
 
                     <div class="guardian-holder-selected"
                          id="license-holder-selected"
@@ -220,8 +207,7 @@
                                  stroke="currentColor"
                                  stroke-width="1.8"
                                  stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
+                                 stroke-linejoin="round">
 
                                 <path d="m5 12 4 4L19 6"/>
 
@@ -243,7 +229,6 @@
 
                         <span class="guardian-holder-type"
                               id="license-holder-selected-type">
-
                         </span>
 
                         <button type="button"
@@ -256,8 +241,7 @@
                                  fill="none"
                                  stroke="currentColor"
                                  stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 aria-hidden="true">
+                                 stroke-linecap="round">
 
                                 <path d="m6 6 12 12M18 6 6 18"/>
 
@@ -284,11 +268,11 @@
 
                         {% for p in products %}
 
-                        <option value="{{ p.slug }}">
+                            <option value="{{ p.slug }}">
 
-                            {{ p.data.get('name', p.slug) }}
+                                {{ p.data.get('name', p.slug) }}
 
-                        </option>
+                            </option>
 
                         {% endfor %}
 
@@ -311,14 +295,12 @@
 
                         {% for kind in kinds %}
 
-                        <option value="{{ kind }}"
-                            {% if kind == 'complimentary' %}
-                                selected
-                            {% endif %}>
+                            <option value="{{ kind }}"
+                                    {% if kind == 'complimentary' %}selected{% endif %}>
 
-                            {{ kind|capitalize }}
+                                {{ kind|capitalize }}
 
-                        </option>
+                            </option>
 
                         {% endfor %}
 
@@ -373,15 +355,12 @@
             </div>
 
 
-            <!-- Manual entitlement information -->
-
             <div class="guardian-license-info">
 
                 <svg viewBox="0 0 24 24"
                      fill="none"
                      stroke="currentColor"
-                     stroke-width="1.7"
-                     aria-hidden="true">
+                     stroke-width="1.7">
 
                     <circle cx="12" cy="12" r="9"/>
                     <path d="M12 11v6"/>
@@ -413,8 +392,7 @@
                     <svg viewBox="0 0 24 24"
                          fill="none"
                          stroke="currentColor"
-                         stroke-width="2"
-                         aria-hidden="true">
+                         stroke-width="2">
 
                         <path d="M12 5v14M5 12h14"/>
 
@@ -441,244 +419,221 @@
 
     <!-- Existing licenses -->
 
-    <div class="guardian-license-section-heading">
+    <section id="existing-licenses">
 
-        <div>
+        <div class="guardian-license-section-heading">
 
-            <h2>Existing licenses</h2>
+            <div>
 
-            <p class="muted">
-                Review the latest software entitlements
-                issued through Guardian Development.
-            </p>
+                <h2>Existing licenses</h2>
+
+                <p class="muted">
+                    Search and manage software entitlements.
+                </p>
+
+            </div>
+
+            <span class="guardian-license-count"
+                  id="license-results-count">
+
+                {{ '{:,}'.format(pagination.total) }} records
+
+            </span>
 
         </div>
 
-        <span class="guardian-license-count">
-            {{ licenses|length }} records
-        </span>
 
-    </div>
+        <!-- Search and filters -->
 
+        <div class="guardian-license-filter-panel">
 
-    {% for l in licenses %}
+            <form id="license-search-form"
+                  method="get"
+                  action="{{ url_for('admin.licenses') }}"
+                  data-search-url="{{ url_for('admin.search_licenses') }}">
 
-        {% set holder = namespace(name='Unknown account', detail='') %}
+                <div class="guardian-license-search-wrapper">
 
-        {% for u in people if u.id == l.customer_id %}
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
 
-            {% set holder.name = u.name %}
-            {% set holder.detail = u.email %}
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-4-4"/>
 
-        {% endfor %}
+                    </svg>
 
-        {% for c in companies if c.id == l.company_id %}
-
-            {% set holder.name = c.name %}
-            {% set holder.detail = 'Company account' %}
-
-        {% endfor %}
-
-
-        {% set product = namespace(name=l.product or 'All products') %}
-
-        {% for p in products if p.slug == l.product %}
-
-            {% set product.name = p.data.get('name', p.slug) %}
-
-        {% endfor %}
-
-
-        <div class="guardian-license-card guardian-license-record">
-
-            <div class="guardian-license-record-header">
-
-                <div class="guardian-license-record-identity">
-
-                    <div class="guardian-license-avatar">
-                        {{ holder.name[0]|upper }}
-                    </div>
-
-                    <div>
-
-                        <h3>{{ holder.name }}</h3>
-
-                        <p class="muted">
-                            {{ holder.detail }}
-                        </p>
-
-                    </div>
+                    <input type="search"
+                           name="q"
+                           id="existing-license-search"
+                           value="{{ search }}"
+                           placeholder="Search licenses by ID, account, company or product..."
+                           maxlength="150"
+                           autocomplete="off"
+                           aria-label="Search existing licenses">
 
                 </div>
 
-                {% if l.revoked %}
 
-                    <span class="guardian-license-status status-revoked">
-                        Revoked
+                <div class="guardian-license-filter-grid">
+
+                    <label>
+
+                        <span>Status</span>
+
+                        <select name="status"
+                                id="existing-license-status">
+
+                            <option value="">All statuses</option>
+
+                            <option value="active"
+                                {% if status_filter == 'active' %}selected{% endif %}>
+                                Active
+                            </option>
+
+                            <option value="expired"
+                                {% if status_filter == 'expired' %}selected{% endif %}>
+                                Expired
+                            </option>
+
+                            <option value="revoked"
+                                {% if status_filter == 'revoked' %}selected{% endif %}>
+                                Revoked
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <label>
+
+                        <span>Product</span>
+
+                        <select name="product"
+                                id="existing-license-product">
+
+                            <option value="">All products</option>
+
+                            <option value="__all_products__"
+                                {% if product_filter == '__all_products__' %}selected{% endif %}>
+
+                                All-product licenses
+
+                            </option>
+
+                            {% for p in products %}
+
+                                <option value="{{ p.slug }}"
+                                    {% if product_filter == p.slug %}selected{% endif %}>
+
+                                    {{ p.data.get('name', p.slug) }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </label>
+
+
+                    <label>
+
+                        <span>License type</span>
+
+                        <select name="kind"
+                                id="existing-license-kind">
+
+                            <option value="">All types</option>
+
+                            {% for kind in kinds %}
+
+                                <option value="{{ kind }}"
+                                    {% if kind_filter == kind %}selected{% endif %}>
+
+                                    {{ kind|capitalize }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </label>
+
+                </div>
+
+
+                <div class="guardian-license-filter-footer">
+
+                    <span id="license-search-status"
+                          class="guardian-license-search-status"
+                          aria-live="polite">
+
+                        10 licenses per page
+
                     </span>
 
-                {% elif l.active %}
+                    <button type="button"
+                            id="clear-license-filters"
+                            class="guardian-license-clear-filters">
 
-                    <span class="guardian-license-status status-active">
-                        Active
-                    </span>
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
 
-                {% else %}
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                            <path d="M3 3v5h5"/>
 
-                    <span class="guardian-license-status status-expired">
-                        Expired
-                    </span>
+                        </svg>
 
-                {% endif %}
-
-            </div>
-
-
-            <div class="guardian-license-record-details">
-
-                <div>
-
-                    <span>License ID</span>
-
-                    <strong>#{{ l.id }}</strong>
-
-                </div>
-
-                <div>
-
-                    <span>Product</span>
-
-                    <strong>{{ product.name }}</strong>
-
-                </div>
-
-                <div>
-
-                    <span>License type</span>
-
-                    <strong>{{ l.kind|capitalize }}</strong>
-
-                </div>
-
-                <div>
-
-                    <span>Source</span>
-
-                    <strong>{{ l.source|capitalize }}</strong>
-
-                </div>
-
-                <div>
-
-                    <span>Seats</span>
-
-                    <strong>{{ l.seat_count }}</strong>
-
-                </div>
-
-                <div>
-
-                    <span>Expiration</span>
-
-                    <strong>
-
-                        {% if l.expires %}
-
-                            {{ l.expires.strftime('%b %d, %Y') }}
-
-                        {% else %}
-
-                            Never
-
-                        {% endif %}
-
-                    </strong>
-
-                    {% if l.expires %}
-
-                    <small>
-                        {{ l.expires.strftime('%H:%M') }} UTC
-                    </small>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-
-            {% if not l.revoked and l.source == 'manual' %}
-
-            <div class="guardian-license-record-footer">
-
-                <span class="muted">
-                    Manually managed entitlement
-                </span>
-
-                <form method="post"
-                      action="{{ url_for('admin.revoke_license', lid=l.id) }}"
-                      onsubmit="return confirm('Permanently revoke this license? This action cannot be undone.');">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
-
-                    <button class="admin-btn admin-btn-danger"
-                            type="submit">
-
-                        Revoke license
+                        Clear filters
 
                     </button>
 
-                </form>
+                </div>
 
-            </div>
+                <noscript>
 
-            {% endif %}
+                    <button class="admin-btn admin-btn-primary"
+                            type="submit">
 
-        </div>
+                        Apply filters
 
-    {% else %}
+                    </button>
 
-        <div class="guardian-license-empty">
+                </noscript>
 
-            <div class="guardian-license-icon">
-
-                <svg viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.5"
-                     aria-hidden="true">
-
-                    <rect x="3" y="5"
-                          width="18" height="14" rx="3"/>
-
-                    <path d="M7 10h10M7 14h6"/>
-
-                </svg>
-
-            </div>
-
-            <h3>No licenses yet</h3>
-
-            <p class="muted">
-                Create your first license to grant software access.
-            </p>
-
-            <a class="admin-btn admin-btn-primary"
-               href="#create-license">
-
-                Create first license
-
-            </a>
+            </form>
 
         </div>
 
-    {% endfor %}
+
+        <!-- Dynamically replaced results -->
+
+        <div id="license-search-results"
+             aria-busy="false">
+
+            {% include 'admin_license_results.html' %}
+
+        </div>
+
+    </section>
 
 </div>
 
+
 <script src="{{ url_for('static', filename='js/license_holder_search.js') }}"
+        defer></script>
+
+<script src="{{ url_for('static', filename='js/license_search.js') }}"
         defer></script>
 
 {% endblock %}
