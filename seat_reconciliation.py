@@ -247,6 +247,57 @@ def reconcile_seat_change(change_id):
 # RECONCILE ALL UNRESOLVED ADJUSTMENTS
 # =========================================================
 
+def persist_reconciliation_status(change_id, status):
+
+    if status not in (
+        'requires_review',
+        'awaiting_payment'
+    ):
+
+        return status
+
+    change = BillingSeatChange.query.filter_by(
+        id=change_id
+    ).populate_existing().with_for_update().first()
+
+    if not change:
+
+        db.session.rollback()
+
+        return 'missing'
+
+    if change.status not in (
+        'processing',
+        'awaiting_payment',
+        'requires_review'
+    ):
+
+        current_status = change.status
+
+        db.session.rollback()
+
+        return current_status
+
+    if change.status != status:
+
+        change.status = status
+
+        if status == 'requires_review':
+
+            change.last_error = (
+                'Automatic reconciliation could not '
+                'safely confirm the adjustment. '
+                'Further review is required.'
+            )
+
+        elif status == 'awaiting_payment':
+
+            change.last_error = None
+
+    db.session.commit()
+
+    return status
+
 def reconcile_pending_seat_changes():
 
     results = {
@@ -257,9 +308,6 @@ def reconcile_pending_seat_changes():
         'requires_review': 0,
         'errors': 0
     }
-
-    # Avoid interfering with adjustments that are
-    # currently being processed by a customer request.
 
     cutoff = now() - timedelta(minutes=5)
 
@@ -301,7 +349,13 @@ def reconcile_pending_seat_changes():
 
             db.session.rollback()
 
+            status = persist_reconciliation_status(
+                change_id,
+                status
+            )
+
             if status in results:
+
                 results[status] += 1
 
         except Exception:
@@ -311,9 +365,14 @@ def reconcile_pending_seat_changes():
             results['errors'] += 1
 
             current_app.logger.exception(
-                'Seat reconciliation failed for adjustment %s.',
+                'Seat reconciliation failed '
+                'for adjustment %s.',
                 change_id
             )
+
+        finally:
+
+            db.session.remove()
 
     return results
 
