@@ -22,16 +22,33 @@ Billing | Guardian Development
                 GUARDIAN BILLING
             </span>
 
-            <h1>Software subscriptions</h1>
+            <h1>Billing</h1>
 
             <p class="muted">
-                Purchase access to Guardian Development software
-                and manage your subscriptions.
+                Manage your subscriptions, payments and billing history.
             </p>
 
         </div>
 
+        {% if can_manage_billing %}
+
+            <form method="post"
+                  action="{{ url_for('accounts.billing_portal') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="gb-button" type="submit">
+                    Manage billing
+                </button>
+
+            </form>
+
+        {% endif %}
+
     </div>
+
 
     {% for message in get_flashed_messages() %}
 
@@ -41,6 +58,347 @@ Billing | Guardian Development
 
     {% endfor %}
 
+
+    <!-- Existing Subscriptions -->
+
+    <div class="gb-section-heading">
+
+        <h2>Your subscriptions</h2>
+
+        <p>
+            View your current and previous software subscriptions.
+        </p>
+
+    </div>
+
+    {% if subscriptions %}
+
+        <div class="gb-subscriptions">
+
+            {% for row in subscriptions %}
+
+                {% set subscription = row.subscription %}
+                {% set price = row.price %}
+                {% set item = row.item %}
+
+                <article class="gb-subscription">
+
+                    <div class="gb-subscription-heading">
+
+                        <div>
+
+                            <span class="gb-product">
+                                {{ row.product_name }}
+                            </span>
+
+                            <h3>{{ price.name }}</h3>
+
+                        </div>
+
+                        {% if subscription.cancel_at_period_end
+                              and subscription.status in
+                              ('active', 'trialing', 'past_due') %}
+
+                            <span class="gb-status gb-status-warning">
+                                Cancelling
+                            </span>
+
+                        {% elif subscription.status == 'active' %}
+
+                            <span class="gb-status gb-status-active">
+                                Active
+                            </span>
+
+                        {% elif subscription.status == 'past_due' %}
+
+                            <span class="gb-status gb-status-warning">
+                                Past due
+                            </span>
+
+                        {% elif subscription.status == 'canceled' %}
+
+                            <span class="gb-status gb-status-inactive">
+                                Cancelled
+                            </span>
+
+                        {% else %}
+
+                            <span class="gb-status gb-status-inactive">
+                                {{ subscription.status
+                                   |replace('_', ' ')
+                                   |title }}
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="gb-subscription-details">
+
+                        <div>
+
+                            <span>Subscription price</span>
+
+                            <strong>
+
+                                ${{ "%.2f"|format(
+                                    price.amount * item.quantity / 100
+                                ) }}
+
+                                <small>
+                                    /
+                                    {% if price.interval_count > 1 %}
+                                        {{ price.interval_count }}
+                                    {% endif %}
+                                    {{ price.interval }}
+                                    {% if price.interval_count > 1 %}s{% endif %}
+                                </small>
+
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>
+                                {% if subscription.cancel_at_period_end %}
+                                    Scheduled cancellation
+                                {% elif subscription.status == 'canceled' %}
+                                    Subscription ended
+                                {% else %}
+                                    Current billing period ends
+                                {% endif %}
+                            </span>
+
+                            {% set period_date =
+                                subscription.ended_at
+                                if subscription.status == 'canceled'
+                                else (
+                                    subscription.cancel_at
+                                    or item.current_period_end
+                                    or subscription.current_period_end
+                                )
+                            %}
+
+                            <strong>
+
+                                {% if period_date %}
+
+                                    {{ period_date.strftime('%B %d, %Y') }}
+
+                                {% else %}
+
+                                    Unavailable
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Automatic renewal</span>
+
+                            <strong>
+
+                                {% if subscription.cancel_at_period_end
+                                      or subscription.cancel_at
+                                      or subscription.status == 'canceled' %}
+
+                                    Disabled
+
+                                {% elif subscription.status in
+                                      ('active', 'trialing') %}
+
+                                    Enabled
+
+                                {% else %}
+
+                                    Check billing status
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Software license</span>
+
+                            <strong>
+
+                                {% if row.license and row.license.active %}
+
+                                    Active
+
+                                {% elif row.license %}
+
+                                    Inactive
+
+                                {% else %}
+
+                                    Pending
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    {% if subscription.cancel_at_period_end
+                          and subscription.status != 'canceled' %}
+
+                        <div class="gb-cancellation-notice">
+
+                            Your subscription is scheduled to end.
+                            Your existing license remains available
+                            through its valid paid period, unless
+                            otherwise restricted.
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if subscription.status == 'past_due' %}
+
+                        <div class="gb-cancellation-notice">
+
+                            Your latest payment requires attention.
+                            Update your payment method to avoid
+                            interruption to your software access.
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if can_manage_billing
+                          and subscription.status not in
+                          ('canceled', 'incomplete_expired') %}
+
+                        <div class="gb-subscription-actions">
+
+                            <form method="post"
+                                  action="{{ url_for('accounts.billing_portal') }}">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <button class="gb-button" type="submit">
+
+                                    Manage subscription
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="gb-empty">
+
+            <h3>No subscriptions yet</h3>
+
+            <p>
+                Your purchased subscriptions will appear here.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Billing Management -->
+
+    {% if can_manage_billing %}
+
+        <div class="gb-section-heading">
+
+            <h2>Billing management</h2>
+
+            <p>
+                Manage your payment information and invoices securely.
+            </p>
+
+        </div>
+
+        <div class="gb-management-grid">
+
+            <article class="gb-management-card">
+
+                <h3>Payment methods</h3>
+
+                <p>
+                    Add or update your payment information.
+                </p>
+
+                <form method="post"
+                      action="{{ url_for('accounts.billing_portal') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="gb-secondary-button"
+                            type="submit">
+
+                        Manage payment methods
+
+                    </button>
+
+                </form>
+
+            </article>
+
+            <article class="gb-management-card">
+
+                <h3>Billing history</h3>
+
+                <p>
+                    View previous payments and download invoices.
+                </p>
+
+                <form method="post"
+                      action="{{ url_for('accounts.billing_portal') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button class="gb-secondary-button"
+                            type="submit">
+
+                        View billing history
+
+                    </button>
+
+                </form>
+
+            </article>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Internal Billing Notice -->
 
     {% if internal_tester %}
 
@@ -69,8 +427,7 @@ Billing | Guardian Development
             <strong>Public checkout is not yet available.</strong>
 
             <p>
-                Guardian Development billing is currently
-                being prepared for launch.
+                Existing subscriptions can still be managed.
             </p>
 
         </div>
@@ -78,16 +435,17 @@ Billing | Guardian Development
     {% endif %}
 
 
+    <!-- Available Plans -->
+
     <div class="gb-section-heading">
 
         <h2>Available plans</h2>
 
         <p>
-            Select a subscription to get started.
+            Discover additional software subscriptions.
         </p>
 
     </div>
-
 
     {% if prices %}
 
@@ -127,7 +485,12 @@ Billing | Guardian Development
                         </strong>
 
                         <span>
-                            / {{ price.interval }}
+                            /
+                            {% if price.interval_count > 1 %}
+                                {{ price.interval_count }}
+                            {% endif %}
+                            {{ price.interval }}
+                            {% if price.interval_count > 1 %}s{% endif %}
                         </span>
 
                     </div>
@@ -180,7 +543,12 @@ Billing | Guardian Development
                     <small class="gb-renewal">
 
                         Automatically renews every
-                        {{ price.interval }} until cancelled.
+                        {% if price.interval_count > 1 %}
+                            {{ price.interval_count }}
+                        {% endif %}
+                        {{ price.interval }}
+                        {% if price.interval_count > 1 %}s{% endif %}
+                        until cancelled.
 
                     </small>
 
@@ -194,19 +562,12 @@ Billing | Guardian Development
 
         <div class="gb-empty">
 
-            <h3>No pricing plans available</h3>
+            <h3>No additional plans available</h3>
 
             <p>
-                There are currently no subscriptions
+                There are currently no additional subscriptions
                 available for your account.
             </p>
-
-            <a class="gb-secondary-button"
-               href="{{ url_for('accounts.dashboard') }}">
-
-                Return to dashboard
-
-            </a>
 
         </div>
 

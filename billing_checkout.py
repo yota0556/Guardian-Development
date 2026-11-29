@@ -405,7 +405,11 @@ def billing_store():
 
     user = require_billing_customer()
 
-    prices = available_prices(user)
+    account = BillingAccount.query.filter_by(
+        customer_id=user.id
+    ).first()
+
+    subscriptions = []
 
     products = {
 
@@ -419,6 +423,71 @@ def billing_store():
 
     }
 
+    if account:
+
+        records = BillingSubscription.query.filter_by(
+            billing_account_id=account.id
+        ).order_by(
+            BillingSubscription.created.desc()
+        ).all()
+
+        for subscription in records:
+
+            items = BillingSubscriptionItem.query.filter_by(
+                subscription_id=subscription.id
+            ).all()
+
+            for item in items:
+
+                price = db.session.get(
+                    BillingPrice,
+                    item.billing_price_id
+                )
+
+                if not price:
+                    continue
+
+                license = None
+
+                if item.license_id:
+
+                    license = db.session.get(
+                        License,
+                        item.license_id
+                    )
+
+                subscriptions.append({
+
+                    'subscription': subscription,
+
+                    'item': item,
+
+                    'price': price,
+
+                    'license': license,
+
+                    'product_name': products.get(
+                        price.product,
+                        price.product
+                    )
+
+                })
+
+    prices = []
+
+    for price in available_prices(user):
+
+        if account and has_existing_subscription(
+            account,
+            price
+        ):
+            continue
+
+        if has_existing_paid_license(user, price):
+            continue
+
+        prices.append(price)
+
     return render_template(
 
         'customer_billing.html',
@@ -426,6 +495,14 @@ def billing_store():
         prices=prices,
 
         products=products,
+
+        subscriptions=subscriptions,
+
+        billing_account=account,
+
+        can_manage_billing=bool(
+            account and account.stripe_customer_id
+        ),
 
         internal_tester=is_internal_tester(user),
 
@@ -761,3 +838,81 @@ def billing_cancel():
     return redirect(
         url_for('accounts.billing_store')
     )
+
+# =========================================================
+# STRIPE CUSTOMER PORTAL
+# =========================================================
+
+@accounts.post('/billing/portal')
+@limiter.limit('10 per minute')
+def billing_portal():
+
+    user = require_billing_customer(lock=True)
+
+    account = BillingAccount.query.filter_by(
+        customer_id=user.id
+    ).with_for_update().first()
+
+    if not account or not account.stripe_customer_id:
+
+        flash(
+            'No billing account is currently available.'
+        )
+
+        return redirect(
+            url_for('accounts.billing_store')
+        )
+
+    try:
+
+        client = stripe_client()
+
+        customer = client.v1.customers.retrieve(
+            account.stripe_customer_id
+        )
+
+        if getattr(customer, 'deleted', False):
+
+            raise ValueError(
+                'Stripe billing account no longer exists.'
+            )
+
+        metadata = customer.metadata.to_dict()
+
+        if metadata.get('guardian_customer_id') != user.id:
+
+            raise ValueError(
+                'Billing account ownership could not be verified.'
+            )
+
+        portal = client.v1.billing_portal.sessions.create(
+            {
+                'customer': account.stripe_customer_id,
+
+                'return_url': (
+                    PUBLIC_BASE_URL
+                    + url_for('accounts.billing_store')
+                )
+            }
+        )
+
+        db.session.commit()
+
+        return redirect(portal.url, code=303)
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            'Stripe customer portal creation failed.'
+        )
+
+        flash(
+            'Billing management is temporarily unavailable. '
+            'Please try again shortly.'
+        )
+
+        return redirect(
+            url_for('accounts.billing_store')
+        )
