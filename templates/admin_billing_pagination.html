@@ -1,0 +1,55 @@
+
+<div class="bm-pagination">
+
+    <span>
+
+        {{ pagination.total }} record{% if
+            pagination.total != 1
+        %}s{% endif %}
+
+    </span>
+
+    <div class="bm-pagination-controls">
+
+        {% if pagination.has_prev %}
+
+            <a class="bm-button"
+               href="{{ url_for(
+                   request.endpoint,
+                   page=pagination.prev_num,
+                   q=search,
+                   status=status
+               ) }}">
+
+                Previous
+
+            </a>
+
+        {% endif %}
+
+        <span>
+
+            Page {{ pagination.page }}
+            of {{ pagination.pages or 1 }}
+
+        </span>
+
+        {% if pagination.has_next %}
+
+            <a class="bm-button"
+               href="{{ url_for(
+                   request.endpoint,
+                   page=pagination.next_num,
+                   q=search,
+                   status=status
+               ) }}">
+
+                Next
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</div>

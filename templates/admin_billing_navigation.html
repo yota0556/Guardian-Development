@@ -1,0 +1,45 @@
+
+{% set billing_endpoint = request.endpoint or '' %}
+
+<nav class="bm-navigation"
+     aria-label="Billing administration">
+
+    <a href="{{ url_for('admin.billing_dashboard') }}"
+       class="{% if billing_endpoint in (
+           'admin.billing_dashboard',
+           'admin.billing_new_price',
+           'admin.billing_price_detail'
+       ) %}active{% endif %}">
+
+        Pricing plans
+
+    </a>
+
+    <a href="{{ url_for('admin.billing_subscriptions') }}"
+       class="{% if billing_endpoint.startswith(
+           'admin.billing_subscription'
+       ) %}active{% endif %}">
+
+        Subscriptions
+
+    </a>
+
+    <a href="{{ url_for('admin.billing_checkouts') }}"
+       class="{% if billing_endpoint ==
+           'admin.billing_checkouts'
+       %}active{% endif %}">
+
+        Checkouts
+
+    </a>
+
+    <a href="{{ url_for('admin.billing_events') }}"
+       class="{% if billing_endpoint.startswith(
+           'admin.billing_event'
+       ) %}active{% endif %}">
+
+        Webhook events
+
+    </a>
+
+</nav>

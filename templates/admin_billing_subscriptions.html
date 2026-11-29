@@ -1,0 +1,145 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Subscriptions
+{% endblock %}
+
+{% block billing_description %}
+Monitor customer subscriptions and recurring billing.
+{% endblock %}
+
+{% block billing_content %}
+
+{% include 'admin_billing_filters.html' %}
+
+<div class="bm-table-panel">
+
+    <div class="bm-table-scroll">
+
+        <table class="bm-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Customer</th>
+                    <th>Product</th>
+                    <th>Status</th>
+                    <th>Current period ends</th>
+                    <th>Last synchronized</th>
+                    <th></th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                    {% set sub = row.subscription %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ row.account.name }}
+                            </strong>
+
+                            <small>
+                                {{ row.account.email or '—' }}
+                            </small>
+
+                        </td>
+
+                        <td>
+                            {{ row.products }}
+                        </td>
+
+                        <td>
+
+                            <span class="bm-status
+                                         bm-status-{{ sub.status }}">
+
+                                {{ sub.status.replace(
+                                    '_', ' '
+                                )|title }}
+
+                            </span>
+
+                            {% if sub.cancel_at_period_end %}
+
+                                <small>
+                                    Cancels at period end
+                                </small>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ sub.current_period_end.strftime(
+                                '%b %d, %Y'
+                            ) if sub.current_period_end else '—' }}
+
+                        </td>
+
+                        <td>
+
+                            {{ sub.last_synced.strftime(
+                                '%b %d, %H:%M'
+                            ) if sub.last_synced else 'Never' }}
+
+                        </td>
+
+                        <td>
+
+                            <a class="bm-button"
+                               href="{{ url_for(
+                                   'admin.billing_subscription_detail',
+                                   subscription_id=sub.id
+                               ) }}">
+
+                                View
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="bm-empty">
+
+                            No subscriptions found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include 'admin_billing_pagination.html' %}
+
+</div>
+
+<p class="bm-footnote">
+    All timestamps are UTC.
+    Subscription information reflects the most recently
+    synchronized Stripe data.
+</p>
+
+{% endblock %}

@@ -1,0 +1,189 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Checkout sessions
+{% endblock %}
+
+{% block billing_description %}
+Track customer purchases from checkout creation
+through payment confirmation.
+{% endblock %}
+
+{% block billing_content %}
+
+{% include 'admin_billing_filters.html' %}
+
+<div class="bm-table-panel">
+
+    <div class="bm-table-scroll">
+
+        <table class="bm-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Reference</th>
+                    <th>Customer</th>
+                    <th>Product / plan</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Expires</th>
+                    <th>License</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                    {% set checkout = row.checkout %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>#{{ checkout.id }}</strong>
+
+                            <details class="bm-reference">
+
+                                <summary>Stripe reference</summary>
+
+                                <code>
+
+                                    {{ checkout.stripe_session_id
+                                       or 'Not assigned' }}
+
+                                </code>
+
+                            </details>
+
+                        </td>
+
+                        <td>
+
+                            <strong>
+                                {{ row.account.name }}
+                            </strong>
+
+                            <small>
+                                {{ row.account.email or '—' }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {% if row.price %}
+
+                                <strong>
+                                    {{ row.price.product }}
+                                </strong>
+
+                                <small>
+                                    {{ row.price.name }}
+                                </small>
+
+                                <small>
+
+                                    ${{ "%.2f"|format(
+                                        row.price.amount
+                                        * checkout.quantity
+                                        / 100
+                                    ) }}
+
+                                </small>
+
+                            {% else %}
+                                Unknown
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <span class="bm-status
+                                bm-status-{{ checkout.status }}">
+
+                                {{ checkout.status.replace(
+                                    '_', ' '
+                                )|title }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {{ checkout.created.strftime(
+                                '%b %d, %H:%M'
+                            ) }}
+
+                        </td>
+
+                        <td>
+
+                            {{ checkout.expires.strftime(
+                                '%b %d, %H:%M'
+                            ) if checkout.expires else '—' }}
+
+                        </td>
+
+                        <td>
+
+                            {% if checkout.license_id %}
+
+                                <a href="{{ url_for(
+                                    'admin.license_detail',
+                                    lid=checkout.license_id
+                                ) }}">
+
+                                    #{{ checkout.license_id }}
+
+                                </a>
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="bm-empty">
+
+                            No checkout sessions found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include 'admin_billing_pagination.html' %}
+
+</div>
+
+<p class="bm-footnote">
+    All timestamps are UTC.
+    Checkout records are retained for billing history
+    and duplicate purchase protection.
+</p>
+
+{% endblock %}

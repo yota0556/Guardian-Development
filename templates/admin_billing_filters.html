@@ -1,0 +1,65 @@
+
+<form method="get"
+      action="{{ url_for(request.endpoint) }}"
+      class="bm-filters">
+
+    <div class="bm-search">
+
+        <label for="billing-search">
+            Search
+        </label>
+
+        <input type="search"
+               id="billing-search"
+               name="q"
+               value="{{ search }}"
+               placeholder="Search billing records..."
+               maxlength="150">
+
+    </div>
+
+    <div>
+
+        <label for="billing-status">
+            Status
+        </label>
+
+        <select name="status"
+                id="billing-status">
+
+            <option value="">
+                All statuses
+            </option>
+
+            {% for option in statuses %}
+
+                <option value="{{ option }}"
+                    {% if status == option %}
+                        selected
+                    {% endif %}>
+
+                    {{ option.replace('_', ' ')|title }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <button type="submit"
+            class="bm-button bm-primary">
+
+        Search
+
+    </button>
+
+    <a href="{{ url_for(request.endpoint) }}"
+       class="bm-button">
+
+        Clear
+
+    </a>
+
+</form>

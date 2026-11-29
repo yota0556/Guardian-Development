@@ -1,0 +1,120 @@
+
+{% extends 'admin_base.html' %}
+
+{% block title %}
+Billing Administration | Guardian Development
+{% endblock %}
+
+{% block admin_content %}
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/billing_admin.css'
+      ) }}">
+
+<link rel="stylesheet"
+      href="{{ url_for(
+          'static',
+          filename='css/billing_monitor.css'
+      ) }}">
+
+<div class="bm-page">
+
+    <div class="bm-heading">
+
+        <div>
+
+            <span class="bm-eyebrow">
+                BILLING MANAGEMENT
+            </span>
+
+            <h1>
+                {% block billing_heading %}
+                    Billing administration
+                {% endblock %}
+            </h1>
+
+            <p>
+                {% block billing_description %}
+                    Monitor Guardian Development billing.
+                {% endblock %}
+            </p>
+
+        </div>
+
+        {% block billing_actions %}
+        {% endblock %}
+
+    </div>
+
+    {% include 'admin_billing_navigation.html' %}
+
+    {% if stats is defined %}
+
+        <div class="bm-stats">
+
+            <div class="bm-stat">
+
+                <span>Active subscriptions</span>
+
+                <strong>
+                    {{ stats.active_subscriptions }}
+                </strong>
+
+            </div>
+
+            <div class="bm-stat">
+
+                <span>Estimated MRR</span>
+
+                <strong>
+                    ${{ "%.2f"|format(stats.mrr) }}
+                </strong>
+
+            </div>
+
+            <div class="bm-stat">
+
+                <span>Past due</span>
+
+                <strong>
+                    {{ stats.past_due_subscriptions }}
+                </strong>
+
+            </div>
+
+            <div class="bm-stat">
+
+                <span>Pending checkouts</span>
+
+                <strong>
+                    {{ stats.pending_checkouts }}
+                </strong>
+
+            </div>
+
+            <div class="bm-stat">
+
+                <span>Failed webhook events</span>
+
+                <strong class="{% if stats.failed_events %}
+                    bm-error-text
+                {% endif %}">
+
+                    {{ stats.failed_events }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% block billing_content %}
+    {% endblock %}
+
+</div>
+
+{% endblock %}

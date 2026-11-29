@@ -1,0 +1,172 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Webhook event #{{ event.id }}
+{% endblock %}
+
+{% block billing_description %}
+{{ event.event_type }}
+{% endblock %}
+
+{% block billing_actions %}
+
+<a class="bm-button"
+   href="{{ url_for('admin.billing_events') }}">
+
+    Back to events
+
+</a>
+
+{% endblock %}
+
+{% block billing_content %}
+
+<div class="bm-detail-grid">
+
+    <section class="bm-panel">
+
+        <h2>Event information</h2>
+
+        <dl class="bm-details">
+
+            <dt>Stripe event ID</dt>
+
+            <dd class="bm-mono">
+
+                {{ event.stripe_event_id }}
+
+            </dd>
+
+            <dt>Event type</dt>
+
+            <dd>
+
+                {{ event.event_type }}
+
+            </dd>
+
+            <dt>Stripe object ID</dt>
+
+            <dd class="bm-mono">
+
+                {{ event.object_id or '—' }}
+
+            </dd>
+
+            <dt>Environment</dt>
+
+            <dd>
+
+                {{ 'Live' if event.livemode
+                   else 'Test' }}
+
+            </dd>
+
+            <dt>Created by Stripe</dt>
+
+            <dd>
+
+                {{ event.stripe_created or '—' }}
+
+            </dd>
+
+            <dt>Received by Guardian</dt>
+
+            <dd>
+
+                {{ event.received }}
+
+            </dd>
+
+        </dl>
+
+    </section>
+
+
+    <section class="bm-panel">
+
+        <h2>Processing information</h2>
+
+        <dl class="bm-details">
+
+            <dt>Status</dt>
+
+            <dd>
+
+                <span class="bm-status
+                    bm-status-{{ event.status }}">
+
+                    {{ event.status|capitalize }}
+
+                </span>
+
+            </dd>
+
+            <dt>Processing attempts</dt>
+
+            <dd>
+
+                {{ event.attempts }}
+
+            </dd>
+
+            <dt>Last attempt</dt>
+
+            <dd>
+
+                {{ event.last_attempt or '—' }}
+
+            </dd>
+
+            <dt>Processed at</dt>
+
+            <dd>
+
+                {{ event.processed or '—' }}
+
+            </dd>
+
+        </dl>
+
+        <a class="bm-button"
+           href="https://dashboard.stripe.com/{% if
+               not event.livemode
+           %}test/{% endif %}events/{{ event.stripe_event_id }}"
+           target="_blank"
+           rel="noopener noreferrer">
+
+            View in Stripe
+
+        </a>
+
+    </section>
+
+</div>
+
+
+{% if event.last_error %}
+
+    <section class="bm-panel bm-error-panel">
+
+        <h2>Processing error</h2>
+
+        <pre class="bm-error-output">{{ event.last_error }}</pre>
+
+        <p class="bm-footnote">
+
+            Guardian did not successfully process this event.
+            Stripe may automatically retry delivery.
+
+        </p>
+
+    </section>
+
+{% endif %}
+
+<p class="bm-footnote">
+    All timestamps are UTC.
+    Full webhook payloads are not stored in this event viewer.
+</p>
+
+{% endblock %}

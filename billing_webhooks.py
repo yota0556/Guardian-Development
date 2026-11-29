@@ -31,8 +31,8 @@ from billing import (
     now
 )
 
-from licensing import License
-
+from licensing import License, snapshot, record
+from flask import g
 
 # =========================================================
 # STRIPE CONFIGURATION
@@ -530,6 +530,8 @@ def update_license_access(context, allow_create=False):
 
     license = get_linked_license(context)
 
+    before = snapshot(license) if license else None
+
     access_until = item.paid_through
 
     if subscription.status == 'past_due':
@@ -551,21 +553,20 @@ def update_license_access(context, allow_create=False):
             now()
         )
 
+    created = False
+
     if not license:
 
         if not allow_create:
-
             return None
 
         if not access_until or access_until <= now():
-
             return None
 
         if subscription.status not in (
             'active',
             'past_due'
         ):
-
             return None
 
         license = License(
@@ -594,14 +595,85 @@ def update_license_access(context, allow_create=False):
 
         item.license_id = license.id
 
+        created = True
+
     else:
 
-        # Never modify manual administrative flags.
-        # Billing controls the expiration date only.
+        # Never alter manual administrative flags.
+        # Stripe controls billing expiration only.
 
-        license.expires = access_until or now()
+        if access_until:
+
+            license.expires = access_until
+
+        elif (
+            license.expires is None
+            or license.expires > now()
+        ):
+
+            license.expires = now()
 
     checkout.license_id = license.id
+
+    after = snapshot(license)
+
+    event_id = getattr(
+        g,
+        'stripe_billing_event_id',
+        None
+    )
+
+    event_type = getattr(
+        g,
+        'stripe_billing_event_type',
+        'subscription synchronization'
+    )
+
+    if created:
+
+        action = 'Stripe subscription license issued'
+
+    elif before != after:
+
+        action = 'Stripe subscription license updated'
+
+    else:
+
+        # Do not create audit entries when nothing changed.
+        return license
+
+    reason = (
+
+        f'Stripe billing event: {event_type}. '
+
+        f'Subscription status: {subscription.status}. '
+
+        f'Subscription ID: '
+        f'{subscription.stripe_subscription_id}.'
+
+    )
+
+    record(
+
+        license,
+
+        actor='Stripe Billing',
+
+        action=action,
+
+        actor_type='stripe',
+
+        actor_id=subscription.stripe_subscription_id,
+
+        before=before,
+
+        after=after,
+
+        reason=reason,
+
+        external_event_id=event_id
+
+    )
 
     return license
 
@@ -1076,6 +1148,10 @@ def process_event(event):
     event_type = event['type']
 
     event_object = event['data']['object']
+
+    g.stripe_billing_event_id = event['id']
+
+    g.stripe_billing_event_type = event_type
 
     if event_type in (
 

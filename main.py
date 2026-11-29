@@ -23,6 +23,7 @@ import billing
 import billing_admin
 import billing_checkout
 import billing_webhooks
+import billing_monitor
 
 load_dotenv(Path(__file__).with_name('.env'))
 

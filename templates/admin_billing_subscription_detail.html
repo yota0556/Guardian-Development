@@ -1,0 +1,433 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Subscription #{{ subscription.id }}
+{% endblock %}
+
+{% block billing_description %}
+View subscription information and linked software licenses.
+{% endblock %}
+
+{% block billing_actions %}
+
+<a class="bm-button"
+   href="{{ url_for('admin.billing_subscriptions') }}">
+
+    Back to subscriptions
+
+</a>
+
+{% endblock %}
+
+{% block billing_content %}
+
+<div class="bm-detail-grid">
+
+    <section class="bm-panel">
+
+        <h2>Billing account</h2>
+
+        <dl class="bm-details">
+
+            <dt>Customer</dt>
+            <dd>{{ account.name }}</dd>
+
+            <dt>Billing email</dt>
+            <dd>{{ account.email or '—' }}</dd>
+
+            <dt>Account type</dt>
+            <dd>{{ account.type }}</dd>
+
+            <dt>Stripe customer</dt>
+
+            <dd class="bm-mono">
+
+                {{ billing_account.stripe_customer_id
+                   if billing_account else '—' }}
+
+            </dd>
+
+        </dl>
+
+        {% if account.customer_id %}
+
+            <a class="bm-button"
+               href="{{ url_for(
+                   'admin.customer_detail',
+                   customer_id=account.customer_id
+               ) }}">
+
+                View customer
+
+            </a>
+
+        {% elif account.company_id %}
+
+            <a class="bm-button"
+               href="{{ url_for(
+                   'admin.company_detail',
+                   company_id=account.company_id
+               ) }}">
+
+                View company
+
+            </a>
+
+        {% endif %}
+
+    </section>
+
+
+    <section class="bm-panel">
+
+        <h2>Subscription information</h2>
+
+        <dl class="bm-details">
+
+            <dt>Status</dt>
+
+            <dd>
+
+                <span class="bm-status
+                    bm-status-{{ subscription.status }}">
+
+                    {{ subscription.status.replace(
+                        '_', ' '
+                    )|title }}
+
+                </span>
+
+            </dd>
+
+            <dt>Stripe subscription</dt>
+
+            <dd class="bm-mono">
+
+                {{ subscription.stripe_subscription_id }}
+
+            </dd>
+
+            <dt>Current period starts</dt>
+
+            <dd>
+
+                {{ subscription.current_period_start
+                   or '—' }}
+
+            </dd>
+
+            <dt>Current period ends</dt>
+
+            <dd>
+
+                {{ subscription.current_period_end
+                   or '—' }}
+
+            </dd>
+
+            <dt>Cancel at period end</dt>
+
+            <dd>
+
+                {{ 'Yes' if
+                    subscription.cancel_at_period_end
+                    else 'No' }}
+
+            </dd>
+
+            <dt>Payment failed at</dt>
+
+            <dd>
+
+                {{ subscription.payment_failed_at
+                   or '—' }}
+
+            </dd>
+
+            <dt>Grace period ends</dt>
+
+            <dd>
+
+                {{ subscription.grace_until or '—' }}
+
+            </dd>
+
+            <dt>Last invoice</dt>
+
+            <dd class="bm-mono">
+
+                {{ subscription.last_invoice_id or '—' }}
+
+            </dd>
+
+            <dt>Last synchronized</dt>
+
+            <dd>
+
+                {{ subscription.last_synced or 'Never' }}
+
+            </dd>
+
+        </dl>
+
+    </section>
+
+</div>
+
+
+<section class="bm-panel">
+
+    <h2>Subscription items and licenses</h2>
+
+    <div class="bm-table-scroll">
+
+        <table class="bm-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Product</th>
+                    <th>Plan</th>
+                    <th>Quantity</th>
+                    <th>Paid through</th>
+                    <th>License</th>
+                    <th>License status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ row.price.product
+                               if row.price else 'Unknown' }}
+
+                        </td>
+
+                        <td>
+
+                            {% if row.price %}
+
+                                {{ row.price.name }}
+
+                                <small>
+
+                                    ${{ "%.2f"|format(
+                                        row.price.amount / 100
+                                    ) }}
+
+                                    / {{ row.price.interval }}
+
+                                </small>
+
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ row.item.quantity }}
+                        </td>
+
+                        <td>
+
+                            {{ row.item.paid_through or '—' }}
+
+                        </td>
+
+                        <td>
+
+                            {% if row.license %}
+
+                                <a href="{{ url_for(
+                                    'admin.license_detail',
+                                    lid=row.license.id
+                                ) }}">
+
+                                    #{{ row.license.id }}
+
+                                </a>
+
+                            {% else %}
+
+                                Not issued
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if not row.license %}
+
+                                <span class="bm-status
+                                             bm-status-pending">
+
+                                    Pending
+
+                                </span>
+
+                            {% elif row.license.revoked %}
+
+                                <span class="bm-status
+                                             bm-status-failed">
+
+                                    Revoked
+
+                                </span>
+
+                            {% elif row.license.suspended %}
+
+                                <span class="bm-status
+                                             bm-status-past_due">
+
+                                    Suspended
+
+                                </span>
+
+                            {% elif row.license.active %}
+
+                                <span class="bm-status
+                                             bm-status-active">
+
+                                    Active
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="bm-status
+                                             bm-status-expired">
+
+                                    Expired
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="bm-empty">
+
+                            No subscription items found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="bm-footnote">
+
+        License status describes the license record itself.
+        Account-level suspensions may independently
+        prevent software access.
+
+    </p>
+
+</section>
+
+
+<section class="bm-panel">
+
+    <h2>Related checkout sessions</h2>
+
+    <div class="bm-table-scroll">
+
+        <table class="bm-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Reference</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Completed</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for checkout in checkouts %}
+
+                    <tr>
+
+                        <td>#{{ checkout.id }}</td>
+
+                        <td>
+
+                            <span class="bm-status
+                                bm-status-{{ checkout.status }}">
+
+                                {{ checkout.status.replace(
+                                    '_', ' '
+                                )|title }}
+
+                            </span>
+
+                        </td>
+
+                        <td>{{ checkout.created }}</td>
+
+                        <td>
+
+                            {{ checkout.completed or '—' }}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="4"
+                            class="bm-empty">
+
+                            No related checkout sessions.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<p class="bm-footnote">
+    All timestamps are UTC.
+    Showing up to 50 related checkout sessions.
+</p>
+
+{% endblock %}

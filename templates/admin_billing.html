@@ -8,6 +8,9 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/billing_admin.css') }}">
 
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/billing_monitor.css') }}">
+
 <div class="ba-page">
 
     <!-- Page Heading -->
@@ -26,6 +29,11 @@
         </a>
 
     </div>
+
+
+    <!-- Billing Navigation -->
+
+    {% include 'admin_billing_navigation.html' %}
 
 
     <!-- Stripe Configuration -->
@@ -230,6 +238,7 @@
                 <thead>
 
                     <tr>
+
                         <th>Product / Plan</th>
                         <th>Price</th>
                         <th>Audience</th>
@@ -237,6 +246,7 @@
                         <th>Visibility</th>
                         <th>Stripe</th>
                         <th></th>
+
                     </tr>
 
                 </thead>

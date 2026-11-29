@@ -1,0 +1,162 @@
+
+{% extends 'admin_billing_monitor_base.html' %}
+
+{% block billing_heading %}
+Webhook events
+{% endblock %}
+
+{% block billing_description %}
+Monitor Stripe event delivery and processing results.
+{% endblock %}
+
+{% block billing_content %}
+
+{% if stats.failed_events %}
+
+    <div class="bm-warning">
+
+        <strong>
+            {{ stats.failed_events }}
+            failed webhook event{% if
+                stats.failed_events != 1
+            %}s{% endif %}
+        </strong>
+
+        <p>
+            Review failed events before enabling
+            public payment processing.
+        </p>
+
+        <a class="bm-button"
+           href="{{ url_for(
+               'admin.billing_events',
+               status='failed'
+           ) }}">
+
+            View failed events
+
+        </a>
+
+    </div>
+
+{% endif %}
+
+{% include 'admin_billing_filters.html' %}
+
+<div class="bm-table-panel">
+
+    <div class="bm-table-scroll">
+
+        <table class="bm-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Event</th>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Attempts</th>
+                    <th>Received</th>
+                    <th></th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for event in events %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                {{ event.event_type }}
+                            </strong>
+
+                            <small class="bm-mono">
+                                {{ event.stripe_event_id }}
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ 'Live' if event.livemode
+                               else 'Test' }}
+
+                        </td>
+
+                        <td>
+
+                            <span class="bm-status
+                                bm-status-{{ event.status }}">
+
+                                {{ event.status|capitalize }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+                            {{ event.attempts }}
+                        </td>
+
+                        <td>
+
+                            {{ event.received.strftime(
+                                '%b %d, %H:%M:%S'
+                            ) }}
+
+                        </td>
+
+                        <td>
+
+                            <a class="bm-button"
+                               href="{{ url_for(
+                                   'admin.billing_event_detail',
+                                   event_id=event.id
+                               ) }}">
+
+                                View
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="bm-empty">
+
+                            No webhook events received.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include 'admin_billing_pagination.html' %}
+
+</div>
+
+<p class="bm-footnote">
+    All timestamps are UTC.
+    Only signature-verified events registered by Guardian
+    are displayed here.
+</p>
+
+{% endblock %}
