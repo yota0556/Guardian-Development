@@ -26,6 +26,7 @@ import billing_webhooks
 import billing_monitor
 import customer_software
 import company_billing
+import company_seats
 
 load_dotenv(Path(__file__).with_name('.env'))
 
