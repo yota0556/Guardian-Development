@@ -1,0 +1,252 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Legal Documents{% endblock %}
+
+{% block admin_content %}
+
+<div class="legal-admin-heading">
+
+    <div>
+        <div class="eyebrow">LEGAL MANAGEMENT</div>
+        <h1>Legal Documents</h1>
+        <p>
+            Manage Guardian Development policies,
+            document versions and publication history.
+        </p>
+    </div>
+
+    <a class="admin-btn"
+       href="{{ url_for('admin.legal_new') }}">
+        + New document
+    </a>
+
+</div>
+
+<div class="legal-admin-grid">
+
+    {% for type, label in document_types.items() %}
+
+        {% set document = active_documents.get(type) %}
+
+        <div class="legal-admin-card">
+
+            <div class="eyebrow">
+                {{ type | upper }}
+            </div>
+
+            <h2>{{ label }}</h2>
+
+            {% if document %}
+
+                <div class="legal-admin-version">
+                    Version {{ document.version }}
+                </div>
+
+                <span class="legal-status effective">
+                    Effective
+                </span>
+
+                <p>
+                    Effective:
+                    {{ document.effective_at.strftime(
+                        '%b %d, %Y %H:%M'
+                    ) }} UTC
+                </p>
+
+                <a class="admin-btn"
+                   href="{{ url_for(
+                       'admin.legal_preview',
+                       document_id=document.id
+                   ) }}">
+                    View document
+                </a>
+
+            {% else %}
+
+                <span class="legal-status draft">
+                    Not published
+                </span>
+
+                <p>
+                    No effective document version exists.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+<div class="legal-admin-panel">
+
+    <h2>Document versions</h2>
+
+    <div class="legal-table-scroll">
+
+        <table class="legal-admin-table">
+
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Acceptance</th>
+                    <th>Effective date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for document in documents %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ document.title }}</strong>
+                            <small>
+                                {{ document.type_label }}
+                            </small>
+                        </td>
+
+                        <td>{{ document.version }}</td>
+
+                        <td>
+
+                            {% if document.status == 'draft' %}
+
+                                <span class="legal-status draft">
+                                    Draft
+                                </span>
+
+                            {% elif document.is_scheduled %}
+
+                                <span class="legal-status scheduled">
+                                    Scheduled
+                                </span>
+
+                            {% elif active_documents.get(
+                                document.document_type
+                            ) and active_documents.get(
+                                document.document_type
+                            ).id == document.id %}
+
+                                <span class="legal-status effective">
+                                    Effective
+                                </span>
+
+                            {% else %}
+
+                                <span class="legal-status historical">
+                                    Historical
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ 'Required'
+                               if document.requires_acceptance
+                               else 'Not required' }}
+                        </td>
+
+                        <td>
+
+                            {% if document.effective_at %}
+
+                                {{ document.effective_at.strftime(
+                                    '%b %d, %Y %H:%M'
+                                ) }} UTC
+
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <div class="legal-admin-actions">
+
+                                {% if document.editable %}
+
+                                    <a class="admin-btn"
+                                       href="{{ url_for(
+                                           'admin.legal_edit',
+                                           document_id=document.id
+                                       ) }}">
+                                        Edit
+                                    </a>
+
+                                {% endif %}
+
+                                <a class="admin-btn"
+                                   href="{{ url_for(
+                                       'admin.legal_preview',
+                                       document_id=document.id
+                                   ) }}">
+                                    View
+                                </a>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="6">
+                            No legal documents have been created.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="legal-admin-panel">
+
+    <h2>Recent activity</h2>
+
+    {% for record in audit_records %}
+
+        <div class="legal-audit-row">
+
+            <div>
+                <strong>
+                    {{ record.action.replace('_', ' ') | title }}
+                </strong>
+
+                <small>
+                    By {{ record.actor_name }}
+                </small>
+            </div>
+
+            <small>
+                {{ record.created_at.strftime(
+                    '%b %d, %Y %H:%M'
+                ) }} UTC
+            </small>
+
+        </div>
+
+    {% else %}
+
+        <p>No legal activity recorded.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

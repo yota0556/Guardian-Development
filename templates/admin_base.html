@@ -108,6 +108,32 @@
 
             </a>
 
+            <!-- Legal Documents -->
+
+            <a href="{{ url_for('admin.legal_dashboard') }}"
+            class="admin-btn {{ 'active'
+                if request.endpoint
+                and request.endpoint.startswith('admin.legal_')
+                else '' }}">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16
+                            a2 2 0 0 0 2 2h12
+                            a2 2 0 0 0 2-2V8Z"/>
+
+                    <path d="M14 2v6h6"/>
+
+                    <path d="M8 13h8"/>
+
+                    <path d="M8 17h8"/>
+
+                </svg>
+
+                Legal
+
+            </a>
+
             <!-- New Product -->
 
             <a href="{{ url_for('admin.edit_product') }}"

@@ -36,6 +36,7 @@ import application_admin
 import application_customer
 import application_security
 import legal
+import legal_admin
 
 from seat_reconciliation import (
     register_seat_reconciliation_commands

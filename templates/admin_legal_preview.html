@@ -1,0 +1,196 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Legal Document Preview{% endblock %}
+
+{% block admin_content %}
+
+<div class="legal-admin-heading">
+
+    <div>
+
+        <div class="eyebrow">LEGAL MANAGEMENT</div>
+
+        <h1>{{ document.title }}</h1>
+
+        <p>
+            Version {{ document.version }}
+            · {{ document.status | title }}
+        </p>
+
+    </div>
+
+    <div class="legal-admin-actions">
+
+        {% if document.editable %}
+
+            <a class="admin-btn"
+               href="{{ url_for(
+                   'admin.legal_edit',
+                   document_id=document.id
+               ) }}">
+                Edit draft
+            </a>
+
+        {% endif %}
+
+        <a class="admin-btn"
+           href="{{ url_for('admin.legal_dashboard') }}">
+            Back to documents
+        </a>
+
+    </div>
+
+</div>
+
+<div class="legal-admin-panel">
+
+    <h2>Document information</h2>
+
+    <div class="legal-detail-grid">
+
+        <div>
+            <small>Document type</small>
+            <strong>{{ document.type_label }}</strong>
+        </div>
+
+        <div>
+            <small>Version</small>
+            <strong>{{ document.version }}</strong>
+        </div>
+
+        <div>
+            <small>Acceptance</small>
+            <strong>
+                {{ 'Required'
+                   if document.requires_acceptance
+                   else 'Not required' }}
+            </strong>
+        </div>
+
+        <div>
+            <small>Content verification</small>
+            <strong>
+                {{ 'Valid'
+                   if document.verify_content()
+                   else 'Invalid' }}
+            </strong>
+        </div>
+
+        {% if document.published_at %}
+
+            <div>
+                <small>Published</small>
+                <strong>
+                    {{ document.published_at.strftime(
+                        '%b %d, %Y %H:%M'
+                    ) }} UTC
+                </strong>
+            </div>
+
+        {% endif %}
+
+        {% if document.effective_at %}
+
+            <div>
+                <small>Effective date</small>
+                <strong>
+                    {{ document.effective_at.strftime(
+                        '%b %d, %Y %H:%M'
+                    ) }} UTC
+                </strong>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <div class="legal-hash">
+
+        <small>SHA-256 content hash</small>
+
+        <code>{{ document.content_hash }}</code>
+
+    </div>
+
+    {% if document.change_summary %}
+
+        <h3>Change summary</h3>
+
+        <p>{{ document.change_summary }}</p>
+
+    {% endif %}
+
+</div>
+
+<div class="legal-admin-panel">
+
+    <h2>Document preview</h2>
+
+    <div class="legal-document-preview">{{ document.content }}</div>
+
+</div>
+
+{% if document.editable %}
+
+    <div class="legal-admin-panel">
+
+        <h2>Publish document</h2>
+
+        <div class="legal-publish-warning">
+
+            Published documents cannot be edited through
+            the legal administration interface.
+            Future corrections require a new version.
+
+        </div>
+
+        <form method="post"
+              class="legal-admin-form"
+              action="{{ url_for(
+                  'admin.legal_publish',
+                  document_id=document.id
+              ) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>
+
+                Scheduled effective date (UTC)
+
+                <input type="datetime-local"
+                       name="effective_at">
+
+            </label>
+
+            <p class="legal-form-help">
+                Leave blank to make this document
+                effective immediately.
+            </p>
+
+            <label class="legal-checkbox">
+
+                <input type="checkbox"
+                       name="confirm_publish"
+                       value="1"
+                       required>
+
+                <span>
+                    I have reviewed this document and
+                    confirm that it is ready for publication.
+                </span>
+
+            </label>
+
+            <button type="submit" class="admin-btn">
+                Publish version {{ document.version }}
+            </button>
+
+        </form>
+
+    </div>
+
+{% endif %}
+
+{% endblock %}

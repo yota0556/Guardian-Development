@@ -1,0 +1,185 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}
+    {{ 'Edit Legal Document' if document else 'New Legal Document' }}
+{% endblock %}
+
+{% block admin_content %}
+
+{% set values = request.form %}
+
+<div class="legal-admin-heading">
+
+    <div>
+        <div class="eyebrow">LEGAL MANAGEMENT</div>
+
+        <h1>
+            {{ 'Edit legal document'
+               if document else 'New legal document' }}
+        </h1>
+
+        <p>
+            Prepare a draft before publishing
+            a new policy version.
+        </p>
+    </div>
+
+    <a class="admin-btn"
+       href="{{ url_for('admin.legal_dashboard') }}">
+        Back to documents
+    </a>
+
+</div>
+
+<div class="legal-admin-panel">
+
+    <form method="post" class="legal-admin-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="legal-form-grid">
+
+            <label>
+
+                Document type
+
+                {% set selected_type = values.get(
+                    'document_type',
+                    document.document_type if document else ''
+                ) %}
+
+                <select name="document_type" required>
+
+                    {% for type, label in document_types.items() %}
+
+                        <option value="{{ type }}"
+                            {{ 'selected'
+                               if selected_type == type else '' }}>
+
+                            {{ label }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Version
+
+                <input type="text"
+                       name="version"
+                       maxlength="30"
+                       placeholder="1.0"
+                       value="{{ values.get(
+                           'version',
+                           document.version if document else ''
+                       ) }}"
+                       required>
+
+            </label>
+
+        </div>
+
+        <label>
+
+            Document title
+
+            <input type="text"
+                   name="title"
+                   maxlength="200"
+                   value="{{ values.get(
+                       'title',
+                       document.title if document else ''
+                   ) }}"
+                   required>
+
+        </label>
+
+        <label>
+
+            Change summary
+
+            <textarea name="change_summary"
+                      rows="4"
+                      maxlength="10000"
+                      placeholder="Describe what changed in this version.">{{ values.get('change_summary', document.change_summary if document else '') }}</textarea>
+
+        </label>
+
+        <label>
+
+            Document content
+
+            <textarea name="content"
+                      class="legal-document-editor"
+                      rows="30"
+                      maxlength="250000"
+                      required>{{ values.get('content', document.content if document else '') }}</textarea>
+
+        </label>
+
+        <p class="legal-form-help">
+            Enter the complete policy text.
+            Blank lines and paragraph breaks will be preserved.
+            HTML and Jinja expressions will be displayed as text.
+        </p>
+
+        <label class="legal-checkbox">
+
+            <input type="checkbox"
+                   name="requires_acceptance"
+                   value="1"
+                   {% if request.method == 'POST' %}
+                       {{ 'checked'
+                          if values.get('requires_acceptance') == '1'
+                          else '' }}
+                   {% elif not document or document.requires_acceptance %}
+                       checked
+                   {% endif %}>
+
+            <span>
+
+                <strong>
+                    Require customer acceptance or acknowledgment
+                </strong>
+
+                <small>
+                    Enable this for initial documents
+                    and material policy changes.
+                </small>
+
+            </span>
+
+        </label>
+
+        <div class="legal-admin-actions">
+
+            <button type="submit" class="admin-btn">
+                Save draft
+            </button>
+
+            {% if document %}
+
+                <a class="admin-btn"
+                   href="{{ url_for(
+                       'admin.legal_preview',
+                       document_id=document.id
+                   ) }}">
+                    Preview document
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
