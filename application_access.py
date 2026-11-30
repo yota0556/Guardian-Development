@@ -6,6 +6,8 @@ Application License Verification and Heartbeats
 import os
 
 from flask import request
+from application_legal import application_legal_status
+from legal import LegalAcceptanceError
 
 from management import (
     db,
@@ -478,6 +480,41 @@ def process_application_access(full_verification=False):
     try:
 
         context = verify_application_access()
+
+        # -------------------------------------------------
+        # Verify current legal acceptance
+        # -------------------------------------------------
+
+        try:
+
+            legal_status = application_legal_status(
+                context['customer']
+            )
+
+        except LegalAcceptanceError:
+
+            raise ApplicationAccessError(
+
+                'service_unavailable',
+
+                'Guardian legal policies are temporarily '
+                'unavailable.',
+
+                503
+
+            )
+
+        if legal_status:
+
+            raise ApplicationAccessError(
+
+                legal_status['error'],
+
+                legal_status['message'],
+
+                403
+
+            )
 
         application_session = context['session']
 

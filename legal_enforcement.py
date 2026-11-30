@@ -54,6 +54,7 @@ EXEMPT = {
     "two_factor_setup",
     "two_factor_disable",
     "two_factor_recovery",
+    "application_authorize",
 }
 
 

@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block title %}
@@ -36,7 +37,6 @@ Authorize Application | Guardian Development
             </svg>
 
         </div>
-
 
         {% if requires_login %}
 
@@ -87,7 +87,6 @@ Authorize Application | Guardian Development
 
             </a>
 
-
         {% elif completed %}
 
             <h1>Application authorized</h1>
@@ -106,7 +105,6 @@ Authorize Application | Guardian Development
 
             </p>
 
-
         {% elif denied %}
 
             <h1>Authorization denied</h1>
@@ -124,7 +122,6 @@ Authorize Application | Guardian Development
 
             </p>
 
-
         {% else %}
 
             <h1>Authorize application</h1>
@@ -135,7 +132,6 @@ Authorize Application | Guardian Development
                 Guardian Development account.
 
             </p>
-
 
             {% if g.customer %}
 
@@ -165,7 +161,6 @@ Authorize Application | Guardian Development
 
             {% endif %}
 
-
             {% if error %}
 
                 <div class="ga-notice ga-error"
@@ -176,7 +171,6 @@ Authorize Application | Guardian Development
                 </div>
 
             {% endif %}
-
 
             {% if authorization %}
 
@@ -195,9 +189,7 @@ Authorize Application | Guardian Development
                         <span>Version</span>
 
                         <strong>
-
                             {{ authorization.application_version }}
-
                         </strong>
 
                     </div>
@@ -207,9 +199,7 @@ Authorize Application | Guardian Development
                         <span>Device</span>
 
                         <strong>
-
                             {{ authorization.device_name }}
-
                         </strong>
 
                     </div>
@@ -219,15 +209,12 @@ Authorize Application | Guardian Development
                         <span>Operating system</span>
 
                         <strong>
-
                             {{ authorization.platform }}
-
                         </strong>
 
                     </div>
 
                 </div>
-
 
                 <div class="ga-code-box">
 
@@ -236,7 +223,6 @@ Authorize Application | Guardian Development
                     <strong>{{ code }}</strong>
 
                 </div>
-
 
                 {% if device_conflict %}
 
@@ -259,7 +245,6 @@ Authorize Application | Guardian Development
 
                 {% endif %}
 
-
                 <div class="ga-notice ga-warning">
 
                     Only approve this request if you
@@ -269,6 +254,16 @@ Authorize Application | Guardian Development
 
                 </div>
 
+                {% if legal and legal.blocked %}
+
+                    <div class="ga-notice ga-error"
+                         role="alert">
+
+                        {{ legal.error }}
+
+                    </div>
+
+                {% endif %}
 
                 <form method="post"
                       class="ga-authorization-form">
@@ -281,15 +276,133 @@ Authorize Application | Guardian Development
                            name="code"
                            value="{{ code }}">
 
+                    {% if legal and legal.required
+                          and not legal.blocked %}
+
+                        <div class="ga-legal-agreement">
+
+                            <h3>Legal agreements</h3>
+
+                            <p>
+
+                                By clicking
+                                <strong>Authorize and Agree</strong>,
+                                you agree to the applicable
+                                Guardian Development agreements
+                                listed below and acknowledge
+                                the Privacy Policy, if listed.
+
+                            </p>
+
+                            {% if legal.personal %}
+
+                                <div class="ga-legal-scope">
+
+                                    Personal acceptance
+
+                                </div>
+
+                                {% for document in legal.personal %}
+
+                                    <input type="hidden"
+                                           name="legal_personal_document"
+                                           value="{{ document.id }}:{{ document.content_hash }}">
+
+                                    <a class="ga-legal-link"
+                                       href="{{ url_for(
+                                           'legal_document_version',
+                                           document_type=document.document_type,
+                                           version=document.version
+                                       ) }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+
+                                        {{ document.title }}
+
+                                        <small>
+                                            Version {{ document.version }}
+                                        </small>
+
+                                    </a>
+
+                                {% endfor %}
+
+                            {% endif %}
+
+                            {% if legal.company
+                                  and legal.representative %}
+
+                                <div class="ga-legal-scope">
+
+                                    Company acceptance
+
+                                </div>
+
+                                <p>
+
+                                    You also confirm that you
+                                    are authorized to accept
+                                    the following agreements
+                                    on behalf of your company.
+
+                                </p>
+
+                                {% for document in legal.company %}
+
+                                    <input type="hidden"
+                                           name="legal_company_document"
+                                           value="{{ document.id }}:{{ document.content_hash }}">
+
+                                    <a class="ga-legal-link"
+                                       href="{{ url_for(
+                                           'legal_document_version',
+                                           document_type=document.document_type,
+                                           version=document.version
+                                       ) }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+
+                                        {{ document.title }}
+
+                                        <small>
+                                            Version {{ document.version }}
+                                        </small>
+
+                                    </a>
+
+                                {% endfor %}
+
+                            {% endif %}
+
+                            <input type="hidden"
+                                   name="legal_agree"
+                                   value="1">
+
+                        </div>
+
+                    {% endif %}
+
                     <button type="submit"
                             name="action"
                             value="approve"
                             class="ga-button"
-                            {% if device_conflict %}
+
+                            {% if device_conflict
+                                  or (legal and legal.blocked) %}
+
                                 disabled
+
                             {% endif %}>
 
-                        Authorize application
+                        {% if legal and legal.required %}
+
+                            Authorize and Agree
+
+                        {% else %}
+
+                            Authorize application
+
+                        {% endif %}
 
                     </button>
 
@@ -303,7 +416,6 @@ Authorize Application | Guardian Development
                     </button>
 
                 </form>
-
 
             {% else %}
 
@@ -342,7 +454,6 @@ Authorize Application | Guardian Development
             {% endif %}
 
         {% endif %}
-
 
         <div class="ga-footer">
 

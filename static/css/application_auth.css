@@ -338,3 +338,67 @@
     }
 
 }
+
+
+/* =========================================================
+   APPLICATION LEGAL ACCEPTANCE
+   ========================================================= */
+
+.ga-legal-agreement {
+    padding: 18px;
+    margin: 6px 0;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.04);
+    text-align: left;
+}
+
+.ga-legal-agreement h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 10px;
+}
+
+.ga-legal-agreement p {
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 0 0 12px;
+    opacity: 0.85;
+}
+
+.ga-legal-scope {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    opacity: 0.65;
+    margin: 16px 0 8px;
+}
+
+.ga-legal-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.ga-legal-link:last-of-type {
+    border-bottom: none;
+}
+
+.ga-legal-link small {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.65;
+}
+
+.ga-legal-link:hover {
+    opacity: 0.8;
+}

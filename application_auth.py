@@ -26,6 +26,16 @@ from accounts import (
     digest
 )
 
+from sqlalchemy.exc import IntegrityError
+
+from legal import LegalAcceptanceError
+
+from application_legal import (
+    application_legal_context,
+    accept_application_legal,
+    application_legal_status,
+)
+
 from customer_admin import account_available
 
 from licensing import licensed
@@ -678,17 +688,41 @@ def application_authorize():
 
             else:
 
-                authorization.customer_id = user.id
+                try:
 
-                authorization.status = 'approved'
+                    accept_application_legal(user)
 
-                authorization.approved_at = now()
+                    authorization.customer_id = user.id
 
-                db.session.commit()
+                    authorization.status = 'approved'
 
-                completed = True
+                    authorization.approved_at = now()
 
-                authorization = None
+                    db.session.commit()
+
+                    completed = True
+
+                    authorization = None
+
+                except LegalAcceptanceError as exc:
+
+                    db.session.rollback()
+
+                    error = str(exc)
+
+                except IntegrityError:
+
+                    db.session.rollback()
+
+                    error = (
+
+                        'Your acceptance status has changed. '
+
+                        'Please review the current policies '
+
+                        'and try again.'
+
+                    )
 
         else:
 
@@ -731,7 +765,13 @@ def application_authorize():
 
         device_conflict=device_conflict,
 
-        existing_device_name=existing_device_name
+        existing_device_name=existing_device_name,
+
+        legal=(
+            application_legal_context(user)
+            if authorization
+            else None
+        )
 
     )
 
@@ -1067,6 +1107,44 @@ def application_device_poll():
 
         )
 
+    # -----------------------------------------------------
+    # Verify legal acceptance before issuing a session
+    # -----------------------------------------------------
+
+    try:
+
+        legal_status = application_legal_status(user)
+
+    except LegalAcceptanceError:
+
+        db.session.rollback()
+
+        return application_error(
+
+            'service_unavailable',
+
+            'Guardian legal policies are temporarily '
+            'unavailable.',
+
+            503
+
+        )
+
+    if legal_status:
+
+        authorization.status = 'denied'
+
+        db.session.commit()
+
+        return application_error(
+
+            legal_status['error'],
+
+            legal_status['message'],
+
+            403
+
+        )
 
     # -----------------------------------------------------
     # Enforce single-device session policy
