@@ -37,8 +37,7 @@ from application_legal import (
 )
 
 from customer_admin import account_available
-
-from licensing import licensed
+from application_entitlement import application_entitled
 
 from application_licensing import (
     ApplicationDevice,
@@ -595,7 +594,7 @@ def application_authorize():
 
     if authorization:
 
-        if not licensed(user, authorization.product):
+        if not application_entitled(user, authorization.product):
 
             error = (
 
@@ -1089,7 +1088,7 @@ def application_device_poll():
 
         not account_available(user)
 
-        or not licensed(user, authorization.product)
+        or not application_entitled(user, authorization.product)
 
     ):
 

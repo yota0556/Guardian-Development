@@ -20,7 +20,10 @@ from accounts import Customer
 
 from customer_admin import account_available
 
-from licensing import licensed
+from application_entitlement import (
+    application_entitled,
+    application_requires_license,
+)
 
 from application_auth import (
     application_response,
@@ -341,7 +344,10 @@ def verify_application_access():
     # Verify current software entitlement
     # -----------------------------------------------------
 
-    if not licensed(user, application_session.product):
+    if not application_entitled(
+        user,
+        application_session.product
+    ):
 
         raise ApplicationAccessError(
 
@@ -451,6 +457,10 @@ def build_access_response(context):
         },
 
         'license': {
+
+            'required': application_requires_license(
+                application_session.product
+            ),
 
             'authorized': True,
 

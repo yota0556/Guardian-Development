@@ -1,3 +1,4 @@
+
 {% extends 'admin_base.html' %}
 
 {% block admin_content %}
@@ -67,7 +68,12 @@
 
             <option value="licensed"
                     {% if access == 'licensed' %}selected{% endif %}>
-                Licensed — Authentication required
+                Licensed — Account and active license required
+            </option>
+
+            <option value="account"
+                    {% if access == 'account' %}selected{% endif %}>
+                Account Required — No license required
             </option>
 
             <option value="free"
@@ -75,30 +81,59 @@
                 Free — Public stable updates
             </option>
 
-            <option value="account"
-                    {% if access == 'account' %}selected{% endif %}>
-                Account Required
-            </option>
-
         </select>
 
         <small style="
             display: block;
             margin-top: 6px;
-            opacity: 0.65;
-            line-height: 1.5;
+            opacity: 0.75;
+            line-height: 1.7;
         ">
-            Free products allow unauthenticated stable updates.
-            Beta and development releases remain protected.
-            Account-based access is reserved for future implementation.
+
+            <strong>Licensed:</strong>
+            Requires a Guardian account and an active
+            software license.
+
+            <br>
+
+            <strong>Account Required:</strong>
+            Requires a Guardian account but does not
+            require a software license or subscription.
+
+            <br>
+
+            <strong>Free:</strong>
+            Does not require a software license and
+            permits public stable software updates.
+
+            <br><br>
+
+            All applications using the Guardian SDK
+            require account authentication and applicable
+            legal acceptance, regardless of license
+            requirements.
+
         </small>
 
     </label>
 
 
-    <label>Maximum active application sessions per user
-        <input type="number" name="max_active_sessions" min="1" max="100" required value="{{ p.data.get('max_active_sessions', 1) if p else 1 }}">
+    <!-- Application Session Limit -->
+
+    <label>
+
+        Maximum active application sessions per user
+
+        <input type="number"
+               name="max_active_sessions"
+               min="1"
+               max="100"
+               required
+               value="{{ p.data.get('max_active_sessions', 1) if p else 1 }}">
+
     </label>
+
+
     <!-- Product Description -->
 
     <label>
