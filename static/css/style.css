@@ -10334,3 +10334,423 @@ footer {
     }
 
 }
+
+/* =========================================================
+   Public Legal Documents
+   ========================================================= */
+
+.policy-metadata {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.policy-version,
+.policy-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.policy-version {
+    color: #c49af7;
+    background: rgba(196, 154, 247, .08);
+    border: 1px solid rgba(196, 154, 247, .18);
+}
+
+.policy-status.current {
+    color: #65d9a0;
+    background: rgba(101, 217, 160, .08);
+    border: 1px solid rgba(101, 217, 160, .18);
+}
+
+.policy-status.historical {
+    color: #eac878;
+    background: rgba(234, 200, 120, .08);
+    border: 1px solid rgba(234, 200, 120, .18);
+}
+
+.policy-effective-date {
+    color: #aeb3c5;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   Layout
+   ========================================================= */
+
+.policy-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+}
+
+.policy-sidebar {
+    position: sticky;
+    top: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.policy-main {
+    min-width: 0;
+}
+
+.policy-sidebar-card {
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.policy-sidebar-card h3 {
+    color: #f1f1f5;
+    font-size: 14px;
+    margin: 0 0 16px;
+}
+
+.policy-sidebar-card p {
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0 0 14px;
+}
+
+.policy-sidebar-card nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.policy-sidebar-card nav a {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #aeb3c5;
+    font-size: 13px;
+    text-decoration: none;
+    transition: background .15s, color .15s;
+}
+
+.policy-sidebar-card nav a:hover {
+    color: #ffffff;
+    background: rgba(119, 116, 244, .06);
+}
+
+.policy-sidebar-card nav a.selected {
+    color: #c49af7;
+    background: rgba(119, 116, 244, .1);
+    border-color: rgba(119, 116, 244, .2);
+}
+
+.policy-sidebar-card nav a.policy-history-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.policy-history-link small {
+    display: block;
+    color: #aeb3c5;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.policy-history-current {
+    color: #65d9a0;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.policy-support-link {
+    color: #c49af7;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+
+/* =========================================================
+   Historical Document Notice
+   ========================================================= */
+
+.policy-history-notice {
+    padding: 22px;
+    margin-bottom: 24px;
+    border-radius: 10px;
+    border: 1px solid rgba(234, 200, 120, .2);
+    background: rgba(234, 200, 120, .05);
+}
+
+.policy-history-notice strong {
+    color: #eac878;
+    font-size: 15px;
+}
+
+.policy-history-notice p {
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 10px 0;
+}
+
+.policy-history-notice a {
+    color: #c49af7;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   Document
+   ========================================================= */
+
+.policy-document {
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.policy-document-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 22px 30px;
+    border-bottom: 1px solid #292e40;
+}
+
+.policy-document-toolbar strong {
+    color: #f1f1f5;
+    font-size: 15px;
+}
+
+.policy-document-toolbar small {
+    display: block;
+    color: #aeb3c5;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.policy-print-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border: 1px solid #292e40;
+    border-radius: 7px;
+    background: #0d1019;
+    color: #c49af7;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.policy-print-button[hidden] {
+    display: none;
+}
+
+.policy-print-button:hover {
+    background: rgba(119, 116, 244, .08);
+    border-color: #7774f4;
+}
+
+.policy-print-button:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 3px;
+}
+
+.policy-document-content {
+    padding: 36px;
+    color: #d6d8e1;
+    font-size: 15px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}
+
+.policy-document-footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    padding: 24px 30px;
+    border-top: 1px solid #292e40;
+    background: rgba(13, 16, 25, .35);
+}
+
+.policy-document-footer span {
+    display: block;
+    color: #aeb3c5;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 7px;
+}
+
+.policy-document-footer strong {
+    color: #f1f1f5;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.policy-bottom-links {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 24px 0;
+}
+
+.policy-bottom-links a {
+    color: #c49af7;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.policy-bottom-links a:hover,
+.policy-support-link:hover {
+    text-decoration: underline;
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .policy-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .policy-sidebar {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .policy-sidebar-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .policy-sidebar {
+        grid-template-columns: 1fr;
+    }
+
+    .policy-document-content {
+        padding: 22px;
+        font-size: 14px;
+    }
+
+    .policy-document-toolbar {
+        padding: 20px;
+    }
+
+    .policy-document-footer {
+        grid-template-columns: 1fr;
+        padding: 20px;
+    }
+
+    .policy-metadata {
+        gap: 8px;
+    }
+
+}
+
+
+/* =========================================================
+   Printing
+   ========================================================= */
+
+@media print {
+
+    body:has(.policy-document) {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    body:has(.policy-document) .header,
+    body:has(.policy-document) footer,
+    body:has(.policy-document) .skip,
+    body:has(.policy-document) .page-head,
+    .policy-sidebar,
+    .policy-print-button,
+    .policy-bottom-links {
+        display: none !important;
+    }
+
+    body:has(.policy-document) .wrap {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .policy-layout {
+        display: block !important;
+    }
+
+    .policy-document {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+    }
+
+    .policy-document-toolbar {
+        padding: 0 0 20px;
+        border-bottom: 1px solid #cccccc;
+    }
+
+    .policy-document-content {
+        color: #000000 !important;
+        padding: 20px 0;
+        font-size: 11pt;
+        line-height: 1.6;
+    }
+
+    .policy-document-footer {
+        background: #ffffff !important;
+        border-top: 1px solid #cccccc;
+        padding: 20px 0;
+        break-inside: avoid;
+    }
+
+    .policy-document-toolbar strong,
+    .policy-document-toolbar small,
+    .policy-document-footer span,
+    .policy-document-footer strong,
+    .policy-history-notice strong,
+    .policy-history-notice p {
+        color: #000000 !important;
+    }
+
+    .policy-history-notice {
+        background: #ffffff !important;
+        border-color: #cccccc !important;
+    }
+
+    @page {
+        margin: 18mm;
+    }
+
+}

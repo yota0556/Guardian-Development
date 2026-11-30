@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ document.title }}
+{% endblock %}
+
+{% block description %}
+    {{ document.title }} for Guardian Development.
+    Review our policies, effective dates and previous versions.
+{% endblock %}
+
+{% block content %}
+
+<section class="page-head wrap">
+
+    <div class="eyebrow">
+        GUARDIAN DEVELOPMENT / LEGAL
+    </div>
+
+    <h1>{{ document.title }}</h1>
+
+    <p>
+        Review the policies governing Guardian Development
+        products, accounts and services.
+    </p>
+
+    <div class="policy-metadata">
+
+        <span class="policy-version">
+            Version {{ document.version }}
+        </span>
+
+        {% if is_current %}
+
+            <span class="policy-status current">
+                Current version
+            </span>
+
+        {% else %}
+
+            <span class="policy-status historical">
+                Historical version
+            </span>
+
+        {% endif %}
+
+        <span class="policy-effective-date">
+
+            Effective
+            {{ document.effective_at.strftime('%B %d, %Y') }}
+
+        </span>
+
+    </div>
+
+</section>
+
+
+<section class="section wrap">
+
+    <div class="policy-layout">
+
+        <!-- Sidebar -->
+
+        <aside class="policy-sidebar">
+
+            <div class="policy-sidebar-card">
+
+                <h3>Legal documents</h3>
+
+                <nav aria-label="Legal documents">
+
+                    {% for type, label in document_types.items() %}
+
+                        <a href="{{ url_for(
+                            legal_routes[type]['endpoint']
+                        ) }}"
+                           class="{{ 'selected'
+                               if document_type == type
+                               else '' }}"
+                           {% if document_type == type %}
+                               aria-current="page"
+                           {% endif %}>
+
+                            {{ label }}
+
+                        </a>
+
+                    {% endfor %}
+
+                </nav>
+
+            </div>
+
+
+            <div class="policy-sidebar-card">
+
+                <h3>Version history</h3>
+
+                <nav aria-label="Document version history">
+
+                    {% for version in historical_versions %}
+
+                        <a href="{{ url_for(
+                            'legal_document_version',
+                            document_type=document_type,
+                            version=version.version
+                        ) }}"
+                           class="policy-history-link
+                           {{ 'selected'
+                               if version.id == document.id
+                               else '' }}">
+
+                            <span>
+
+                                Version {{ version.version }}
+
+                                <small>
+
+                                    {{ version.effective_at.strftime(
+                                        '%b %d, %Y'
+                                    ) }}
+
+                                </small>
+
+                            </span>
+
+                            {% if active_document
+                                and active_document.id == version.id %}
+
+                                <span class="policy-history-current">
+                                    Current
+                                </span>
+
+                            {% endif %}
+
+                        </a>
+
+                    {% endfor %}
+
+                </nav>
+
+            </div>
+
+
+            <div class="policy-sidebar-card">
+
+                <h3>Need assistance?</h3>
+
+                <p>
+                    Contact Guardian Development if you have
+                    questions about our policies.
+                </p>
+
+                <a href="{{ url_for('contact') }}"
+                   class="policy-support-link">
+
+                    Contact us
+
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <!-- Main document -->
+
+        <div class="policy-main">
+
+            {% if not is_current %}
+
+                <div class="policy-history-notice">
+
+                    <strong>
+                        You are viewing a historical document.
+                    </strong>
+
+                    <p>
+                        This version may no longer represent
+                        Guardian Development's current policies.
+                    </p>
+
+                    {% if active_document %}
+
+                        <a href="{{ url_for(current_endpoint) }}">
+
+                            View current version
+                            ({{ active_document.version }})
+
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+
+            <article class="policy-document">
+
+                <div class="policy-document-toolbar">
+
+                    <div>
+
+                        <strong>
+                            {{ document.title }}
+                        </strong>
+
+                        <small>
+
+                            Version {{ document.version }}
+
+                        </small>
+
+                    </div>
+
+                    <button type="button"
+                            class="policy-print-button"
+                            id="policy-print-button"
+                            hidden>
+
+                        <svg viewBox="0 0 24 24"
+                             width="17"
+                             height="17"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M6 9V2h12v7"/>
+
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5
+                                     a2 2 0 0 1 2-2h16
+                                     a2 2 0 0 1 2 2v5
+                                     a2 2 0 0 1-2 2h-2"/>
+
+                            <rect x="6"
+                                  y="14"
+                                  width="12"
+                                  height="8"/>
+
+                        </svg>
+
+                        Print document
+
+                    </button>
+
+                </div>
+
+
+                <div class="policy-document-content">{{ document.content }}</div>
+
+
+                <div class="policy-document-footer">
+
+                    <div>
+
+                        <span>Document version</span>
+
+                        <strong>{{ document.version }}</strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Published</span>
+
+                        <strong>
+
+                            {{ document.published_at.strftime(
+                                '%B %d, %Y'
+                            ) }}
+
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Effective</span>
+
+                        <strong>
+
+                            {{ document.effective_at.strftime(
+                                '%B %d, %Y %H:%M'
+                            ) }} UTC
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+
+            <div class="policy-bottom-links">
+
+                <a href="{{ url_for('subscription_guide') }}">
+
+                    Subscription guide
+
+                </a>
+
+                <a href="{{ url_for('contact') }}">
+
+                    Contact Guardian Development
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<script defer
+        src="{{ url_for(
+            'static',
+            filename='js/legal_document.js'
+        ) }}">
+</script>
+
+{% endblock %}

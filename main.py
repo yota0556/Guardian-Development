@@ -38,6 +38,13 @@ import application_security
 import legal
 import legal_admin
 
+from legal import (
+    LegalDocument,
+    DOCUMENT_TYPES,
+    current_document,
+    now
+)
+
 from seat_reconciliation import (
     register_seat_reconciliation_commands
 )
@@ -194,17 +201,152 @@ def docs():
 def contact():
     return render_template('contact.html', google_form_url=os.getenv('YOUR_GOOGLE_FORM_URL'))
 
-@app.route('/privacy-policy')
+# =========================================================
+# Public Legal Documents
+# =========================================================
+
+LEGAL_PUBLIC_ROUTES = {
+    'terms': {
+        'endpoint': 'terms_of_service',
+        'fallback': 'terms_of_service.html'
+    },
+    'privacy': {
+        'endpoint': 'privacy_policy',
+        'fallback': 'privacy_policy.html'
+    },
+    'cancellation': {
+        'endpoint': 'cancel_policy',
+        'fallback': 'cancel_policy.html'
+    }
+}
+
+
+def legal_public_response(template, **context):
+
+    response = make_response(
+        render_template(template, **context)
+    )
+
+    # Prevent cached documents from remaining visible
+    # after a new version becomes effective.
+
+    response.headers['Cache-Control'] = 'no-store'
+
+    return response
+
+
+def render_legal_document(document_type, version=None):
+
+    if document_type not in LEGAL_PUBLIC_ROUTES:
+        abort(404)
+
+    timestamp = now()
+
+    configuration = LEGAL_PUBLIC_ROUTES[document_type]
+
+    active_document = current_document(
+        document_type,
+        at=timestamp
+    )
+
+    if version is not None:
+
+        document = (
+            LegalDocument.query
+            .filter(
+                LegalDocument.document_type == document_type,
+                LegalDocument.version == version,
+                LegalDocument.status.in_(
+                    ('published', 'superseded')
+                ),
+                LegalDocument.effective_at <= timestamp
+            )
+            .first_or_404()
+        )
+
+    else:
+
+        document = active_document
+
+    # Preserve the existing public policy until
+    # the first database version becomes effective.
+
+    if document is None:
+
+        return legal_public_response(
+            configuration['fallback']
+        )
+
+    # Do not display content that fails verification.
+
+    if not document.verify_content():
+
+        app.logger.error(
+            'Legal document integrity check failed: %s',
+            document.id
+        )
+
+        abort(503)
+
+    historical_versions = (
+        LegalDocument.query
+        .filter(
+            LegalDocument.document_type == document_type,
+            LegalDocument.status.in_(
+                ('published', 'superseded')
+            ),
+            LegalDocument.effective_at <= timestamp
+        )
+        .order_by(
+            LegalDocument.effective_at.desc(),
+            LegalDocument.id.desc()
+        )
+        .all()
+    )
+
+    is_current = (
+        active_document is not None
+        and active_document.id == document.id
+    )
+
+    return legal_public_response(
+        'legal_document.html',
+        document=document,
+        document_type=document_type,
+        document_types=DOCUMENT_TYPES,
+        legal_routes=LEGAL_PUBLIC_ROUTES,
+        active_document=active_document,
+        historical_versions=historical_versions,
+        is_current=is_current,
+        current_endpoint=configuration['endpoint']
+    )
+
+
+@app.get('/privacy-policy')
 def privacy_policy():
-    return render_template('privacy_policy.html')
 
-@app.route('/terms-of-service')
+    return render_legal_document('privacy')
+
+
+@app.get('/terms-of-service')
 def terms_of_service():
-    return render_template('terms_of_service.html')
 
-@app.route('/cancel-policy')
+    return render_legal_document('terms')
+
+
+@app.get('/cancel-policy')
 def cancel_policy():
-    return render_template('cancel_policy.html')
+
+    return render_legal_document('cancellation')
+
+
+@app.get('/legal/<document_type>/<version>')
+def legal_document_version(document_type, version):
+
+    return render_legal_document(
+        document_type,
+        version=version
+    )
 
 @app.get('/docs/subscriptions')
 def subscription_guide():
