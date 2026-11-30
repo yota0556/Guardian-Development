@@ -9349,3 +9349,645 @@ footer {
         box-sizing: border-box;
     }
 }
+
+
+/* =========================================
+   Guardian Subscription Guide
+   ========================================= */
+
+.guide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.subscription-guide-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+
+.guide-sidebar {
+    position: sticky;
+    top: 110px;
+    padding: 24px 18px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 14px;
+}
+
+.guide-sidebar-label {
+    display: block;
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin: 0 10px 18px;
+}
+
+.guide-sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.guide-sidebar nav a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 7px;
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+.guide-sidebar nav a:hover {
+    background: rgba(119, 116, 244, 0.12);
+    color: #c49af7;
+}
+
+.guide-content {
+    min-width: 0;
+}
+
+.guide-step {
+    padding: 30px;
+    margin-bottom: 22px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 14px;
+    scroll-margin-top: 110px;
+}
+
+.guide-step-number {
+    display: inline-block;
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.guide-step h2,
+.guide-support h2 {
+    margin: 0 0 18px;
+    color: #f1f1f5;
+    font-size: clamp(22px, 3vw, 28px);
+    line-height: 1.3;
+}
+
+.guide-step p,
+.guide-support p {
+    color: #aeb3c5;
+    line-height: 1.8;
+    margin: 12px 0 18px;
+}
+
+.guide-step ol,
+.guide-step ul {
+    padding-left: 24px;
+    margin: 18px 0;
+    color: #aeb3c5;
+}
+
+.guide-step li {
+    padding-left: 5px;
+    margin-bottom: 10px;
+    line-height: 1.7;
+}
+
+.guide-step li::marker {
+    color: #c49af7;
+    font-weight: 600;
+}
+
+.guide-step strong {
+    color: #f1f1f5;
+}
+
+.guide-note {
+    margin: 22px 0;
+    padding: 16px 20px;
+    background: rgba(119, 116, 244, 0.08);
+    border: 1px solid rgba(119, 116, 244, 0.22);
+    border-left: 3px solid #7774f4;
+    border-radius: 8px;
+    color: #aeb3c5;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.guide-faq {
+    margin-top: 10px;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.guide-faq summary {
+    position: relative;
+    padding: 18px 44px 18px 18px;
+    color: #f1f1f5;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.guide-faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.guide-faq summary::after {
+    content: "+";
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #c49af7;
+    font-size: 20px;
+}
+
+.guide-faq[open] summary::after {
+    content: "−";
+}
+
+.guide-faq[open] summary {
+    color: #c49af7;
+}
+
+.guide-faq p {
+    padding: 0 18px 18px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.guide-support {
+    padding: 36px;
+    background: linear-gradient(
+        135deg,
+        rgba(196, 154, 247, 0.09),
+        rgba(119, 116, 244, 0.07)
+    );
+    border: 1px solid #292e40;
+    border-radius: 14px;
+}
+
+@media (max-width: 900px) {
+    .subscription-guide-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .guide-sidebar {
+        position: static;
+    }
+
+    .guide-sidebar nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .guide-step,
+    .guide-support {
+        padding: 22px;
+    }
+
+    .guide-sidebar nav {
+        grid-template-columns: 1fr;
+    }
+
+    .guide-actions .button {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+
+/* =========================================
+   Guardian Development - Legal Pages
+   ========================================= */
+
+.legal-meta {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 18px;
+    padding: 8px 13px;
+    background: rgba(119, 116, 244, 0.08);
+    border: 1px solid rgba(119, 116, 244, 0.18);
+    border-radius: 6px;
+    color: #aeb3c5;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.legal-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+}
+
+/* Sidebar navigation */
+
+.legal-sidebar {
+    position: sticky;
+    top: 110px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    padding: 22px 16px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #41465a transparent;
+}
+
+.legal-sidebar-label {
+    display: block;
+    margin: 0 10px 16px;
+    color: #c49af7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.legal-sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.legal-sidebar nav a {
+    display: block;
+    padding: 9px 11px;
+    color: #aeb3c5;
+    font-size: 13px;
+    line-height: 1.5;
+    text-decoration: none;
+    border-radius: 6px;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.legal-sidebar nav a:hover,
+.legal-sidebar nav a:focus-visible {
+    background: rgba(119, 116, 244, 0.12);
+    color: #c49af7;
+}
+
+/* Main policy content */
+
+.legal-content {
+    min-width: 0;
+    padding: 36px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 14px;
+}
+
+.legal-intro {
+    padding-bottom: 26px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid #292e40;
+    scroll-margin-top: 110px;
+}
+
+.legal-intro p {
+    font-size: 15px;
+    line-height: 1.85;
+    color: #aeb3c5;
+    margin: 0 0 16px;
+}
+
+.legal-intro p:last-child {
+    margin-bottom: 0;
+}
+
+.legal-section {
+    padding-bottom: 30px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #292e40;
+    scroll-margin-top: 110px;
+}
+
+.legal-section:last-child {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+.legal-section h2 {
+    color: #f1f1f5;
+    font-size: clamp(21px, 2.5vw, 26px);
+    font-weight: 650;
+    line-height: 1.4;
+    margin: 0 0 18px;
+}
+
+.legal-section h3 {
+    color: #c49af7;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 26px 0 12px;
+}
+
+.legal-section p {
+    color: #aeb3c5;
+    font-size: 14px;
+    line-height: 1.85;
+    margin: 12px 0 16px;
+}
+
+.legal-section ul,
+.legal-section ol {
+    color: #aeb3c5;
+    font-size: 14px;
+    line-height: 1.8;
+    padding-left: 24px;
+    margin: 16px 0 20px;
+}
+
+.legal-section li {
+    padding-left: 4px;
+    margin-bottom: 8px;
+}
+
+.legal-section li::marker {
+    color: #c49af7;
+}
+
+.legal-section strong,
+.legal-intro strong {
+    color: #f1f1f5;
+    font-weight: 600;
+}
+
+.legal-content a:not(.button) {
+    color: #c49af7;
+    text-decoration: underline;
+    text-decoration-color: rgba(196, 154, 247, 0.4);
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+.legal-content a:not(.button):hover {
+    color: #e0c7ff;
+    text-decoration-color: currentColor;
+}
+
+/* Important policy information */
+
+.legal-note {
+    padding: 16px 20px;
+    margin: 22px 0;
+    background: rgba(119, 116, 244, 0.07);
+    border: 1px solid rgba(119, 116, 244, 0.22);
+    border-left: 3px solid #7774f4;
+    border-radius: 7px;
+    color: #aeb3c5;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* Cancellation policy overview */
+
+.legal-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    margin: 0 0 34px;
+    background: #292e40;
+    border: 1px solid #292e40;
+    border-radius: 10px;
+}
+
+.legal-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 20px 16px;
+    background: #0d1019;
+}
+
+.legal-summary span {
+    color: #aeb3c5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.legal-summary strong {
+    color: #f1f1f5;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+/* Privacy policy provider cards */
+
+.legal-provider-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 22px 0;
+}
+
+.legal-provider {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #0d1019;
+    border: 1px solid #292e40;
+    border-radius: 10px;
+}
+
+.legal-provider h3 {
+    margin: 0 0 10px;
+    color: #f1f1f5;
+    font-size: 16px;
+}
+
+.legal-provider p {
+    flex: 1;
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.legal-provider a {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Action buttons */
+
+.legal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.legal-section > .button {
+    margin-top: 8px;
+}
+
+/* Responsive layouts */
+
+@media (max-width: 1000px) {
+
+    .legal-layout {
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .legal-content {
+        padding: 28px;
+    }
+
+    .legal-provider-list {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 800px) {
+
+    .legal-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .legal-sidebar {
+        position: static;
+        max-height: none;
+    }
+
+    .legal-sidebar nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .legal-content {
+        padding: 26px;
+    }
+
+}
+
+@media (max-width: 550px) {
+
+    .legal-content {
+        padding: 20px;
+    }
+
+    .legal-sidebar {
+        padding: 18px 12px;
+    }
+
+    .legal-sidebar nav {
+        grid-template-columns: 1fr;
+    }
+
+    .legal-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .legal-summary > div {
+        padding: 16px;
+    }
+
+    .legal-section {
+        margin-bottom: 24px;
+        padding-bottom: 24px;
+    }
+
+    .legal-section h2 {
+        font-size: 21px;
+    }
+
+    .legal-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .legal-actions .button {
+        width: 100%;
+        text-align: center;
+    }
+
+}
+
+/* Keyboard accessibility */
+
+.legal-sidebar a:focus-visible,
+.legal-content a:focus-visible {
+    outline: 2px solid #c49af7;
+    outline-offset: 4px;
+}
+
+/* Print-friendly policy documents */
+
+@media print {
+
+    .legal-sidebar,
+    .legal-actions,
+    .legal-content .button {
+        display: none;
+    }
+
+    .legal-layout {
+        display: block;
+    }
+
+    .legal-content {
+        padding: 0;
+        background: white;
+        border: 0;
+        color: black;
+    }
+
+    .legal-content p,
+    .legal-content li,
+    .legal-content h2,
+    .legal-content h3,
+    .legal-content strong,
+    .legal-content a {
+        color: black !important;
+    }
+
+    .legal-section {
+        border-bottom: 1px solid #ccc;
+    }
+
+    .legal-section h2,
+    .legal-section h3 {
+        break-after: avoid;
+    }
+
+    .legal-summary,
+    .legal-provider,
+    .legal-note {
+        background: white;
+        border-color: #ccc;
+    }
+
+    .legal-summary > div {
+        background: white;
+    }
+
+    .legal-summary span {
+        color: black;
+    }
+
+}

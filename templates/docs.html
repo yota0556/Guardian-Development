@@ -1,1 +1,58 @@
-{% extends 'base.html' %}{% block title %}Documentation{% endblock %}{% block content %}<section class="page-head wrap"><div class="eyebrow">Resources</div><h1>Documentation</h1><p class="lead">Product guides will be published as they become available. For assistance in the meantime, contact support.</p><a class="button secondary" href="{{ url_for('support') }}">Support</a></section><section class="section wrap">{% include '_cards.html' %}</section>{% endblock %}
+
+{% extends 'base.html' %}
+
+{% block title %}Documentation{% endblock %}
+
+{% block content %}
+
+<section class="page-head wrap">
+
+    <div class="eyebrow">Resources</div>
+
+    <h1>Documentation</h1>
+
+    <p class="lead">
+        Everything you need to get started with
+        Guardian Development software, manage your
+        account and make the most of your products.
+    </p>
+
+    <a class="button secondary"
+       href="{{ url_for('support') }}">
+        Support
+    </a>
+
+</section>
+
+<section class="section wrap">
+
+    <div class="guide-support">
+
+        <div class="eyebrow">GETTING STARTED</div>
+
+        <h2>Guardian Subscription Guide</h2>
+
+        <p>
+            New to Guardian Development? Learn how to
+            create an account, purchase a subscription,
+            download your software and activate your license.
+        </p>
+
+        <a class="button"
+           href="{{ url_for('subscription_guide') }}">
+            Read the subscription guide
+        </a>
+
+    </div>
+
+</section>
+
+<section class="section wrap">
+
+    <h2>Product documentation</h2>
+
+    {% include '_cards.html' %}
+
+</section>
+
+{% endblock %}

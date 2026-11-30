@@ -1,1 +1,659 @@
-{% extends 'base.html' %}{% block title %}Cancellation Policy{% endblock %}{% block content %}<section class='page-head wrap'><div class='eyebrow'>Legal</div><h1>Cancellation Policy</h1></section><section class='section wrap prose'><h2>Subscriptions</h2><p>This website does not process purchases directly. Follow the cancellation instructions provided with your subscription or contact support for assistance.</p><h2>Refunds</h2><p>Refund requests are reviewed individually, subject to applicable law and the terms provided at purchase.</p><h2>Existing subscriptions</h2><p>Contact support for assistance with existing or legacy subscriptions. Include the product name and relevant account details, but do not send passwords or payment card numbers.</p><h2>Contact</h2><p><a class='text-link' href='mailto:{{ support_email }}'>{{ support_email }}</a></p></section>{% endblock %}
+
+{% extends 'base.html' %}
+
+{% block title %}Cancellation and Refund Policy{% endblock %}
+
+{% block description %}
+Learn about Guardian Development subscription cancellations,
+refund eligibility, billing disputes and company license changes.
+{% endblock %}
+
+{% block content %}
+
+<section class="page-head wrap">
+    <div class="eyebrow">LEGAL</div>
+    <h1>Cancellation &amp; Refund Policy</h1>
+    <p class="lead">
+        Understand how to manage your subscriptions,
+        cancel recurring payments and request billing assistance.
+    </p>
+    <div class="legal-meta">
+        Last updated: November 29, 2026
+    </div>
+</section>
+
+<section class="section wrap">
+
+    <div class="legal-layout">
+
+        <aside class="legal-sidebar">
+
+            <span class="legal-sidebar-label">
+                ON THIS PAGE
+            </span>
+
+            <nav aria-label="Cancellation policy navigation">
+                <a href="#overview">Policy overview</a>
+                <a href="#renewals">Subscription renewals</a>
+                <a href="#cancellation">Cancelling a subscription</a>
+                <a href="#access">Access after cancellation</a>
+                <a href="#refunds">Refund eligibility</a>
+                <a href="#technical">Technical issues</a>
+                <a href="#companies">Company subscriptions</a>
+                <a href="#promotions">Promotional pricing</a>
+                <a href="#failed-payments">Failed payments</a>
+                <a href="#disputes">Payment disputes</a>
+                <a href="#one-time">One-time purchases</a>
+                <a href="#processing">Refund processing</a>
+                <a href="#rights">Consumer rights</a>
+                <a href="#contact">Billing assistance</a>
+            </nav>
+
+        </aside>
+
+        <article class="legal-content">
+
+            <section class="legal-intro" id="overview">
+
+                <p>
+                    This Cancellation and Refund Policy
+                    applies to subscriptions, software
+                    licenses and other purchases made
+                    directly through Guardian Development.
+                </p>
+
+                <p>
+                    This policy supplements our
+                    <a href="{{ url_for('terms_of_service') }}">
+                        Terms of Service
+                    </a>
+                    and does not limit any rights or remedies
+                    available under applicable consumer
+                    protection laws.
+                </p>
+
+            </section>
+
+            <div class="legal-summary">
+
+                <div>
+                    <span>SUBSCRIPTIONS</span>
+                    <strong>Cancel at any time</strong>
+                </div>
+
+                <div>
+                    <span>RENEWALS</span>
+                    <strong>Automatic until cancelled</strong>
+                </div>
+
+                <div>
+                    <span>REFUNDS</span>
+                    <strong>Subject to eligibility</strong>
+                </div>
+
+            </div>
+
+            <section class="legal-section" id="renewals">
+
+                <h2>1. Subscription renewals</h2>
+
+                <p>
+                    Guardian Development subscriptions
+                    automatically renew according to the
+                    billing frequency disclosed at purchase,
+                    unless cancelled before the next
+                    scheduled renewal.
+                </p>
+
+                <p>
+                    Subscription charges may continue until
+                    the cancellation process has been
+                    successfully completed.
+                </p>
+
+                <p>
+                    Customers are responsible for reviewing
+                    their subscription details, including
+                    pricing, renewal dates and applicable
+                    promotional conditions.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="cancellation">
+
+                <h2>2. Cancelling a subscription</h2>
+
+                <p>
+                    You may cancel your subscription at
+                    any time through your Guardian
+                    Development account.
+                </p>
+
+                <h3>How to cancel</h3>
+
+                <ol>
+                    <li>Sign in to your Guardian account.</li>
+                    <li>Navigate to your billing or subscription area.</li>
+                    <li>Locate the subscription you wish to cancel.</li>
+                    <li>Open the subscription management options.</li>
+                    <li>Select the cancellation option.</li>
+                    <li>Review and confirm your cancellation.</li>
+                </ol>
+
+                <p>
+                    Cancellation may be completed through
+                    Stripe's secure customer billing portal.
+                </p>
+
+                <p>
+                    Review the confirmation screen to ensure
+                    your cancellation has been completed
+                    and to determine when it takes effect.
+                </p>
+
+                <div class="legal-note">
+                    Uninstalling software, signing out,
+                    removing a payment method or simply
+                    discontinuing use of a product does not
+                    automatically cancel its subscription.
+                </div>
+
+                <a class="button secondary"
+                   href="{{ url_for('accounts.dashboard') }}">
+                    Manage your account
+                </a>
+
+            </section>
+
+            <section class="legal-section" id="access">
+
+                <h2>3. Access after cancellation</h2>
+
+                <p>
+                    The effective cancellation date and
+                    remaining access period depend on the
+                    applicable subscription conditions
+                    and cancellation option.
+                </p>
+
+                <p>
+                    Where cancellation is scheduled for
+                    the end of a paid billing period,
+                    access continues until that period ends.
+                </p>
+
+                <p>
+                    Where an immediate cancellation option
+                    is available and selected, access may
+                    end immediately, as disclosed during
+                    the cancellation process.
+                </p>
+
+                <p>
+                    Once the applicable access period ends,
+                    subscription-based software may no
+                    longer be available until a valid
+                    license is obtained.
+                </p>
+
+                <p>
+                    Cancelling a subscription does not
+                    transfer ownership of your existing
+                    project files or generated outputs
+                    to Guardian Development.
+                </p>
+
+                <p>
+                    We recommend exporting important
+                    project content before your software
+                    access expires.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="refunds">
+
+                <h2>4. Refund eligibility</h2>
+
+                <p>
+                    Except where required by applicable
+                    law or expressly stated at purchase,
+                    subscription payments are generally
+                    non-refundable.
+                </p>
+
+                <p>
+                    Cancelling a subscription does not
+                    automatically generate a refund for
+                    previously processed payments.
+                </p>
+
+                <p>
+                    Guardian does not ordinarily provide
+                    prorated refunds solely because a
+                    customer stops using a subscription
+                    before the end of its billing period.
+                </p>
+
+                <h3>4.1 Refund requests we may consider</h3>
+
+                <ul>
+                    <li>Confirmed duplicate charges.</li>
+                    <li>Incorrect billing amounts.</li>
+                    <li>Charges resulting from verified billing errors.</li>
+                    <li>Charges processed after an effective cancellation.</li>
+                    <li>Failure to provide purchased software access.</li>
+                    <li>Significant unresolved technical problems.</li>
+                    <li>Other exceptional circumstances.</li>
+                </ul>
+
+                <p>
+                    Requests will be evaluated based on
+                    the circumstances, available records
+                    and applicable legal requirements.
+                </p>
+
+                <h3>4.2 Situations that do not ordinarily qualify</h3>
+
+                <ul>
+                    <li>Failure to use the purchased software.</li>
+                    <li>Changing your mind after purchase.</li>
+                    <li>Forgetting to cancel before renewal.</li>
+                    <li>Purchasing more license seats than needed.</li>
+                    <li>
+                        Compatibility issues involving systems
+                        that do not meet disclosed requirements.
+                    </li>
+                    <li>
+                        Access restrictions resulting from
+                        confirmed material licensing violations.
+                    </li>
+                </ul>
+
+                <p>
+                    These examples do not override any
+                    refund rights provided by applicable law.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="technical">
+
+                <h2>5. Technical issues</h2>
+
+                <p>
+                    If you experience a technical problem
+                    that prevents you from using purchased
+                    software, please contact Guardian support.
+                </p>
+
+                <p>
+                    Where appropriate, we may provide
+                    troubleshooting assistance, corrective
+                    updates or other reasonable remedies.
+                </p>
+
+                <p>
+                    If a significant issue cannot be
+                    reasonably resolved, Guardian may
+                    consider a full or partial refund
+                    based on the circumstances.
+                </p>
+
+                <p>
+                    Customers are not required to waive
+                    statutory remedies or allow unreasonable
+                    delays before exercising their legal rights.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="companies">
+
+                <h2>6. Company subscriptions and license seats</h2>
+
+                <p>
+                    Company subscriptions may allow
+                    organizations to purchase multiple
+                    license seats and assign them to
+                    authorized company users.
+                </p>
+
+                <h3>6.1 Increasing license seats</h3>
+
+                <p>
+                    Increasing the number of purchased
+                    seats may result in an immediate
+                    prorated charge for the remaining
+                    portion of the billing period.
+                </p>
+
+                <p>
+                    The applicable immediate charge and
+                    updated recurring subscription amount
+                    will be presented before confirmation.
+                </p>
+
+                <h3>6.2 Reducing license seats</h3>
+
+                <p>
+                    Reducing the number of purchased seats
+                    does not ordinarily generate a refund
+                    or credit for previously paid seat charges.
+                </p>
+
+                <p>
+                    The updated seat quantity and recurring
+                    pricing will apply according to the
+                    conditions disclosed during the
+                    seat modification process.
+                </p>
+
+                <p>
+                    Organizations may be required to
+                    remove existing license assignments
+                    before reducing their purchased
+                    seat capacity.
+                </p>
+
+                <h3>6.3 Employee departures</h3>
+
+                <p>
+                    Removing an employee or revoking an
+                    employee's assigned license does not
+                    automatically reduce the organization's
+                    purchased seat quantity.
+                </p>
+
+                <p>
+                    Authorized company administrators
+                    remain responsible for managing
+                    subscription quantities separately.
+                </p>
+
+                <h3>6.4 Company cancellation</h3>
+
+                <p>
+                    Company subscriptions must be cancelled
+                    by an authorized account owner or
+                    administrator with the appropriate
+                    billing permissions.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="promotions">
+
+                <h2>7. Promotional pricing and discounts</h2>
+
+                <p>
+                    Guardian may offer promotional pricing,
+                    discount codes, introductory offers
+                    or free subscription periods.
+                </p>
+
+                <p>
+                    Promotional conditions, applicable
+                    durations and subsequent renewal
+                    pricing will be disclosed before
+                    purchase.
+                </p>
+
+                <p>
+                    Unless cancelled, subscriptions may
+                    automatically renew at the applicable
+                    disclosed price after the promotional
+                    period ends.
+                </p>
+
+                <p>
+                    Refunds, where approved, are based on
+                    the amount actually paid rather than
+                    the undiscounted product price.
+                </p>
+
+                <p>
+                    Complimentary access or a fully
+                    discounted transaction does not
+                    ordinarily create a monetary refund
+                    entitlement.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="failed-payments">
+
+                <h2>8. Failed payments</h2>
+
+                <p>
+                    If a subscription payment fails,
+                    Guardian or its payment provider
+                    may attempt to collect the outstanding
+                    payment again.
+                </p>
+
+                <p>
+                    Guardian may provide a temporary
+                    grace period during which software
+                    access remains available.
+                </p>
+
+                <p>
+                    If the payment remains unresolved,
+                    software access may be restricted
+                    until a valid license or subscription
+                    is restored.
+                </p>
+
+                <p>
+                    A failed payment does not necessarily
+                    cancel the associated subscription.
+                    Customers should review their billing
+                    status and cancellation options.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="disputes">
+
+                <h2>9. Payment disputes and chargebacks</h2>
+
+                <p>
+                    If you believe a charge is incorrect,
+                    we encourage you to contact Guardian
+                    Development so we can investigate
+                    and attempt to resolve the issue.
+                </p>
+
+                <p>
+                    This does not restrict your right
+                    to contact your financial institution
+                    or exercise any applicable consumer
+                    protection rights.
+                </p>
+
+                <p>
+                    Where a payment is disputed, reversed
+                    or refunded, access associated with
+                    the affected payment may be temporarily
+                    restricted while the transaction
+                    is reviewed.
+                </p>
+
+                <p>
+                    If the dispute is resolved in Guardian's
+                    favor and the associated license remains
+                    otherwise valid, applicable payment-related
+                    restrictions may be removed.
+                </p>
+
+                <p>
+                    If payment is permanently reversed,
+                    the associated paid access may be
+                    withdrawn to the extent permitted
+                    by applicable law.
+                </p>
+
+                <p>
+                    Confirmed fraudulent or abusive payment
+                    activity may result in additional
+                    account restrictions under our
+                    Terms of Service.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="one-time">
+
+                <h2>10. One-time purchases and lifetime licenses</h2>
+
+                <p>
+                    Where offered, one-time purchases
+                    and lifetime licenses are not subject
+                    to recurring subscription charges
+                    unless expressly disclosed.
+                </p>
+
+                <p>
+                    Except where required by law or
+                    expressly stated at purchase, these
+                    purchases are generally non-refundable
+                    after delivery or activation.
+                </p>
+
+                <p>
+                    Approved refunds may result in
+                    revocation of the associated license
+                    and termination of the refunded
+                    software entitlement.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="processing">
+
+                <h2>11. Refund requests and processing</h2>
+
+                <p>
+                    To request a refund or report a
+                    billing issue, contact Guardian
+                    Development through our support
+                    or contact page.
+                </p>
+
+                <p>
+                    Please include the following information
+                    where available:
+                </p>
+
+                <ul>
+                    <li>Your Guardian account email address.</li>
+                    <li>The affected product or subscription.</li>
+                    <li>The date and amount of the charge.</li>
+                    <li>The relevant invoice or transaction reference.</li>
+                    <li>A description of the billing issue.</li>
+                </ul>
+
+                <div class="legal-note">
+                    Never include your password, complete
+                    payment card number or card security
+                    code in a support request.
+                </div>
+
+                <p>
+                    Approved refunds will ordinarily
+                    be returned through the original
+                    payment method using our payment
+                    processing provider.
+                </p>
+
+                <p>
+                    Processing times may vary depending
+                    on Stripe, the payment method and
+                    the customer's financial institution.
+                </p>
+
+                <p>
+                    Guardian will process refunds within
+                    applicable legally required timeframes.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="rights">
+
+                <h2>12. Applicable consumer rights</h2>
+
+                <p>
+                    Nothing in this policy limits or
+                    excludes rights that cannot lawfully
+                    be waived.
+                </p>
+
+                <p>
+                    Depending on your jurisdiction,
+                    you may have additional cancellation,
+                    withdrawal, refund or digital content
+                    conformity rights.
+                </p>
+
+                <p>
+                    Where applicable law provides a
+                    mandatory withdrawal period or
+                    requires specific consent before
+                    digital content delivery begins,
+                    those requirements take precedence
+                    over this policy.
+                </p>
+
+                <p>
+                    Guardian will honor legally required
+                    refunds and other mandatory consumer
+                    remedies.
+                </p>
+
+            </section>
+
+            <section class="legal-section" id="contact">
+
+                <h2>13. Billing assistance</h2>
+
+                <p>
+                    If you need help cancelling a
+                    subscription, managing license seats
+                    or resolving a billing issue, contact
+                    Guardian Development.
+                </p>
+
+                <div class="legal-actions">
+
+                    <a class="button"
+                       href="{{ url_for('contact') }}">
+                        Contact Guardian Development
+                    </a>
+
+                    <a class="button secondary"
+                       href="{{ url_for('accounts.dashboard') }}">
+                        Manage your account
+                    </a>
+
+                </div>
+
+                <p>
+                    For help getting started with a
+                    subscription, visit our
+                    <a href="{{ url_for('subscription_guide') }}">
+                        Subscription Guide
+                    </a>.
+                </p>
+
+            </section>
+
+        </article>
+
+    </div>
+
+</section>
+
+{% endblock %}

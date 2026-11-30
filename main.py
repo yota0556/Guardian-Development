@@ -35,6 +35,7 @@ import application_access
 import application_admin
 import application_customer
 import application_security
+import legal
 
 from seat_reconciliation import (
     register_seat_reconciliation_commands
@@ -203,6 +204,10 @@ def terms_of_service():
 @app.route('/cancel-policy')
 def cancel_policy():
     return render_template('cancel_policy.html')
+
+@app.get('/docs/subscriptions')
+def subscription_guide():
+    return render_template('subscription_guide.html')
 
 @app.route('/bots')
 @app.route('/ark-guardian')

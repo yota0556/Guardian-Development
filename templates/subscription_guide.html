@@ -1,0 +1,474 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Subscription Guide{% endblock %}
+
+{% block description %}
+Learn how to create a Guardian Development account,
+purchase a subscription, download software and activate
+your license.
+{% endblock %}
+
+{% block content %}
+
+<section class="page-head wrap">
+
+    <div class="eyebrow">GETTING STARTED</div>
+
+    <h1>Subscription Guide</h1>
+
+    <p class="lead">
+        Everything you need to get started with Guardian
+        Development, from creating your account to
+        activating your software.
+    </p>
+
+    <div class="guide-actions">
+
+        <a class="button"
+           href="{{ url_for('accounts.register') }}">
+            Create an account
+        </a>
+
+        <a class="button secondary"
+           href="{{ url_for('accounts.signin') }}">
+            Sign in
+        </a>
+
+    </div>
+
+</section>
+
+<section class="section wrap">
+
+    <div class="subscription-guide-layout">
+
+        <aside class="guide-sidebar">
+
+            <span class="guide-sidebar-label">
+                ON THIS PAGE
+            </span>
+
+            <nav aria-label="Guide navigation">
+
+                <a href="#create-account">
+                    01. Create an account
+                </a>
+
+                <a href="#sign-in">
+                    02. Sign in
+                </a>
+
+                <a href="#select-software">
+                    03. Select your software
+                </a>
+
+                <a href="#purchase">
+                    04. Complete your purchase
+                </a>
+
+                <a href="#download">
+                    05. Download your software
+                </a>
+
+                <a href="#activate">
+                    06. Activate your software
+                </a>
+
+                <a href="#manage">
+                    07. Manage your subscription
+                </a>
+
+                <a href="#updates">
+                    08. Software updates
+                </a>
+
+                <a href="#faq">
+                    Frequently asked questions
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <article class="guide-content">
+
+            <section class="guide-step"
+                     id="create-account">
+
+                <span class="guide-step-number">STEP 01</span>
+
+                <h2>Create a Guardian Development account</h2>
+
+                <p>
+                    Your Guardian account provides access
+                    to your software, licenses, subscriptions
+                    and account settings.
+                </p>
+
+                <ol>
+                    <li>
+                        Select <strong>My account</strong>
+                        in the website navigation.
+                    </li>
+                    <li>
+                        Select <strong>Create account</strong>
+                        beneath the sign-in form.
+                    </li>
+                    <li>Create a personal account.</li>
+                    <li>Enter the requested account information.</li>
+                    <li>Complete the registration process.</li>
+                    <li>Check your email for a verification message.</li>
+                    <li>Follow the verification link to activate your account.</li>
+                </ol>
+
+                <div class="guide-note">
+                    If you do not receive your verification
+                    email, check your spam or junk folder.
+                    Contact support if you require assistance.
+                </div>
+
+                <a class="button secondary"
+                   href="{{ url_for('accounts.register') }}">
+                    Create your account
+                </a>
+
+            </section>
+
+            <section class="guide-step" id="sign-in">
+
+                <span class="guide-step-number">STEP 02</span>
+
+                <h2>Sign in to your account</h2>
+
+                <ol>
+                    <li>Select My account.</li>
+                    <li>
+                        Leave the Company ID field blank
+                        when signing into a personal account.
+                    </li>
+                    <li>Enter your account credentials.</li>
+                    <li>Select Sign in.</li>
+                    <li>
+                        Complete any additional security
+                        verification if prompted.
+                    </li>
+                </ol>
+
+                <p>
+                    Your account dashboard provides access
+                    to your software library, licenses,
+                    subscriptions and security settings.
+                </p>
+
+                <a class="button secondary"
+                   href="{{ url_for('accounts.signin') }}">
+                    Sign in to Guardian
+                </a>
+
+            </section>
+
+            <section class="guide-step"
+                     id="select-software">
+
+                <span class="guide-step-number">STEP 03</span>
+
+                <h2>Select your software</h2>
+
+                <ol>
+                    <li>Open your Guardian account dashboard.</li>
+                    <li>Navigate to the software store.</li>
+                    <li>Locate the software you wish to purchase.</li>
+                    <li>Review the available subscription options.</li>
+                    <li>Select your preferred subscription.</li>
+                </ol>
+
+                <div class="guide-note">
+                    Always review the displayed price,
+                    billing frequency and subscription
+                    details before proceeding.
+                </div>
+
+                <a class="button secondary"
+                   href="{{ url_for('accounts.billing_store') }}">
+                    Browse available subscriptions
+                </a>
+
+            </section>
+
+            <section class="guide-step" id="purchase">
+
+                <span class="guide-step-number">STEP 04</span>
+
+                <h2>Complete your purchase</h2>
+
+                <p>
+                    Guardian Development uses Stripe
+                    for secure payment processing.
+                </p>
+
+                <ol>
+                    <li>Review your selected subscription.</li>
+                    <li>Enter your payment information.</li>
+                    <li>Enter any required billing information.</li>
+                    <li>Apply a promotional code, if available.</li>
+                    <li>Review the final payment amount.</li>
+                    <li>Confirm your purchase.</li>
+                </ol>
+
+                <p>
+                    Once payment has been successfully
+                    processed, your software license will
+                    be associated with your Guardian account.
+                </p>
+
+                <div class="guide-note">
+                    <strong>No license key required.</strong>
+                    Your Guardian account is used to verify
+                    your software access automatically.
+                </div>
+
+            </section>
+
+            <section class="guide-step" id="download">
+
+                <span class="guide-step-number">STEP 05</span>
+
+                <h2>Download your software</h2>
+
+                <ol>
+                    <li>Return to your Guardian account.</li>
+                    <li>Navigate to your software library.</li>
+                    <li>Locate your purchased software.</li>
+                    <li>Download the latest available stable release.</li>
+                    <li>
+                        Extract the downloaded ZIP archive
+                        into a dedicated folder on your computer.
+                    </li>
+                </ol>
+
+                <div class="guide-note">
+                    Do not run the application directly
+                    from inside the ZIP archive. Choose a
+                    folder where your application has
+                    permission to install future updates.
+                </div>
+
+                <a class="button secondary"
+                   href="{{ url_for('accounts.software_library') }}">
+                    Open software library
+                </a>
+
+            </section>
+
+            <section class="guide-step" id="activate">
+
+                <span class="guide-step-number">STEP 06</span>
+
+                <h2>Activate your software</h2>
+
+                <ol>
+                    <li>Open the extracted application folder.</li>
+                    <li>Launch the application executable.</li>
+                    <li>Select the Guardian sign-in option.</li>
+                    <li>
+                        Your browser will open the Guardian
+                        authorization page.
+                    </li>
+                    <li>
+                        Sign in using the account associated
+                        with your software license.
+                    </li>
+                    <li>Approve the authorization request.</li>
+                    <li>Return to the application.</li>
+                </ol>
+
+                <p>
+                    The application will automatically
+                    verify your license and grant access
+                    if your account is authorized.
+                </p>
+
+                <p>
+                    Your session is securely remembered,
+                    allowing you to reopen the application
+                    without signing in every time.
+                </p>
+
+            </section>
+
+            <section class="guide-step" id="manage">
+
+                <span class="guide-step-number">STEP 07</span>
+
+                <h2>Manage your subscription</h2>
+
+                <p>
+                    Manage your subscriptions directly
+                    through your Guardian account.
+                </p>
+
+                <ul>
+                    <li>View active subscriptions.</li>
+                    <li>Review pricing and billing information.</li>
+                    <li>Update your payment method.</li>
+                    <li>View billing history.</li>
+                    <li>Manage or cancel your subscription.</li>
+                </ul>
+
+                <p>
+                    Subscriptions automatically renew
+                    according to their billing frequency
+                    unless cancelled.
+                </p>
+
+                <a class="text-link"
+                   href="{{ url_for('cancel_policy') }}">
+                    Read our cancellation policy
+                </a>
+
+            </section>
+
+            <section class="guide-step" id="updates">
+
+                <span class="guide-step-number">STEP 08</span>
+
+                <h2>Software updates</h2>
+
+                <p>
+                    Supported Guardian Development applications
+                    include an integrated software update system.
+                </p>
+
+                <p>
+                    When a new version becomes available,
+                    the application may prompt you to
+                    download and install it.
+                </p>
+
+                <ul>
+                    <li>
+                        <strong>Optional updates:</strong>
+                        You may postpone installation.
+                    </li>
+                    <li>
+                        <strong>Mandatory updates:</strong>
+                        Installation is required before
+                        continuing to use the application.
+                    </li>
+                </ul>
+
+                <p>
+                    Official application updates are digitally
+                    signed and verified before installation.
+                </p>
+
+            </section>
+
+            <section class="guide-step" id="faq">
+
+                <span class="guide-step-number">FAQ</span>
+
+                <h2>Frequently asked questions</h2>
+
+                <details class="guide-faq">
+                    <summary>Do I need a Discord account?</summary>
+                    <p>
+                        No. TSP uses Guardian Development
+                        accounts for authentication and licensing.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>Will I receive a license key?</summary>
+                    <p>
+                        No. Your license is automatically
+                        associated with your Guardian account.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>
+                        Do I need to sign in every time?
+                    </summary>
+                    <p>
+                        Normally, no. Supported applications
+                        securely remember your session and
+                        automatically verify your access.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>
+                        What happens if my subscription expires?
+                    </summary>
+                    <p>
+                        Subscription-based software requires
+                        a valid license. You may need to renew
+                        your subscription to continue using it.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>Can I cancel my subscription?</summary>
+                    <p>
+                        Yes. You can manage your subscription
+                        through your Guardian account.
+                        Please review our cancellation policy
+                        for additional information.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>
+                        Is an internet connection required?
+                    </summary>
+                    <p>
+                        Yes. Initial authentication, periodic
+                        license verification and software
+                        updates require an internet connection.
+                    </p>
+                </details>
+
+                <details class="guide-faq">
+                    <summary>
+                        My payment succeeded but I cannot
+                        access my software. What should I do?
+                    </summary>
+                    <p>
+                        Allow a moment for your payment to
+                        finish processing, then refresh your
+                        software library. Contact support if
+                        your license remains unavailable.
+                    </p>
+                </details>
+
+            </section>
+
+            <section class="guide-support">
+
+                <div class="eyebrow">WE'RE HERE TO HELP</div>
+
+                <h2>Need assistance?</h2>
+
+                <p>
+                    If you experience difficulties creating
+                    an account, purchasing a subscription
+                    or accessing your software, contact
+                    Guardian Development support.
+                </p>
+
+                <a class="button"
+                   href="{{ url_for('support') }}">
+                    Contact support
+                </a>
+
+            </section>
+
+        </article>
+
+    </div>
+
+</section>
+
+{% endblock %}
