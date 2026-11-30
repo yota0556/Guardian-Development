@@ -654,3 +654,277 @@ def record_legal_action(
     db.session.add(record)
 
     return record
+
+# =========================================================
+# Legal acceptance services
+# =========================================================
+
+import os
+
+from flask import request
+from sqlalchemy import text
+
+
+class LegalAcceptanceError(Exception):
+
+    pass
+
+
+def legal_acceptance_enabled():
+
+    return os.environ.get(
+        'GUARDIAN_LEGAL_ACCEPTANCE_ENABLED',
+        'false'
+    ).strip().lower() in (
+        'true',
+        '1',
+        'yes'
+    )
+
+
+def lock_legal_documents():
+
+    db.session.execute(
+        text(
+            'SELECT pg_advisory_xact_lock_shared(714209832)'
+        )
+    )
+
+
+def registration_legal_documents():
+
+    documents = current_documents()
+
+    if len(documents) != len(DOCUMENT_TYPES):
+
+        return []
+
+    result = [
+        documents[document_type]
+        for document_type in DOCUMENT_TYPES
+    ]
+
+    if not all(
+        document.verify_content()
+        for document in result
+    ):
+
+        raise LegalAcceptanceError(
+            'Legal document verification failed.'
+        )
+
+    return result
+
+
+def validate_registration_acceptance(form):
+
+    if not legal_acceptance_enabled():
+
+        return []
+
+    lock_legal_documents()
+
+    documents = registration_legal_documents()
+
+    if not documents:
+
+        raise LegalAcceptanceError(
+            'Registration is temporarily unavailable. '
+            'Please try again later.'
+        )
+
+    if form.get('accept_legal') != '1':
+
+        raise LegalAcceptanceError(
+            'You must agree to the Terms of Service '
+            'and Cancellation and Refund Policy, '
+            'and acknowledge the Privacy Policy.'
+        )
+
+    for document in documents:
+
+        submitted_version = form.get(
+            f'legal_document_{document.document_type}',
+            ''
+        )
+
+        submitted_hash = form.get(
+            f'legal_hash_{document.document_type}',
+            ''
+        )
+
+        if (
+            submitted_version != str(document.id)
+            or submitted_hash != document.content_hash
+        ):
+
+            raise LegalAcceptanceError(
+                'Our legal documents have changed. '
+                'Please review the current versions '
+                'before continuing.'
+            )
+
+    return documents
+
+
+def legal_request_metadata():
+
+    # IP addresses are intentionally not collected
+    # until trusted proxy handling and retention
+    # requirements have been established.
+
+    return {
+        'ip_address': None,
+        'user_agent': (
+            request.headers.get('User-Agent', '')[:500]
+            or None
+        )
+    }
+
+
+def record_customer_acceptance(
+    customer,
+    documents,
+    source
+):
+
+    if source not in ACCEPTANCE_SOURCES:
+
+        raise LegalAcceptanceError(
+            'Invalid acceptance source.'
+        )
+
+    timestamp = now()
+
+    metadata = legal_request_metadata()
+
+    for document in documents:
+
+        if (
+            document.status not in (
+                'published',
+                'superseded'
+            )
+            or document.effective_at is None
+            or document.effective_at > timestamp
+            or not document.verify_content()
+        ):
+
+            raise LegalAcceptanceError(
+                'Invalid legal document version.'
+            )
+
+        existing = (
+            LegalAcceptance.query
+            .filter_by(
+                customer_id=customer.id,
+                document_id=document.id
+            )
+            .first()
+        )
+
+        if existing:
+
+            if existing.document_hash != document.content_hash:
+
+                raise LegalAcceptanceError(
+                    'Existing legal acceptance '
+                    'verification failed.'
+                )
+
+            continue
+
+        acceptance = LegalAcceptance(
+            customer_id=customer.id,
+            document_id=document.id,
+            company_id=customer.company_id,
+            acceptance_type=(
+                'acknowledgment'
+                if document.document_type == 'privacy'
+                else 'agreement'
+            ),
+            source=source,
+            accepted_at=timestamp,
+            document_hash=document.content_hash,
+            **metadata
+        )
+
+        db.session.add(acceptance)
+
+
+def record_company_acceptance(
+    customer,
+    documents
+):
+
+    if not customer.company_id:
+
+        raise LegalAcceptanceError(
+            'A company account is required.'
+        )
+
+    if customer.role not in ('owner', 'admin'):
+
+        raise LegalAcceptanceError(
+            'You are not authorized to accept '
+            'agreements for this company.'
+        )
+
+    timestamp = now()
+
+    metadata = legal_request_metadata()
+
+    for document in documents:
+
+        # Privacy acknowledgment belongs to
+        # individual users, not the organization.
+
+        if document.document_type == 'privacy':
+
+            continue
+
+        if (
+            document.status not in (
+                'published',
+                'superseded'
+            )
+            or document.effective_at is None
+            or document.effective_at > timestamp
+            or not document.verify_content()
+        ):
+
+            raise LegalAcceptanceError(
+                'Invalid company legal document.'
+            )
+
+        existing = (
+            CompanyLegalAcceptance.query
+            .filter_by(
+                company_id=customer.company_id,
+                document_id=document.id
+            )
+            .first()
+        )
+
+        if existing:
+
+            if existing.document_hash != document.content_hash:
+
+                raise LegalAcceptanceError(
+                    'Existing company agreement '
+                    'verification failed.'
+                )
+
+            continue
+
+        acceptance = CompanyLegalAcceptance(
+            company_id=customer.company_id,
+            accepted_by=customer.id,
+            document_id=document.id,
+            accepted_at=timestamp,
+            document_hash=document.content_hash,
+            representative_role=customer.role,
+            **metadata
+        )
+
+        db.session.add(acceptance)

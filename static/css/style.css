@@ -10754,3 +10754,116 @@ footer {
     }
 
 }
+
+/* =========================================================
+   Customer Legal Acceptance
+   ========================================================= */
+
+.guardian-legal-agreement {
+    padding: 18px;
+    background: rgba(13, 16, 25, .55);
+    border: 1px solid #292e40;
+    border-radius: 10px;
+}
+
+.guardian-legal-heading {
+    color: #f1f1f5;
+    font-size: 14px;
+    font-weight: 650;
+    margin-bottom: 8px;
+}
+
+.guardian-legal-description {
+    color: #aeb3c5;
+    font-size: 12px;
+    line-height: 1.65;
+    margin: 0 0 16px;
+}
+
+.guardian-legal-documents {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.guardian-legal-document-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #141927;
+    border: 1px solid #292e40;
+    border-radius: 7px;
+    color: #c49af7;
+    text-decoration: none;
+    transition: background .15s, border-color .15s;
+}
+
+.guardian-legal-document-link:hover {
+    background: rgba(119, 116, 244, .08);
+    border-color: #7774f4;
+}
+
+.guardian-legal-document-link strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.guardian-legal-document-link small {
+    display: block;
+    color: #aeb3c5;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.guardian-legal-document-link svg {
+    flex-shrink: 0;
+}
+
+.guardian-legal-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: #d6d8e1;
+    font-size: 12px;
+    line-height: 1.7;
+    cursor: pointer;
+}
+
+.guardian-legal-checkbox input[type="checkbox"] {
+    appearance: auto;
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
+    padding: 0;
+    margin: 3px 0 0;
+    accent-color: #7774f4;
+    cursor: pointer;
+}
+
+.guardian-legal-checkbox small {
+    display: block;
+    color: #aeb3c5;
+    font-size: 11px;
+    line-height: 1.65;
+    margin-top: 9px;
+}
+
+.guardian-legal-unavailable {
+    padding: 16px;
+    background: rgba(234, 200, 120, .06);
+    border: 1px solid rgba(234, 200, 120, .2);
+    border-radius: 8px;
+    color: #eac878;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.guardian-legal-document-link:focus-visible,
+.guardian-legal-checkbox input:focus-visible {
+    outline: 2px solid #7774f4;
+    outline-offset: 3px;
+}

@@ -50,7 +50,8 @@
         <input name="company"
                maxlength="150"
                autocomplete="organization"
-               placeholder="Enter your company name">
+               placeholder="Enter your company name"
+               value="{{ request.form.get('company', '') }}">
 
         <span class="guardian-auth-hint">
 
@@ -75,6 +76,7 @@
                maxlength="150"
                autocomplete="name"
                placeholder="Enter your full name"
+               value="{{ request.form.get('name', '') }}"
                required>
 
     </label>
@@ -94,6 +96,7 @@
                maxlength="80"
                autocomplete="username"
                placeholder="Choose a username"
+               value="{{ request.form.get('username', '') }}"
                required>
 
     </label>
@@ -114,6 +117,7 @@
                maxlength="254"
                autocomplete="email"
                placeholder="you@example.com"
+               value="{{ request.form.get('email', '') }}"
                required>
 
     </label>
@@ -146,6 +150,128 @@
     </label>
 
 
+    <!-- Legal acceptance -->
+
+    {% if legal_acceptance_enabled %}
+
+        {% if legal_unavailable %}
+
+            <div class="guardian-legal-unavailable">
+
+                Registration is temporarily unavailable.
+                Please try again later.
+
+            </div>
+
+        {% else %}
+
+            <div class="guardian-legal-agreement">
+
+                <div class="guardian-legal-heading">
+
+                    Legal agreements
+
+                </div>
+
+                <p class="guardian-legal-description">
+
+                    Please review the following documents
+                    before creating your account.
+
+                </p>
+
+                <div class="guardian-legal-documents">
+
+                    {% for document in legal_documents %}
+
+                        <input type="hidden"
+                               name="legal_document_{{ document.document_type }}"
+                               value="{{ document.id }}">
+
+                        <input type="hidden"
+                               name="legal_hash_{{ document.document_type }}"
+                               value="{{ document.content_hash }}">
+
+                        <a class="guardian-legal-document-link"
+                           href="{{ url_for(
+                               'legal_document_version',
+                               document_type=document.document_type,
+                               version=document.version
+                           ) }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+
+                            <span>
+
+                                <strong>
+                                    {{ document.title }}
+                                </strong>
+
+                                <small>
+                                    Version {{ document.version }}
+                                </small>
+
+                            </span>
+
+                            <svg viewBox="0 0 24 24"
+                                 width="16"
+                                 height="16"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M15 3h6v6"/>
+
+                                <path d="M10 14 21 3"/>
+
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5
+                                         a2 2 0 0 1-2-2V8
+                                         a2 2 0 0 1 2-2h6"/>
+
+                            </svg>
+
+                        </a>
+
+                    {% endfor %}
+
+                </div>
+
+                <label class="guardian-legal-checkbox">
+
+                    <input type="checkbox"
+                           name="accept_legal"
+                           value="1"
+                           required>
+
+                    <span>
+
+                        I agree to the Terms of Service
+                        and Cancellation and Refund Policy,
+                        and acknowledge the Privacy Policy.
+
+                        <small>
+
+                            If I am creating a company account,
+                            I confirm that I am authorized to
+                            accept these agreements on behalf
+                            of that company.
+
+                        </small>
+
+                    </span>
+
+                </label>
+
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+
     <!-- Cloudflare Turnstile -->
 
     {% set captcha_action = 'register' %}
@@ -157,7 +283,8 @@
 
     <button class="guardian-auth-primary"
             type="submit"
-            {% if not turnstile_site_key %}
+            {% if not turnstile_site_key
+                or legal_unavailable %}
                 disabled
             {% endif %}>
 
@@ -185,21 +312,29 @@
 
 <!-- Legal information -->
 
-<p class="guardian-auth-legal">
+{% if not legal_acceptance_enabled %}
 
-    Review our
+    <p class="guardian-auth-legal">
 
-    <a href="{{ url_for('terms_of_service') }}">
-        Terms of Service
-    </a>
+        Review our
 
-    and
+        <a href="{{ url_for('terms_of_service') }}">
+            Terms of Service
+        </a>,
 
-    <a href="{{ url_for('privacy_policy') }}">
-        Privacy Policy
-    </a>.
+        <a href="{{ url_for('privacy_policy') }}">
+            Privacy Policy
+        </a>
 
-</p>
+        and
+
+        <a href="{{ url_for('cancel_policy') }}">
+            Cancellation and Refund Policy
+        </a>.
+
+    </p>
+
+{% endif %}
 
 
 <!-- Sign in navigation -->

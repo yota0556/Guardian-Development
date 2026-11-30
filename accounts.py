@@ -24,6 +24,15 @@ from flask import (
     current_app
 )
 
+from legal import (
+    LegalAcceptanceError,
+    legal_acceptance_enabled,
+    registration_legal_documents,
+    validate_registration_acceptance,
+    record_customer_acceptance,
+    record_company_acceptance
+)
+
 from werkzeug.security import (
     generate_password_hash,
     check_password_hash
@@ -508,12 +517,39 @@ def no_cache(response):
 
 
 # =========================================================
-# Registration
+# Customer registration
 # =========================================================
 
 @accounts.route('/register', methods=['GET', 'POST'])
-@limiter.limit('5 per hour', methods=['POST'])
+@limiter.limit('5 per minute; 30 per hour')
 def register():
+
+    def render_registration(status=200):
+
+        enabled = legal_acceptance_enabled()
+
+        documents = []
+
+        legal_unavailable = False
+
+        if enabled:
+
+            try:
+
+                documents = registration_legal_documents()
+
+                legal_unavailable = not bool(documents)
+
+            except LegalAcceptanceError:
+
+                legal_unavailable = True
+
+        return render_template(
+            'customer_register.html',
+            legal_acceptance_enabled=enabled,
+            legal_documents=documents,
+            legal_unavailable=legal_unavailable
+        ), status
 
     if request.method == 'POST':
 
@@ -524,9 +560,7 @@ def register():
                 'Please try again.'
             )
 
-            return render_template(
-                'customer_register.html'
-            ), 400
+            return render_registration(400)
 
         form = request.form
 
@@ -538,11 +572,17 @@ def register():
             'email', ''
         ).strip().lower()
 
-        name = form.get('name', '').strip()
+        name = form.get(
+            'name', ''
+        ).strip()
 
-        password = form.get('password', '')
+        password = form.get(
+            'password', ''
+        )
 
-        company_name = form.get('company', '').strip()
+        company_name = form.get(
+            'company', ''
+        ).strip()
 
         if (
             not re.fullmatch(
@@ -564,17 +604,21 @@ def register():
                 'be 12–256 characters.'
             )
 
-            return render_template(
-                'customer_register.html'
-            ), 400
+            return render_registration(400)
 
         company = None
 
         try:
 
+            documents = validate_registration_acceptance(
+                form
+            )
+
             if company_name:
 
-                company = Company(name=company_name)
+                company = Company(
+                    name=company_name
+                )
 
                 db.session.add(company)
                 db.session.flush()
@@ -592,7 +636,43 @@ def register():
             )
 
             db.session.add(user)
+
+            # Generate the customer ID before creating
+            # associated legal acceptance records.
+
+            db.session.flush()
+
+            if documents:
+
+                record_customer_acceptance(
+                    customer=user,
+                    documents=documents,
+                    source=(
+                        'company_registration'
+                        if company
+                        else 'registration'
+                    )
+                )
+
+                if company:
+
+                    record_company_acceptance(
+                        customer=user,
+                        documents=documents
+                    )
+
+            # Account creation and legal acceptance
+            # are committed together.
+
             db.session.commit()
+
+        except LegalAcceptanceError as exc:
+
+            db.session.rollback()
+
+            flash(str(exc))
+
+            return render_registration(400)
 
         except IntegrityError:
 
@@ -602,9 +682,7 @@ def register():
                 'Unable to register with these details.'
             )
 
-            return render_template(
-                'customer_register.html'
-            ), 400
+            return render_registration(400)
 
         if try_send(user, 'verification'):
 
@@ -620,9 +698,11 @@ def register():
                 'Please use the resend option.'
             )
 
-        return redirect(url_for('accounts.signin'))
+        return redirect(
+            url_for('accounts.signin')
+        )
 
-    return render_template('customer_register.html')
+    return render_registration()
 
 
 # =========================================================
