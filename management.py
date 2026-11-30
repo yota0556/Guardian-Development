@@ -17,8 +17,6 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.exceptions import InvalidSignature
 from binascii import Error as Base64Error
 from products import PRODUCTS
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError, URLError
 
 db=SQLAlchemy(); admin=Blueprint('admin',__name__,url_prefix='/admin'); api=Blueprint('api',__name__,url_prefix='/api/v1')
 login=LoginManager(); csrf=CSRFProtect(); limiter=Limiter(key_func=get_remote_address)
@@ -740,127 +738,111 @@ def storage_test():
     try: storage().list_objects_v2(Bucket=bucket(),MaxKeys=1); flash('R2 read connection successful.')
     except Exception: flash('R2 connection failed. Check server configuration.')
     return redirect(url_for('admin.dashboard'))
-def discord_update_request(path, token):
-    try:
-        req = Request(
-            'https://discord.com/api/v10/' + path,
-            headers={
-                'Authorization': 'Bearer ' + token,
-                'User-Agent': 'GuardianDevelopment/1.0'
-            }
-        )
-
-        with urlopen(req, timeout=10) as response:
-            return json.load(response)
-
-    except HTTPError as exc:
-        abort(
-            401 if exc.code == 401 else
-            403 if exc.code in (403, 404) else
-            503
-        )
-
-    except (URLError, TimeoutError, ValueError):
-        abort(503)
-
-
 def authorize(product, channel):
+
+    # Import locally to avoid circular imports.
+    from application_access import (
+        verify_application_access,
+        ApplicationAccessError
+    )
+
     product_record = db.session.get(Product, product)
 
     if not product_record:
         abort(404)
 
-    access = product_record.data.get("access", "licensed")
+    if channel not in CHANNELS:
+        abort(400)
 
-    if access == "free" and channel == "stable":
-        return
+    access = product_record.data.get(
+        'access',
+        'licensed'
+    )
 
-    supplied = request.headers.get('Authorization', '')
+    supplied = request.headers.get(
+        'Authorization',
+        ''
+    )
 
-    # Discord authentication for TSP v0.7.8 and newer.
-    if product == 'tsp' and supplied.startswith('Discord '):
+    # -----------------------------------------------------
+    # Guardian-native application authentication
+    # -----------------------------------------------------
 
-        token = supplied[8:]
+    guardian_request = (
+        product == 'tsp'
+        or bool(request.headers.get('X-Guardian-Product'))
+        or bool(request.headers.get('X-Guardian-Device'))
+    )
 
-        if (
-            not token
-            or len(token) > 2048
-            or any(c.isspace() for c in token)
-        ):
-            abort(401)
+    if guardian_request:
 
-        # Load Discord configuration.
-        keys = (
-            'DISCORD_CLIENT_ID',
-            'DISCORD_GUILD_ID',
-            'DISCORD_SUBSCRIBER_ROLE_ID',
-            'DISCORD_BETA_ROLE_ID',
-            'DISCORD_ADMIN_ROLE_ID',
-            'DISCORD_DENIED_ROLE_ID'
-        )
+        try:
 
-        cfg = {
-            k: os.getenv(k, '').strip()
-            for k in keys
-        }
+            context = verify_application_access()
 
-        # Validate server configuration.
-        if (
-            not all(cfg[k].isdigit() for k in keys[:3])
-            or any(
-                v and not v.isdigit()
-                for v in cfg.values()
+            application_session = context['session']
+
+            # Prevent sessions belonging to another
+            # Guardian product from accessing this release.
+            if application_session.product != product:
+
+                raise ApplicationAccessError(
+                    'product_mismatch',
+                    'Application session does not match '
+                    'the requested product.',
+                    403
+                )
+
+            # Stable releases are available to authorized
+            # application users.
+            #
+            # Beta and development permissions will be
+            # implemented separately.
+            if channel != 'stable':
+
+                raise ApplicationAccessError(
+                    'channel_not_authorized',
+                    'Your account is not authorized for '
+                    'this release channel.',
+                    403
+                )
+
+            return
+
+        except ApplicationAccessError as exc:
+
+            db.session.rollback()
+
+            abort(exc.status)
+
+        except Exception:
+
+            db.session.rollback()
+
+            current_app.logger.exception(
+                'Guardian update authorization failed '
+                'for %s (%s)',
+                product,
+                channel
             )
-        ):
+
             abort(503)
 
-        # Verify the Discord OAuth application.
-        auth = discord_update_request(
-            'oauth2/@me',
-            token
-        )
+    # -----------------------------------------------------
+    # Public stable releases for other free products
+    # -----------------------------------------------------
 
-        if auth.get('application', {}).get('id') != cfg[keys[0]]:
-            abort(403)
-
-        # Verify required OAuth scopes.
-        if not {
-            'identify',
-            'guilds.members.read'
-        }.issubset(auth.get('scopes', [])):
-            abort(403)
-
-        # Retrieve the user's Discord server membership.
-        member = discord_update_request(
-            'users/@me/guilds/' + cfg[keys[1]] + '/member',
-            token
-        )
-
-        roles = set(member.get('roles', []))
-
-        # Denied roles override all other permissions.
-        if cfg[keys[5]] and cfg[keys[5]] in roles:
-            abort(403)
-
-        # Determine which roles can access each channel.
-        allowed = {
-            'stable': keys[2:5],
-            'beta': keys[3:5],
-            'development': keys[4:5]
-        }.get(channel, ())
-
-        # Verify release channel permissions.
-        if not roles.intersection(
-            cfg[k] for k in allowed if cfg[k]
-        ):
-            abort(403)
-
+    if access == 'free' and channel == 'stable':
         return
 
-    # Legacy authentication for TSP v0.7.7 and earlier,
-    # and other products using per-channel update tokens.
+    # -----------------------------------------------------
+    # Existing update tokens for non-migrated products
+    # -----------------------------------------------------
+
     expected = os.getenv(
-        f'UPDATE_TOKEN_{product.upper().replace("-", "_")}_{channel.upper()}'
+        f'UPDATE_TOKEN_'
+        f'{product.upper().replace("-", "_")}_'
+        f'{channel.upper()}'
     )
 
     if not expected or not hmac.compare_digest(
@@ -868,23 +850,151 @@ def authorize(product, channel):
         'Bearer ' + expected
     ):
         abort(401)
+
+
+# =========================================================
+# CHECK FOR APPLICATION UPDATES
+# =========================================================
+
 @api.get('/products/<slug>/updates')
 @limiter.limit('60 per minute')
 def updates(slug):
-    c=request.args.get('channel','stable'); v=request.args.get('version','')
-    if c not in CHANNELS: abort(400)
-    authorize(slug,c)
-    try: installed=version(v)
-    except ValueError: abort(400)
-    candidates=Release.query.filter_by(product=slug,channel=c,status='published').all()
-    r=max(candidates,key=lambda x:version(x.version),default=None)
-    if not r or version(r.version)<=installed: return jsonify(update_available=False,current_version=v)
-    return jsonify(update_available=True,current_version=v,latest_version=r.version,manifest=manifest(r),signature=r.signature,release_notes=r.notes,mandatory=r.mandatory,channel=c,download_url=url_for('api.download',rid=r.id))
+
+    channel = request.args.get(
+        'channel',
+        'stable'
+    )
+
+    installed_version = request.args.get(
+        'version',
+        ''
+    )
+
+    if channel not in CHANNELS:
+        abort(400)
+
+    try:
+
+        installed = version(installed_version)
+
+    except ValueError:
+
+        abort(400)
+
+    try:
+
+        # Verify current application authorization.
+        authorize(slug, channel)
+
+        # Retrieve published releases for this channel.
+        candidates = Release.query.filter_by(
+            product=slug,
+            channel=channel,
+            status='published'
+        ).all()
+
+        latest = max(
+            candidates,
+            key=lambda release: version(release.version),
+            default=None
+        )
+
+        # No newer release is available.
+        if not latest or version(latest.version) <= installed:
+
+            response = jsonify(
+                update_available=False,
+                current_version=installed_version
+            )
+
+        else:
+
+            response = jsonify(
+                update_available=True,
+                current_version=installed_version,
+                latest_version=latest.version,
+                manifest=manifest(latest),
+                signature=latest.signature,
+                release_notes=latest.notes,
+                mandatory=latest.mandatory,
+                channel=channel,
+                download_url=url_for(
+                    'api.download',
+                    rid=latest.id
+                )
+            )
+
+        # Release database locks acquired during
+        # application authorization.
+        db.session.commit()
+
+        return response
+
+    except Exception:
+
+        db.session.rollback()
+
+        raise
+
+
+# =========================================================
+# AUTHORIZED APPLICATION RELEASE DOWNLOAD
+# =========================================================
+
 @api.get('/releases/<int:rid>/download')
 @limiter.limit('30 per minute')
 def download(rid):
-    r=db.session.get(Release,rid)
-    if not r or r.status!='published': abort(404)
-    authorize(r.product,r.channel)
-    url=storage().generate_presigned_url('get_object',Params={'Bucket':bucket(),'Key':r.object_key},ExpiresIn=300)
-    Release.query.filter_by(id=rid).update({Release.downloads:Release.downloads+1}); db.session.commit(); return redirect(url,302)
+
+    try:
+
+        release = db.session.get(Release, rid)
+
+        if not release or release.status != 'published':
+            abort(404)
+
+        # Revalidate the application session and license.
+        # A successful update check does not automatically
+        # authorize a subsequent download.
+        authorize(
+            release.product,
+            release.channel
+        )
+
+        # Refresh and lock the release before issuing
+        # the download URL.
+        release = Release.query.filter_by(
+            id=rid
+        ).populate_existing().with_for_update().first()
+
+        if not release or release.status != 'published':
+            abort(404)
+
+        # Recheck channel authorization in case the
+        # release changed while processing the request.
+        authorize(
+            release.product,
+            release.channel
+        )
+
+        # Generate a temporary Cloudflare R2 download URL.
+        download_url = storage().generate_presigned_url(
+            'get_object',
+            Params={
+                'Bucket': bucket(),
+                'Key': release.object_key
+            },
+            ExpiresIn=300
+        )
+
+        # Record the authorized download request.
+        release.downloads += 1
+
+        db.session.commit()
+
+        return redirect(download_url, 302)
+
+    except Exception:
+
+        db.session.rollback()
+
+        raise
