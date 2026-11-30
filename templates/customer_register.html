@@ -1,3 +1,4 @@
+
 {% extends 'customer_base.html' %}
 
 {% block title %}Create Account{% endblock %}
@@ -19,7 +20,7 @@
 <p class="guardian-auth-description">
 
     Get started with Guardian Development.
-    Create a personal or company account.
+    Choose the account type that best suits your needs.
 
 </p>
 
@@ -27,39 +28,356 @@
 
 {% block customer %}
 
+<style>
+
+    .guardian-account-selector {
+        border: 0;
+        padding: 0;
+        margin: 0 0 8px;
+        min-width: 0;
+    }
+
+    .guardian-account-selector legend {
+        margin-bottom: 12px;
+        padding: 0;
+    }
+
+    .guardian-account-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .guardian-account-option {
+        position: relative;
+        display: block;
+        cursor: pointer;
+        min-width: 0;
+    }
+
+    .guardian-account-option > input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        margin: 0;
+    }
+
+    .guardian-account-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        height: 100%;
+        min-height: 145px;
+        padding: 16px;
+        box-sizing: border-box;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        border-radius: 10px;
+        background: rgba(128, 128, 128, 0.04);
+        transition:
+            border-color 0.18s ease,
+            background 0.18s ease,
+            box-shadow 0.18s ease;
+    }
+
+    .guardian-account-option:hover .guardian-account-card {
+        border-color: var(--guardian-accent, #8b5cf6);
+    }
+
+    .guardian-account-option > input:checked + .guardian-account-card {
+        border-color: var(--guardian-accent, #8b5cf6);
+        background: rgba(139, 92, 246, 0.08);
+        box-shadow: 0 0 0 1px var(--guardian-accent, #8b5cf6);
+    }
+
+    .guardian-account-option > input:focus-visible + .guardian-account-card {
+        outline: 2px solid var(--guardian-accent, #8b5cf6);
+        outline-offset: 4px;
+    }
+
+    .guardian-account-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .guardian-account-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(128, 128, 128, 0.1);
+    }
+
+    .guardian-account-option > input:checked
+    + .guardian-account-card .guardian-account-icon {
+        color: var(--guardian-accent, #8b5cf6);
+        background: rgba(139, 92, 246, 0.12);
+    }
+
+    .guardian-account-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 17px;
+        height: 17px;
+        border: 1px solid rgba(128, 128, 128, 0.5);
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .guardian-account-option > input:checked
+    + .guardian-account-card .guardian-account-indicator {
+        border-color: var(--guardian-accent, #8b5cf6);
+        background: var(--guardian-accent, #8b5cf6);
+    }
+
+    .guardian-account-option > input:checked
+    + .guardian-account-card .guardian-account-indicator::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ffffff;
+    }
+
+    .guardian-account-card-title {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .guardian-account-card-description {
+        font-size: 12px;
+        line-height: 1.5;
+        opacity: 0.7;
+    }
+
+    .guardian-company-information {
+        padding: 12px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(128, 128, 128, 0.2);
+        background: rgba(128, 128, 128, 0.05);
+        font-size: 12px;
+        line-height: 1.6;
+        margin-bottom: 4px;
+    }
+
+    #guardian-company-fields[hidden],
+    #guardian-company-legal[hidden],
+    #guardian-account-selector[hidden] {
+        display: none !important;
+    }
+
+    @media (max-width: 360px) {
+
+        .guardian-account-options {
+            grid-template-columns: 1fr;
+        }
+
+        .guardian-account-card {
+            min-height: auto;
+        }
+
+    }
+
+</style>
+
+
 <form method="post"
-      class="guardian-auth-form">
+      class="guardian-auth-form"
+      id="guardian-register-form">
 
     <input type="hidden"
            name="csrf_token"
            value="{{ csrf_token() }}">
 
 
-    <!-- Company name -->
+    <!-- Account type selector -->
 
-    <label class="guardian-auth-field">
+    {% set company_selected = request.form.get('company', '')|trim %}
 
-        <span class="guardian-auth-label">
+    <fieldset class="guardian-account-selector"
+              id="guardian-account-selector"
+              hidden>
 
-            Company name
+        <legend class="guardian-auth-label">
 
-            <small>Optional</small>
+            Account type
 
-        </span>
+        </legend>
 
-        <input name="company"
-               maxlength="150"
-               autocomplete="organization"
-               placeholder="Enter your company name"
-               value="{{ request.form.get('company', '') }}">
+        <div class="guardian-account-options">
 
-        <span class="guardian-auth-hint">
 
-            Leave blank to create a personal account.
+            <!-- Personal account -->
 
-        </span>
+            <label class="guardian-account-option">
 
-    </label>
+                <input type="radio"
+                       name="registration_account_type"
+                       value="personal"
+                       id="guardian-account-personal"
+                       {% if not company_selected %}checked{% endif %}>
+
+                <span class="guardian-account-card">
+
+                    <span class="guardian-account-card-header">
+
+                        <span class="guardian-account-icon">
+
+                            <svg width="20"
+                                 height="20"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2"/>
+
+                                <circle cx="12" cy="7" r="4"/>
+
+                            </svg>
+
+                        </span>
+
+                        <span class="guardian-account-indicator"></span>
+
+                    </span>
+
+                    <span class="guardian-account-card-title">
+
+                        Personal
+
+                    </span>
+
+                    <span class="guardian-account-card-description">
+
+                        For individuals using Guardian software
+                        for personal projects.
+
+                    </span>
+
+                </span>
+
+            </label>
+
+
+            <!-- Company account -->
+
+            <label class="guardian-account-option">
+
+                <input type="radio"
+                       name="registration_account_type"
+                       value="company"
+                       id="guardian-account-company"
+                       {% if company_selected %}checked{% endif %}>
+
+                <span class="guardian-account-card">
+
+                    <span class="guardian-account-card-header">
+
+                        <span class="guardian-account-icon">
+
+                            <svg width="20"
+                                 height="20"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <rect x="4"
+                                      y="3"
+                                      width="16"
+                                      height="18"
+                                      rx="2"/>
+
+                                <path d="M9 21v-4h6v4"/>
+
+                                <path d="M9 7h.01M15 7h.01
+                                         M9 12h.01M15 12h.01"/>
+
+                            </svg>
+
+                        </span>
+
+                        <span class="guardian-account-indicator"></span>
+
+                    </span>
+
+                    <span class="guardian-account-card-title">
+
+                        Company
+
+                    </span>
+
+                    <span class="guardian-account-card-description">
+
+                        For businesses managing employees,
+                        software licenses and seats.
+
+                    </span>
+
+                </span>
+
+            </label>
+
+        </div>
+
+    </fieldset>
+
+
+    <!-- Company fields -->
+
+    <div id="guardian-company-fields">
+
+        <label class="guardian-auth-field">
+
+            <span class="guardian-auth-label">
+
+                Company name
+
+                <small id="guardian-company-requirement">
+                    Optional
+                </small>
+
+            </span>
+
+            <input name="company"
+                   id="guardian-company-name"
+                   maxlength="150"
+                   autocomplete="organization"
+                   placeholder="Enter your company name"
+                   value="{{ request.form.get('company', '') }}">
+
+            <span class="guardian-auth-hint"
+                  id="guardian-company-hint">
+
+                Leave blank to create a personal account.
+
+            </span>
+
+        </label>
+
+        <div class="guardian-company-information"
+             id="guardian-company-information"
+             hidden>
+
+            You will become the owner of this company
+            and can manage employees, software licenses,
+            seat assignments and company billing.
+
+        </div>
+
+    </div>
 
 
     <!-- Full name -->
@@ -252,7 +570,7 @@
                         and Cancellation and Refund Policy,
                         and acknowledge the Privacy Policy.
 
-                        <small>
+                        <small id="guardian-company-legal">
 
                             If I am creating a company account,
                             I confirm that I am authorized to
@@ -288,7 +606,11 @@
                 disabled
             {% endif %}>
 
-        Create account
+        <span id="guardian-register-button-text">
+
+            Create account
+
+        </span>
 
         <svg xmlns="http://www.w3.org/2000/svg"
              width="18"
@@ -354,5 +676,173 @@
     </p>
 
 </div>
+
+
+<!-- Account type behavior -->
+
+<script>
+
+    (function () {
+
+        "use strict";
+
+        const form = document.getElementById(
+            "guardian-register-form"
+        );
+
+        const selector = document.getElementById(
+            "guardian-account-selector"
+        );
+
+        const personalOption = document.getElementById(
+            "guardian-account-personal"
+        );
+
+        const companyOption = document.getElementById(
+            "guardian-account-company"
+        );
+
+        const companyFields = document.getElementById(
+            "guardian-company-fields"
+        );
+
+        const companyName = document.getElementById(
+            "guardian-company-name"
+        );
+
+        const companyRequirement = document.getElementById(
+            "guardian-company-requirement"
+        );
+
+        const companyHint = document.getElementById(
+            "guardian-company-hint"
+        );
+
+        const companyInformation = document.getElementById(
+            "guardian-company-information"
+        );
+
+        const companyLegal = document.getElementById(
+            "guardian-company-legal"
+        );
+
+        const buttonText = document.getElementById(
+            "guardian-register-button-text"
+        );
+
+
+        function updateAccountType() {
+
+            const isCompany = companyOption.checked;
+
+            companyFields.hidden = !isCompany;
+
+            companyName.disabled = !isCompany;
+
+            companyName.required = isCompany;
+
+            companyInformation.hidden = !isCompany;
+
+            companyName.setCustomValidity("");
+
+
+            if (companyLegal) {
+
+                companyLegal.hidden = !isCompany;
+
+            }
+
+
+            if (isCompany) {
+
+                companyRequirement.textContent = "Required";
+
+                companyHint.textContent =
+                    "Enter the name of your business or organization.";
+
+                buttonText.textContent =
+                    "Create company account";
+
+            } else {
+
+                companyName.value = "";
+
+                buttonText.textContent =
+                    "Create personal account";
+
+            }
+
+        }
+
+
+        personalOption.addEventListener(
+            "change",
+            updateAccountType
+        );
+
+        companyOption.addEventListener(
+            "change",
+            updateAccountType
+        );
+
+
+        companyName.addEventListener("input", function () {
+
+            companyName.setCustomValidity("");
+
+        });
+
+
+        form.addEventListener("submit", function (event) {
+
+            if (companyOption.checked) {
+
+                companyName.value = companyName.value.trim();
+
+                if (!companyName.value) {
+
+                    event.preventDefault();
+
+                    companyName.setCustomValidity(
+                        "Please enter your company name."
+                    );
+
+                    companyName.reportValidity();
+
+                    return;
+
+                }
+
+            } else {
+
+                companyName.value = "";
+
+                companyName.disabled = true;
+
+            }
+
+        });
+
+
+        // Restore the correct interface when returning
+        // to the page using browser navigation.
+
+        window.addEventListener(
+            "pageshow",
+            updateAccountType
+        );
+
+
+        // Only display the new account selector when
+        // JavaScript is available. Otherwise, preserve
+        // the original optional company field behavior.
+
+        updateAccountType();
+
+        selector.hidden = false;
+
+    })();
+
+</script>
 
 {% endblock %}
