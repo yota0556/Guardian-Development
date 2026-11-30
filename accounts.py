@@ -1773,3 +1773,7 @@ from account_security import register_security
 
 register_settings(accounts)
 register_security(accounts)
+
+from legal_enforcement import register_legal_enforcement
+
+register_legal_enforcement(accounts)

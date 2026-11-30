@@ -1,0 +1,165 @@
+
+{% extends 'customer_base.html' %}
+
+{% block title %}Legal Acceptance{% endblock %}
+
+{% block heading %}Review our legal policies{% endblock %}
+
+{% block customer %}
+
+{% if unavailable %}
+
+<p>
+    Legal documents are temporarily unavailable.
+    Please try again later or contact support.
+</p>
+
+{% else %}
+
+<p>
+    Please review the applicable policies before
+    continuing to your account.
+</p>
+
+<form method="post" class="guardian-auth-form">
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    >
+
+    {% for scope, documents in [
+        ('personal', personal),
+        ('company', company if representative else [])
+    ] %}
+
+    {% if documents %}
+
+    <div class="guardian-legal-agreement">
+
+        <strong>
+            {{ 'Personal acceptance'
+                if scope == 'personal'
+                else 'Company acceptance' }}
+        </strong>
+
+        <div class="guardian-legal-documents">
+
+            {% for document in documents %}
+
+            <input
+                type="hidden"
+                name="{{ scope }}_document"
+                value="{{ document.id }}:{{ document.content_hash }}"
+            >
+
+            <a
+                class="guardian-legal-document-link"
+                href="{{ url_for(
+                    'legal_document_version',
+                    document_type=document.document_type,
+                    version=document.version
+                ) }}"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+
+                <span>
+
+                    <strong>
+                        {{ document.title }}
+                    </strong>
+
+                    <small>
+                        Version {{ document.version }}
+                    </small>
+
+                </span>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+        <label class="guardian-legal-checkbox">
+
+            <input
+                type="checkbox"
+                name="{{ scope }}_accept"
+                value="1"
+                required
+            >
+
+            <span>
+
+                {% if scope == 'company' %}
+
+                I confirm I am authorized to bind
+                this company and agree to the listed
+                agreements on its behalf.
+
+                {% else %}
+
+                I agree to the listed Terms of Service
+                and Cancellation and Refund Policy,
+                where applicable, and acknowledge the
+                Privacy Policy if listed.
+
+                {% endif %}
+
+            </span>
+
+        </label>
+
+    </div>
+
+    {% endif %}
+
+    {% endfor %}
+
+    {% if personal or (company and representative) %}
+
+    <button
+        class="guardian-auth-primary"
+        type="submit"
+    >
+        Accept and continue
+    </button>
+
+    {% endif %}
+
+</form>
+
+{% if company and not representative %}
+
+<p>
+    Your company owner or administrator must accept
+    the outstanding company agreements before you
+    can continue.
+</p>
+
+{% endif %}
+
+{% endif %}
+
+<form
+    method="post"
+    action="{{ url_for('accounts.logout') }}"
+    class="guardian-auth-form"
+>
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    >
+
+    <button class="btn" type="submit">
+        Sign out
+    </button>
+
+</form>
+
+{% endblock %}
