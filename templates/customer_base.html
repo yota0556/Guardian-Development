@@ -1,8 +1,72 @@
+
 {% extends 'base.html' %}
 
 {% block title %}Guardian Account{% endblock %}
 
 {% block content %}
+
+<style>
+
+    /* Wider registration layout on larger screens */
+
+    @media (min-width: 768px) {
+
+        .guardian-auth-wrapper:has(#guardian-register-form) {
+            width: 100%;
+            max-width: 720px;
+        }
+
+        .guardian-auth-card:has(#guardian-register-form) {
+            width: 100%;
+            max-width: 720px;
+            box-sizing: border-box;
+            padding: 36px 40px;
+        }
+
+        .guardian-auth-card:has(#guardian-register-form)
+        .guardian-auth-content {
+            width: 100%;
+            max-width: none;
+        }
+
+        #guardian-register-form {
+            width: 100%;
+            max-width: none;
+        }
+
+        #guardian-register-form .guardian-account-card {
+            min-height: 130px;
+            padding: 18px 20px;
+        }
+
+        #guardian-register-form .guardian-account-options {
+            gap: 16px;
+        }
+
+        #guardian-register-form .guardian-account-card-description {
+            font-size: 13px;
+        }
+
+    }
+
+
+    /* Maintain a compact layout on mobile devices */
+
+    @media (max-width: 767px) {
+
+        .guardian-auth-wrapper:has(#guardian-register-form) {
+            width: 100%;
+        }
+
+        .guardian-auth-card:has(#guardian-register-form) {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+    }
+
+</style>
+
 
 <section class="wrap guardian-auth-section">
 

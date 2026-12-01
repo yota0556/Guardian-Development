@@ -12,6 +12,12 @@
     --purple: #c49af7;
     --indigo: #7774f4;
     --gradient: linear-gradient(115deg, var(--purple), var(--indigo));
+    --guardian-accent: var(--purple);
+    --container-standard: 1440px;
+    --container-wide: 1600px;
+    --container-reading: 1000px;
+    --container-auth: 460px;
+    --container-register: 720px;
 }
 
 
@@ -53,7 +59,7 @@ img {
 }
 
 .wrap {
-    width: min(1160px, calc(100% - 48px));
+    width: min(var(--container-standard), calc(100% - 48px));
     margin-inline: auto;
 }
 
@@ -5371,7 +5377,7 @@ footer {
 
 .guardian-auth-wrapper {
     width: 100%;
-    max-width: 460px;
+    max-width: var(--container-auth);
     min-width: 0;
 }
 
@@ -10866,4 +10872,44 @@ footer {
 .guardian-legal-checkbox input:focus-visible {
     outline: 2px solid #7774f4;
     outline-offset: 3px;
+}
+
+/* Responsive container widths */
+@media screen {
+    .header .wrap,
+    footer .wrap,
+    .wrap.admin,
+    .admin .wrap,
+    .wrap:has(.admin-toolbar) {
+        max-width: var(--container-wide);
+        width: calc(100% - 48px);
+    }
+
+    .wrap:has(.policy-document),
+    .wrap.policy-document {
+        max-width: var(--container-reading);
+    }
+
+    .guardian-auth-wrapper:has(#guardian-register-form) {
+        max-width: var(--container-register);
+    }
+}
+
+@media screen and (min-width: 768px) {
+    .guardian-auth-card.customer-panel:has(#guardian-register-form) {
+        padding: 36px 40px;
+    }
+    .guardian-auth-card:has(#guardian-register-form) .guardian-auth-description {
+        max-width: 540px;
+    }
+}
+
+@media screen and (max-width: 540px) {
+    .header .wrap,
+    footer .wrap,
+    .wrap.admin,
+    .admin .wrap,
+    .wrap:has(.admin-toolbar) {
+        width: calc(100% - 32px);
+    }
 }
