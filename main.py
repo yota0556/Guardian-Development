@@ -1,3 +1,4 @@
+import product_media
 from flask import Flask, render_template, abort, redirect, url_for, make_response
 from dotenv import load_dotenv
 from pathlib import Path

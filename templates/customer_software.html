@@ -278,6 +278,7 @@ My Software | Guardian Development
                         <div class="gs-card-heading">
 
                             <div class="gs-product-icon">
+{% if row.icon %}<img style="width:100%;height:100%;object-fit:contain" src="{{ url_for('admin.product_media',slug=row.slug,filename=row.icon.split('/')[-1]) }}" alt="">{% else %}
 
                                 <svg xmlns="http://www.w3.org/2000/svg"
                                      width="26"
@@ -296,7 +297,7 @@ My Software | Guardian Development
 
                                     <path d="M12 22V12"/>
 
-                                </svg>
+                                </svg>{% endif %}
 
                             </div>
 

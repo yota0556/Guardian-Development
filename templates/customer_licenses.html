@@ -508,13 +508,13 @@ Company Licenses | Guardian Development
 
                         <details class="gl-employee-section"
                                  data-employee-section
-                                 data-mode="available">
+                                 data-mode="available" data-capacity="{{ row.available }}">
 
                             <summary>
 
                                 <div>
 
-                                    <strong>Assign an employee</strong>
+                                    <strong>Assign employees</strong>
 
                                     <small>
 
@@ -573,13 +573,13 @@ Company Licenses | Guardian Development
                                            value="{{ license.id }}">
 
                                     <input type="hidden"
-                                           name="customer_id"
+                                           name="customer_ids"
                                            value=""
                                            data-selected-customer>
 
                                     <input type="hidden"
                                            name="action"
-                                           value="assign">
+                                           value="assign_bulk">
 
                                     <div class="gl-selected-employee"
                                          data-selected-display>
@@ -593,7 +593,7 @@ Company Licenses | Guardian Development
                                             data-assign-button
                                             disabled>
 
-                                        Assign selected employee
+                                        Assign selected employees
 
                                     </button>
 

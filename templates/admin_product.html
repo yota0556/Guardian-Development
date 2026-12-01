@@ -3,9 +3,9 @@
 
 {% block admin_content %}
 
-<h1>{{ 'Edit' if p else 'Create' }} product</h1>
+<div class="gp-editor"><h1>{{ 'Edit' if p else 'Create' }} product</h1>
 
-<form method="post" class="panel admin-form">
+<div class="gp-layout"><form method="post" enctype="multipart/form-data" class="panel admin-form" id="gp-form"><h2>Product information</h2>
 
     <input type="hidden"
            name="csrf_token"
@@ -36,7 +36,6 @@
     {% for k in [
         'name',
         'category',
-        'status',
         'mark',
         'tagline',
         'url'
@@ -56,6 +55,8 @@
     {% endfor %}
 
 
+    <label>Status<select name="status">{% set current = p.data.get('status','In development') if p else 'In development' %}{% for status in ['In development','Early access','Available','Coming soon','Discontinued'] %}<option {% if current == status %}selected{% endif %}>{{ status }}</option>{% endfor %}{% if current not in ['In development','Early access','Available','Coming soon','Discontinued'] %}<option selected>{{ current }}</option>{% endif %}</select></label>
+    <h2>Access and distribution</h2>
     <!-- Product Access -->
 
     {% set access = p.data.get('access', 'licensed') if p else 'licensed' %}
@@ -179,6 +180,11 @@
     </label>
 
 
+    <h2>Product media</h2><p class="muted">Optional PNG, JPEG or WebP images. Maximum 8 MiB each.</p>
+    {% for field in ['icon','cover'] %}<label>{{ field|capitalize }}<input type="file" name="{{ field }}" accept="image/png,image/jpeg,image/webp"></label>{% if p and p.data.get(field) %}<img style="max-width:160px;max-height:100px" src="{{ url_for('admin.product_media',slug=p.slug,filename=p.data[field].split('/')[-1]) }}" alt=""><label><input type="checkbox" name="remove_{{ field }}" style="width:auto"> Remove existing {{ field }}</label>{% endif %}{% endfor %}
+    <div id="gp-gallery">{% if p %}{% for shot in p.data.get('screenshots',[]) %}<div class="panel gp-shot"><input type="hidden" name="gallery_key" value="{{ shot.key }}"><img style="max-width:150px" src="{{ url_for('admin.product_media',slug=p.slug,filename=shot.key.split('/')[-1]) }}" alt=""><label>Caption<input name="caption_{{ shot.key }}" value="{{ shot.caption }}" maxlength="300"></label><label><input type="checkbox" style="width:auto" name="remove_{{ shot.key }}"> Remove</label><button type="button" class="admin-btn" data-move="up">Move up</button> <button type="button" class="admin-btn" data-move="down">Move down</button></div>{% endfor %}{% endif %}</div>
+    <label>Add screenshots (up to 12 total)<input type="file" name="screenshots" multiple accept="image/png,image/jpeg,image/webp"></label>
+    <label>Demonstration video URL<input type="url" name="video_url" value="{{ p.data.get('video_url','') if p else '' }}"></label>
     <!-- Save Product -->
 
     <button type="submit"
@@ -188,6 +194,7 @@
 
     </button>
 
-</form>
+</form><aside class="panel gp-preview"><div class="eyebrow">LIVE STOREFRONT PREVIEW</div><img id="gp-icon" style="width:96px;height:96px;object-fit:contain" hidden alt=""><p class="status" id="gp-category"></p><h2 id="gp-name"></h2><p id="gp-tagline"></p><p class="muted" id="gp-description"></p><p id="gp-access"></p><p class="muted" id="gp-url"></p></aside></div></div>
+<style>.gp-editor{max-width:1200px;margin:0 auto}.gp-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.gp-layout .admin-form{max-width:none;width:100%;box-sizing:border-box}.gp-preview{position:sticky;top:100px;overflow-wrap:anywhere}.gp-shot{margin:10px 0}.gp-layout h2{margin-top:24px}@media(max-width:850px){.gp-layout{grid-template-columns:1fr}.gp-preview{position:static}}</style><script defer src="{{ url_for('static',filename='js/product_editor.js') }}"></script>
 
 {% endblock %}

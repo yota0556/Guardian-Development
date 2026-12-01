@@ -9,7 +9,7 @@
 
         <div class="product-art {{ p.accent }} product-art-{{ slug }}">
 
-            {% if slug == 'tsp' %}
+            {% if p.get('icon') %}<img class="product-logo" style="max-width:75%;max-height:75%;object-fit:contain" src="{{ url_for('admin.product_media',slug=slug,filename=p.icon.split('/')[-1]) }}" alt="{{ p.name }}">{% elif slug == 'tsp' %}
 
                 <img
                     src="{{ url_for('static', filename='tsp.ico') }}"

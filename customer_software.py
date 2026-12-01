@@ -212,6 +212,7 @@ def customer_software_library(user):
             'product': product,
 
             'slug': product.slug,
+            'icon': product.data.get('icon'),
 
             'name': software_name(product),
 

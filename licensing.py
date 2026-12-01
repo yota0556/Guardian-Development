@@ -1015,6 +1015,14 @@ def licenses():
 
             abort(400)
 
+        note = request.form.get('creation_note','').strip()
+        if len(note)>2000: abort(400)
+        auto_owner = request.form.get('auto_owner') == '1'
+        if auto_owner and not company: abort(400)
+        owner = None
+        if auto_owner:
+            owner = Customer.query.filter_by(company_id=company.id, role='owner').with_for_update().first()
+            if not owner or not account_available(owner): abort(400, 'Company owner is unavailable')
         lic = License(
 
             customer_id=(
@@ -1048,9 +1056,12 @@ def licenses():
         admin_record(
             lic,
             'Created manual license',
-            after=snapshot(lic)
+            after=snapshot(lic), reason=note or None
         )
 
+        if owner:
+            db.session.add(Assignment(license_id=lic.id, customer_id=owner.id))
+            admin_record(lic, 'Assigned owner seat', after={'assigned_customer':owner.id})
         db.session.commit()
 
         return redirect(
@@ -1792,6 +1803,24 @@ def company_licenses():
     # =====================================================
 
     if request.method == 'POST':
+
+        import json
+        if request.form.get('action') == 'assign_bulk':
+            try: ids = json.loads(request.form.get('customer_ids','[]'))
+            except ValueError: abort(400)
+            if not isinstance(ids,list) or not ids or len(ids)>1000 or any(not isinstance(i,str) or len(i)>32 for i in ids) or len(set(ids))!=len(ids): abort(400)
+            users = Customer.query.filter(Customer.company_id==actor.company_id, Customer.id.in_(ids)).order_by(Customer.id).with_for_update().all()
+            if len(users)!=len(ids) or any(not account_available(u) for u in users): abort(400)
+            lic = License.query.filter_by(id=request.form.get('license_id',type=int),company_id=actor.company_id).with_for_update().first_or_404()
+            if not lic.active: abort(400)
+            existing = {a.customer_id for a in Assignment.query.filter_by(license_id=lic.id).all()}
+            if existing.intersection(ids) or len(existing)+len(ids)>effective_seat_capacity(lic): abort(409, 'Seat availability changed; refresh and retry')
+            for u in users:
+                db.session.add(Assignment(license_id=lic.id,customer_id=u.id))
+                record(lic,actor.name,'Assigned seat',actor_type='company',actor_id=actor.id,after={'assigned_customer':u.id})
+            db.session.commit()
+            flash(f'Assigned {len(users)} seats.', 'success')
+            return redirect(url_for('accounts.company_licenses'))
 
         user = (
             Customer.query

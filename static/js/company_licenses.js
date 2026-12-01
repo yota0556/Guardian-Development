@@ -122,7 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
             '[data-removal-form]'
         );
 
-        let selectedEmployee = null;
+        const selectedEmployees = new Map();
+        const capacity = Number(section.dataset.capacity || 0);
         let controller = null;
         let timer = null;
         let loaded = false;
@@ -133,27 +134,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!assignmentForm) return;
 
-            selectedInput.value = selectedEmployee
-                ? selectedEmployee.id
-                : '';
-
-            assignButton.disabled = !selectedEmployee;
-
-            selectedDisplay.textContent = selectedEmployee
-                ? `Selected: ${selectedEmployee.name} (@${selectedEmployee.username})`
-                : 'No employee selected';
-
-            selectedDisplay.classList.toggle(
-                'gl-has-selection',
-                Boolean(selectedEmployee)
-            );
+            selectedInput.value = JSON.stringify([...selectedEmployees.keys()]);
+            assignButton.disabled = !selectedEmployees.size;
+            selectedDisplay.textContent = `${selectedEmployees.size} selected / ${capacity} available: ` + [...selectedEmployees.values()].map(e=>e.name).join(', ');
+            selectedDisplay.classList.toggle('gl-has-selection', Boolean(selectedEmployees.size));
 
             results.querySelectorAll('.gl-employee-row')
                 .forEach(row => {
 
                     const selected = Boolean(
-                        selectedEmployee &&
-                        row.dataset.employeeId === selectedEmployee.id
+                        selectedEmployees.has(row.dataset.employeeId)
                     );
 
                     row.classList.toggle(
@@ -299,18 +289,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     'gl-employee-action gl-select-action',
                     () => {
 
-                        if (
-                            selectedEmployee &&
-                            selectedEmployee.id === employee.id
-                        ) {
-
-                            selectedEmployee = null;
-
-                        } else {
-
-                            selectedEmployee = employee;
-
-                        }
+                        if (selectedEmployees.has(employee.id)) selectedEmployees.delete(employee.id);
+                        else if (selectedEmployees.size < capacity) selectedEmployees.set(employee.id, employee);
+                        else { window.alert('No more available seats'); return; }
 
                         updateSelection();
 
@@ -539,7 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             generation++;
 
-            selectedEmployee = null;
+            // Keep selections across searches.
 
             updateSelection();
 
@@ -558,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             assignmentForm.addEventListener('submit', event => {
 
-                if (!selectedEmployee) {
+                if (!selectedEmployees.size) {
 
                     event.preventDefault();
 
@@ -568,7 +549,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 assignButton.disabled = true;
 
-                assignButton.textContent = 'Assigning seat...';
+                assignButton.textContent = 'Assigning seats...';
 
             });
 

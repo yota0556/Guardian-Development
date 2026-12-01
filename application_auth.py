@@ -37,7 +37,7 @@ from application_legal import (
 )
 
 from customer_admin import account_available
-from application_entitlement import application_entitled
+from application_entitlement import application_entitled, entitlement_message
 
 from application_licensing import (
     ApplicationDevice,
@@ -1100,7 +1100,7 @@ def application_device_poll():
 
             'license_required',
 
-            'An active software license is required.',
+            entitlement_message(user, authorization.product),
 
             403
 

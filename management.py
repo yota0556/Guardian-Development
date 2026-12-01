@@ -409,6 +409,15 @@ def edit_product(slug=None):
             if '|' in line
         ]
 
+        from product_media import update_media, media_keys, cleanup
+        old_keys = media_keys(p.data) if p else set()
+        uploaded = []
+        try:
+            update_media(data, s, uploaded)
+        except Exception:
+            cleanup(uploaded)
+            raise
+
         # Create product if necessary.
         if not p:
             p = Product(slug=s)
@@ -419,8 +428,13 @@ def edit_product(slug=None):
 
         audit(f'Saved product {s} (access: {access})')
 
-        db.session.commit()
-
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            cleanup(uploaded)
+            raise
+        cleanup(old_keys - media_keys(data))
         return redirect(url_for('admin.dashboard'))
 
     return render_template('admin_product.html', p=p)

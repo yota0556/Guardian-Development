@@ -15,12 +15,19 @@
         </p>
     </div>
 
-    <a class="admin-btn" href="{{ url_for('admin.legal_acceptances') }}">Acceptance records</a>
+    <div style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px;">
+
+    <a class="admin-btn"
+       href="{{ url_for('admin.legal_acceptances') }}">
+        Acceptance records
+    </a>
 
     <a class="admin-btn"
        href="{{ url_for('admin.legal_new') }}">
         + New document
     </a>
+
+</div>
 
 </div>
 

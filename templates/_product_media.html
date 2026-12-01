@@ -1,0 +1,5 @@
+{% if product.get('cover') or product.get('screenshots') or product.get('video_url') %}
+<section class="section wrap"><h2>Product gallery</h2>
+{% if product.get('cover') %}<img style="width:100%;max-height:480px;object-fit:contain;border-radius:12px" src="{{ url_for('admin.product_media',slug=request.view_args.slug,filename=product.cover.split('/')[-1]) }}" alt="{{ product.name }} cover">{% endif %}
+<div class="three-grid">{% for shot in product.get('screenshots',[]) %}<figure class="panel" style="margin:0"><a href="{{ url_for('admin.product_media',slug=request.view_args.slug,filename=shot.key.split('/')[-1]) }}"><img loading="lazy" style="width:100%;border-radius:8px" src="{{ url_for('admin.product_media',slug=request.view_args.slug,filename=shot.key.split('/')[-1]) }}" alt="{{ shot.caption or product.name }}"></a><figcaption>{{ shot.caption }}</figcaption></figure>{% endfor %}</div>
+{% if product.get('video_url') %}<a class="button" href="{{ product.video_url }}" rel="noopener noreferrer">Watch demonstration</a>{% endif %}</section>{% endif %}

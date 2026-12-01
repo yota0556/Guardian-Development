@@ -20,6 +20,7 @@ from accounts import Customer
 
 from customer_admin import account_available
 
+from application_entitlement import entitlement_message
 from application_entitlement import (
     application_entitled,
     application_requires_license,
@@ -353,8 +354,7 @@ def verify_application_access():
 
             'license_required',
 
-            'Your account does not have an active '
-            'license for this application.',
+            entitlement_message(user, application_session.product),
 
             403
 
