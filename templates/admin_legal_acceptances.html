@@ -1,0 +1,53 @@
+{% extends 'admin_base.html' %}
+{% block title %}Legal Acceptance Records{% endblock %}
+{% block admin_content %}
+<div class="legal-admin-heading">
+  <div><div class="eyebrow">LEGAL MANAGEMENT</div><h1>Acceptance records</h1><p>Individual and company policy acceptance history.</p></div>
+  <a class="admin-btn" href="{{ url_for('admin.legal_dashboard') }}">Legal documents</a>
+</div>
+<div class="legal-admin-panel">
+  <h2>Enforcement: {{ 'Enabled' if enabled else 'Disabled' }}</h2>
+  <p>Server time: {{ timestamp.strftime('%Y-%m-%d %H:%M:%S') }} UTC</p>
+  <p>Document readiness: {{ 'Ready' if ready else 'Unavailable or incomplete' }}</p>
+  {% for kind in ['terms', 'privacy', 'cancellation'] %}
+    {% set doc = active.get(kind) %}
+    <p>{{ kind|capitalize }}: {% if doc %}Effective version {{ doc.version }} — {{ doc.effective_at }} UTC{% else %}No effective document{% endif %}
+    {% for d in required if d.document_type == kind %} | Required acceptance: {{ d.version }}{% endfor %}</p>
+  {% endfor %}
+</div>
+<div class="legal-admin-grid">
+  {% for label, value in [('Total accounts', total), ('Fully accepted', counts.complete), ('Partial', counts.partial), ('Pending', counts.pending), ('Unavailable', counts.unavailable)] %}
+  <div class="legal-admin-card"><h2>{{ label }}</h2><div class="legal-admin-version">{{ value }}</div></div>
+  {% endfor %}
+</div>
+<div class="legal-admin-panel">
+  <form method="get" class="admin-line">
+    <input name="q" value="{{ q }}" placeholder="Name, username, email or company" aria-label="Search accounts">
+    <select name="status" aria-label="Acceptance status">
+      {% for value, label in [('', 'All statuses'), ('complete','Fully accepted'), ('partial','Partial'), ('pending','Pending'), ('unavailable','Unavailable')] %}
+      <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+    <a class="admin-btn" href="{{ url_for('admin.legal_acceptances', q=q, status=status, export='csv') }}">Export CSV</a>
+  </form>
+  <p>{{ rows|length }} matching accounts. Status includes applicable company agreements, even when enforcement is disabled.</p>
+  <div class="legal-table-scroll"><table class="legal-admin-table">
+    <thead><tr><th>Account</th><th>Company</th><th>Status</th><th>Required acceptance</th><th>History</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td>{{ row.user.name }}<br>{{ row.user.username }}<br>{{ row.user.email }}</td>
+      <td>{{ row.company or 'Personal' }}</td>
+      <td><span class="legal-status {{ 'effective' if row.status == 'complete' else 'scheduled' }}">{{ row.status|capitalize }}</span></td>
+      <td>{% for check in row.checks %}<div>{{ check.scope }} · {{ check.doc.document_type }} v{{ check.doc.version }}: {{ 'Accepted' if check.record else 'Pending' }}</div>{% endfor %}</td>
+      <td><details><summary>View records</summary>
+        {% for scope, records in [('Personal', row.personal), ('Company', row.company_history)] %}
+        <h3>{{ scope }}</h3>
+        {% for a in records %}<p>{{ a.document.title }} v{{ a.document.version }}<br>{{ a.accepted_at }} UTC<br>
+        {% if scope == 'Company' %}Accepted by {{ names.get(a.accepted_by, a.accepted_by) }} ({{ a.representative_role }}){% else %}{{ a.source }} · {{ a.acceptance_type }}{% endif %}<br>
+        <small style="overflow-wrap:anywhere">SHA-256: {{ a.document_hash }}</small></p>{% else %}<p>No records.</p>{% endfor %}
+        {% endfor %}
+      </details></td>
+    </tr>{% else %}<tr><td colspan="5">No matching accounts.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -458,3 +458,76 @@ def legal_publish(document_id):
             document_id=document_id
         )
     )
+
+@admin.get('/legal/acceptances')
+@login_required
+def legal_acceptances():
+    import csv
+    import io
+    from flask import Response
+    from accounts import Customer, Company
+    from legal import (LegalAcceptance, CompanyLegalAcceptance,
+                       required_documents, legal_acceptance_enabled)
+
+    timestamp = now()
+    active = current_documents(at=timestamp)
+    required = required_documents(at=timestamp)
+    ready = (len(active) == len(DOCUMENT_TYPES)
+             and len(required) == len(DOCUMENT_TYPES)
+             and all(d.verify_content() for d in list(active.values()) + required))
+    customers = Customer.query.order_by(Customer.username, Customer.id).all()
+    companies = {c.id: c.name for c in Company.query.all()}
+    names = {c.id: c.username for c in customers}
+    personal = {}
+    company = {}
+    for record in LegalAcceptance.query.order_by(LegalAcceptance.accepted_at.desc()):
+        personal.setdefault(record.customer_id, []).append(record)
+    for record in CompanyLegalAcceptance.query.order_by(CompanyLegalAcceptance.accepted_at.desc()):
+        company.setdefault(record.company_id, []).append(record)
+    rows = []
+    counts = dict(complete=0, partial=0, pending=0, unavailable=0)
+    for user in customers:
+        p = personal.get(user.id, [])
+        c = company.get(user.company_id, [])
+        checks = []
+        for doc in required:
+            for scope, records in [('Personal', p), ('Company', c)]:
+                if scope == 'Company' and (not user.company_id or doc.document_type == 'privacy'):
+                    continue
+                match = next((r for r in records if r.document_id == doc.id and r.document_hash == doc.content_hash), None)
+                checks.append(dict(scope=scope, doc=doc, record=match))
+        accepted = sum(x['record'] is not None for x in checks)
+        status = ('unavailable' if not ready else 'complete' if accepted == len(checks)
+                  else 'partial' if accepted else 'pending')
+        counts[status] += 1
+        rows.append(dict(user=user, company=companies.get(user.company_id, ''),
+                         personal=p, company_history=c, checks=checks, status=status))
+    q = request.args.get('q', '').strip()[:254]
+    status = request.args.get('status', '')
+    filtered = [r for r in rows if (not status or r['status'] == status)
+                and q.casefold() in ' '.join([r['user'].name, r['user'].username,
+                                              r['user'].email, r['company']]).casefold()]
+    if request.args.get('export') == 'csv':
+        output = io.StringIO()
+        writer = csv.writer(output)
+        def safe(value):
+            value = str(value or '')
+            return "'" + value if value.lstrip().startswith(('=', '+', '-', '@')) or value.startswith(('\t', '\r', '\n')) else value
+        writer.writerow(['Account ID', 'Username', 'Company', 'Account status', 'Scope', 'Document', 'Version', 'Accepted UTC', 'Hash', 'Accepted by', 'Source / role'])
+        for r in filtered:
+            u = r['user']
+            history = [('Personal', a) for a in r['personal']] + [('Company', a) for a in r['company_history']]
+            for scope, a in history or [('', None)]:
+                writer.writerow([safe(v) for v in [u.id, u.username, r['company'], r['status'], scope,
+                    a.document.title if a else '', a.document.version if a else '',
+                    a.accepted_at.isoformat() + 'Z' if a else '', a.document_hash if a else '',
+                    (names.get(a.accepted_by, a.accepted_by) if scope == 'Company' else u.username) if a else '',
+                    (a.representative_role if scope == 'Company' else a.source) if a else '']])
+        response = Response(output.getvalue(), mimetype='text/csv')
+        response.headers['Content-Disposition'] = 'attachment; filename=legal-acceptances.csv'
+    else:
+        response = Response(render_template('admin_legal_acceptances.html', rows=filtered,
+            counts=counts, total=len(rows), active=active, required=required, ready=ready,
+            enabled=legal_acceptance_enabled(), timestamp=timestamp, names=names, q=q, status=status))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
