@@ -1,6 +1,7 @@
+
 {% extends 'base.html' %}
 
-{% block title %}Texture Surface Painter | Guardian Development{% endblock %}
+{% block title %}Texture Surface Painter{% endblock %}
 
 {% block content %}
 
@@ -19,16 +20,23 @@
         <h2>Less repetitive work. More time creating.</h2>
 
         <p>
-            Texture Surface Painter (TSP) is a dedicated
-            texture painting application designed to simplify
-            the creation of dirt and wear textures for mods. 
-            It is designed with Farming Simulator in mind.
+            Texture Surface Painter (TSP) is a dedicated 3D
+            texture painting application built for the
+            Farming Simulator modding community.
         </p>
 
         <p>
-            Paint directly onto your 3D models, preview your
-            materials and export game-compatible textures
-            from a single workspace.
+            Paint dirt and wear directly onto your models,
+            preview your materials in real time and export
+            game-compatible textures from a single,
+            purpose-built workspace.
+        </p>
+
+        <p>
+            Designed around the needs of mod creators,
+            TSP gives you precise control over your textures
+            without the complexity of general-purpose
+            texture painting software.
         </p>
 
         <div class="tsp-actions">
@@ -41,6 +49,11 @@
             </a>
 
             {% endif %}
+
+            <a href="{{ url_for('accounts.dashboard') }}"
+               class="button secondary">
+                Get access
+            </a>
 
             <a href="{{ url_for('tsp_docs') }}"
                class="button secondary">
@@ -66,7 +79,8 @@
         {% endif %}
 
         <p class="muted">
-            An authorized Discord account is required to use TSP.
+            A Guardian Development account and valid
+            TSP license are required.
         </p>
 
     </div>
@@ -84,6 +98,11 @@
     </div>
 
 </section>
+
+
+<!-- Product Gallery -->
+
+{% include '_product_media.html' %}
 
 
 <!-- Product Features -->
@@ -121,7 +140,8 @@
 
             <p>
                 Control dirt and wear independently
-                for more detailed and realistic results.
+                to create realistic accumulation patterns,
+                surface damage and detailed texture masks.
             </p>
 
         </article>
@@ -143,9 +163,10 @@
             <h3>Mesh and Material Controls</h3>
 
             <p>
-                Isolate individual components and
-                control which surfaces receive paint
-                with dedicated mesh and material settings.
+                Isolate individual components and control
+                which surfaces receive paint using dedicated
+                mesh visibility, painting selection and
+                material restrictions.
             </p>
 
         </article>
@@ -176,12 +197,26 @@
 
         <article class="panel">
 
+            <h3>Blender Integration</h3>
+
+            <p>
+                Import models directly from Blender project
+                files using a compatible Blender installation,
+                keeping TSP connected to your existing
+                model creation workflow.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
             <h3>Project Management</h3>
 
             <p>
-                Save your painting progress and project
-                configuration using dedicated project files,
-                allowing you to return to your work at any time.
+                Save painting progress and project
+                configuration using dedicated .yota
+                project files, allowing you to return
+                to your work at any time.
             </p>
 
         </article>
@@ -204,20 +239,57 @@
 
             <p>
                 Configure your painting workflow around
-                supported GIANTS vehicle shaders and
-                their associated texture requirements.
+                supported GIANTS shaders and their
+                associated texture requirements.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Discord Integration</h3>
+            <h3>Undo and Redo</h3>
 
             <p>
-                Sign in using your Discord account with
-                automatic saved session restoration and
-                application access verification.
+                Experiment with different painting techniques
+                and refine your textures using integrated
+                undo and redo controls.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Interactive Model Navigation</h3>
+
+            <p>
+                Rotate, pan and zoom around your model
+                to inspect individual components and
+                precisely position your painting workspace.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Guardian Account Integration</h3>
+
+            <p>
+                Sign in securely using your Guardian
+                Development account with automatic saved
+                session restoration and integrated
+                software license verification.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Personal and Company Access</h3>
+
+            <p>
+                Use TSP through a personal software license
+                or an assigned company license seat,
+                managed directly through your Guardian account.
             </p>
 
         </article>
@@ -239,9 +311,9 @@
             <h3>Verified Software Releases</h3>
 
             <p>
-                Software updates are digitally signed
-                and verified before installation to protect
-                the integrity of your application.
+                Official update packages are cryptographically
+                signed and verified before installation
+                to protect the integrity of your application.
             </p>
 
         </article>
@@ -313,8 +385,8 @@
         </div>
 
         <p class="muted">
-            All official TSP releases are digitally signed
-            by Guardian Development.
+            All official TSP update packages are
+            cryptographically signed by Guardian Development.
         </p>
 
     </article>
@@ -335,7 +407,8 @@
     <h2>Start creating with TSP.</h2>
 
     <p class="muted">
-        Get up and running in three simple steps.
+        From your Guardian account to your first
+        painted model in four simple steps.
     </p>
 
     <div class="tsp-feature-grid">
@@ -344,6 +417,32 @@
 
             <div class="eyebrow">
                 Step 01
+            </div>
+
+            <h3>Get access</h3>
+
+            <p>
+                Create or sign into your Guardian Development
+                account and obtain a TSP license.
+                Company users can also receive access
+                through an assigned license seat.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('accounts.dashboard') }}"
+                   class="button secondary">
+                    My account
+                </a>
+
+            </div>
+
+        </article>
+
+        <article class="panel">
+
+            <div class="eyebrow">
+                Step 02
             </div>
 
             <h3>Download</h3>
@@ -359,15 +458,16 @@
         <article class="panel">
 
             <div class="eyebrow">
-                Step 02
+                Step 03
             </div>
 
-            <h3>Authenticate</h3>
+            <h3>Authorize</h3>
 
             <p>
-                Launch TSP and sign in using your
-                authorized Discord account to verify
-                application access.
+                Launch TSP and sign into your Guardian
+                Development account through your browser.
+                Review any required legal agreements
+                and authorize application access.
             </p>
 
         </article>
@@ -375,13 +475,13 @@
         <article class="panel">
 
             <div class="eyebrow">
-                Step 03
+                Step 04
             </div>
 
             <h3>Create</h3>
 
             <p>
-                Import your model and begin creating
+                Import your Blender model and begin creating
                 custom dirt and wear textures using
                 the interactive painting workspace.
             </p>
@@ -396,6 +496,92 @@
            class="button secondary">
             Read the documentation
         </a>
+
+    </div>
+
+</section>
+
+
+<!-- Software Access -->
+
+<section class="wrap section">
+
+    <div class="eyebrow">
+        Software Access
+    </div>
+
+    <h2>One account. Your software.</h2>
+
+    <p class="muted">
+        Manage your software access through the
+        Guardian Development platform.
+    </p>
+
+    <div class="tsp-feature-grid">
+
+        <article class="panel">
+
+            <h3>Personal Licenses</h3>
+
+            <p>
+                Access TSP through your personal Guardian
+                account. Manage your software licenses,
+                subscriptions and available downloads
+                from one centralized location.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('accounts.dashboard') }}"
+                   class="button secondary">
+                    Manage my software
+                </a>
+
+            </div>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Company Licenses</h3>
+
+            <p>
+                Manage software access for your organization
+                using company licenses and individual
+                employee seat assignments.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('tsp_docs') }}#company-licenses"
+                   class="button secondary">
+                    Learn about company access
+                </a>
+
+            </div>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Subscription Management</h3>
+
+            <p>
+                Review your subscriptions, billing information
+                and software access directly through
+                your Guardian Development account.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('subscription_guide') }}"
+                   class="button secondary">
+                    Subscription guide
+                </a>
+
+            </div>
+
+        </article>
 
     </div>
 
@@ -420,6 +606,7 @@
 
             <p>
                 Explore installation instructions,
+                Guardian authentication, licensing,
                 painting controls, project management,
                 texture exporting and software updates.
             </p>
@@ -456,6 +643,28 @@
 
         </article>
 
+        <article class="panel">
+
+            <h3>Texture Workshop</h3>
+
+            <p>
+                Complement your painting workflow with
+                Texture Workshop, Guardian Development's
+                dedicated texture conversion utility
+                for Farming Simulator mod creators.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="/products/texture-workshop"
+                   class="button secondary">
+                    Explore Texture Workshop
+                </a>
+
+            </div>
+
+        </article>
+
     </div>
 
 </section>
@@ -468,8 +677,8 @@
     <div class="panel tsp-final-cta">
 
         <img
-            src="{{ url_for('static', filename='tsp_logo.png') }}"
-            alt="TSP Logo"
+            src="{{ url_for('static', filename='tsp.ico') }}"
+            alt="Texture Surface Painter Logo"
             class="tsp-cta-logo"
             width="96"
             height="96"
@@ -498,6 +707,11 @@
 
             {% endif %}
 
+            <a href="{{ url_for('accounts.dashboard') }}"
+               class="button secondary">
+                Get access
+            </a>
+
             <a href="{{ url_for('tsp_docs') }}"
                class="button secondary">
                 Explore documentation
@@ -513,5 +727,4 @@
 
 </section>
 
-{% include '_product_media.html' %}
 {% endblock %}

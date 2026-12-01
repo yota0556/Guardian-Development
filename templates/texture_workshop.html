@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Texture Workshop | Guardian Development{% endblock %}
+{% block title %}Texture Workshop{% endblock %}
 
 {% block content %}
 
@@ -27,7 +27,7 @@
             A powerful, lightweight batch image converter
             built for modders, game developers, 3D artists,
             and anyone who works with textures.
-            Convert entire folders of images in seconds
+            Convert entire folders of images in one operation
             without complicated workflows.
         </p>
 
@@ -94,7 +94,7 @@
         </div>
 
         <p class="tw-no-account">
-            No account. No subscription. No license key.
+            Free Guardian account required. No paid subscription or license key.
         </p>
 
     </div>
@@ -112,6 +112,11 @@
     </div>
 
 </section>
+
+
+<!-- Product Gallery -->
+
+{% include '_product_media.html' %}
 
 
 <!-- Product Highlights -->
@@ -372,6 +377,38 @@
 </section>
 
 
+<!-- Guardian Account Access -->
+
+<section class="wrap section" id="account-access">
+    <div class="tw-section-heading">
+        <span class="tw-kicker">FREE SOFTWARE ACCESS</span>
+        <h2>One free account. No paid license.</h2>
+        <p>Texture Workshop uses Guardian Development authentication while remaining free to use.</p>
+    </div>
+    <div class="tw-feature-grid">
+        <article class="tw-feature">
+            <div class="tw-feature-icon">01</div>
+            <h3>Create or sign into your account</h3>
+            <p>Use your existing Guardian account or register for free.</p>
+        </article>
+        <article class="tw-feature">
+            <div class="tw-feature-icon">02</div>
+            <h3>Authorize Texture Workshop</h3>
+            <p>Launch the application, sign in through your browser and review any required legal agreements before authorizing access.</p>
+        </article>
+        <article class="tw-feature">
+            <div class="tw-feature-icon">03</div>
+            <h3>Start converting</h3>
+            <p>No paid subscription or software license is needed. Saved sessions help you return to the application without signing in every time.</p>
+        </article>
+    </div>
+    <div class="tw-actions">
+        <a href="{{ url_for('accounts.dashboard') }}" class="tw-btn tw-btn-primary">My Guardian account</a>
+        <a href="{{ url_for('support') }}" class="tw-btn tw-btn-secondary">Get support</a>
+    </div>
+</section>
+
+
 <!-- Getting Started -->
 
 <section class="wrap section">
@@ -380,7 +417,7 @@
 
         <span class="tw-kicker">SIMPLE BY DESIGN</span>
 
-        <h2>Three steps. That's all it takes.</h2>
+        <h2>Convert your textures in three simple steps.</h2>
 
     </div>
 
@@ -497,7 +534,7 @@
             <h4>What's new</h4>
 
             <div class="tw-release-text">
-                {{ release.notes }}
+                {{ release.notes or 'No release notes available.' }}
             </div>
 
         </div>
@@ -579,13 +616,21 @@
 
             <span>Internet connection</span>
 
-            <strong>Required for downloads and updates</strong>
+            <strong>Required for sign-in, access verification, downloads and updates</strong>
 
         </div>
 
         <div class="tw-requirement-row">
 
-            <span>Account or subscription</span>
+            <span>Guardian account</span>
+
+            <strong>Free account required</strong>
+
+        </div>
+
+        <div class="tw-requirement-row">
+
+            <span>Paid subscription or license</span>
 
             <strong>Not required</strong>
 
@@ -637,9 +682,13 @@
 
         {% endif %}
 
+        <div class="tw-actions">
+            <a href="{{ url_for('accounts.dashboard') }}" class="tw-btn tw-btn-secondary">My Guardian account</a>
+        </div>
+
         <span class="tw-cta-caption">
 
-            Completely free. No registration required.
+            Completely free. Guardian account required.
 
         </span>
 
@@ -647,5 +696,4 @@
 
 </section>
 
-{% include '_product_media.html' %}
 {% endblock %}

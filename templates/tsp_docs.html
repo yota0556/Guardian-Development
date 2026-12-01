@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block title %}TSP Documentation | Guardian Development{% endblock %}
@@ -11,6 +12,11 @@
     </div>
 
     <h1>Texture Surface Painter</h1>
+
+    <p class="muted">
+        Documentation for TSP 0.7.15
+        &middot; Updated November 30, 2026
+    </p>
 
     <p>
         Official documentation for Texture Surface Painter (TSP).
@@ -28,6 +34,11 @@
         <a href="/products/tsp"
            class="button secondary">
             Product overview
+        </a>
+
+        <a href="{{ url_for('accounts.dashboard') }}"
+           class="button secondary">
+            My account
         </a>
 
     </div>
@@ -51,21 +62,40 @@
 
             <a href="#requirements">System requirements</a>
             <a href="#installation">Installation</a>
-            <a href="#authentication">Discord authentication</a>
+            <a href="#authentication">Guardian authentication</a>
+            <a href="#legal">Legal agreements</a>
+            <a href="#licensing">Licensing and subscriptions</a>
+            <a href="#company-licenses">Company licenses</a>
+
+            <div class="tsp-docs-nav-label">Project Management</div>
+
+            <a href="#blender">Blender integration</a>
             <a href="#new-project">Creating a project</a>
+            <a href="#reimporting">Updating imported models</a>
+            <a href="#saving">Saving and opening projects</a>
 
-            <div class="tsp-docs-nav-label">Using TSP</div>
+            <div class="tsp-docs-nav-label">Painting Tools</div>
 
-            <a href="#mesh-selection">Mesh selection</a>
+            <a href="#mesh-selection">Mesh and material selection</a>
             <a href="#painting">Dirt and wear painting</a>
             <a href="#brushes">Brush controls</a>
-            <a href="#viewport">Viewport controls</a>
+            <a href="#symmetry">Symmetry painting</a>
+            <a href="#surface-restrictions">Surface restrictions</a>
+
+            <div class="tsp-docs-nav-label">Viewport</div>
+
+            <a href="#viewport">Viewport navigation</a>
             <a href="#previews">Texture previews</a>
-            <a href="#saving">Saving projects</a>
+            <a href="#shortcuts">Keyboard shortcuts</a>
+
+            <div class="tsp-docs-nav-label">Exporting</div>
+
             <a href="#exporting">Exporting textures</a>
+            <a href="#giants-editor">GIANTS Editor integration</a>
 
             <div class="tsp-docs-nav-label">Application Management</div>
 
+            <a href="#account">Account management</a>
             <a href="#updates">Software updates</a>
             <a href="#security">Update security</a>
             <a href="#troubleshooting">Troubleshooting</a>
@@ -78,8 +108,10 @@
 
     <!-- Documentation Content -->
 
-    <main class="tsp-docs-content">
+    <div class="tsp-docs-content">
 
+
+        <!-- Overview -->
 
         <section id="overview">
 
@@ -90,14 +122,22 @@
             <p>
                 Texture Surface Painter is a standalone desktop
                 application developed by Guardian Development
-                to simplify the creation of dirt and wear textures
-                for Farming Simulator modifications.
+                to simplify the creation of custom dirt and wear
+                textures for Farming Simulator modifications.
             </p>
 
             <p>
-                TSP combines interactive 3D painting, customizable
-                brushes, material previews and texture exporting
-                into a dedicated workspace designed for mod creators.
+                TSP provides an interactive 3D painting workspace
+                designed specifically for mod creators who need
+                greater control over the appearance of dirt,
+                wear and surface textures.
+            </p>
+
+            <p>
+                Rather than relying exclusively on automatically
+                generated texture masks, TSP allows creators to
+                manually control where dirt and wear appear
+                across individual components of a model.
             </p>
 
             <h3>Key features</h3>
@@ -111,13 +151,18 @@
                 <li>Material-based painting restrictions.</li>
                 <li>Symmetrical painting.</li>
                 <li>Undo and redo support.</li>
+                <li>Blender model integration.</li>
                 <li>DDS and PNG texture exports.</li>
                 <li>Reusable project files.</li>
+                <li>Persistent Guardian account authentication.</li>
+                <li>Personal and company software licensing.</li>
                 <li>Integrated software updates.</li>
             </ul>
 
         </section>
 
+
+        <!-- System Requirements -->
 
         <section id="requirements">
 
@@ -155,14 +200,34 @@
                         <tr>
                             <th>Internet</th>
                             <td>
-                                Required for authentication and
-                                update verification
+                                Required for authentication,
+                                license verification and
+                                software updates
                             </td>
                         </tr>
 
                         <tr>
                             <th>Account</th>
-                            <td>Authorized Discord account</td>
+                            <td>
+                                Guardian Development account
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>License</th>
+                            <td>
+                                Valid personal TSP license
+                                or assigned company license seat
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Storage</th>
+                            <td>
+                                Sufficient available storage for
+                                application files, imported models,
+                                project files and exported textures
+                            </td>
                         </tr>
 
                     </tbody>
@@ -173,12 +238,27 @@
 
             <p>
                 Memory and graphics requirements vary depending
-                on model complexity, texture resolution and the
-                number of meshes being processed.
+                on model complexity, texture resolution and
+                the number of meshes being processed.
             </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Discord is no longer required</strong>
+
+                <p>
+                    Current versions of TSP use Guardian Development
+                    accounts for authentication and licensing.
+                    Discord membership and Discord access roles
+                    are no longer required for application access.
+                </p>
+
+            </div>
 
         </section>
 
+
+        <!-- Installation -->
 
         <section id="installation">
 
@@ -186,13 +266,23 @@
 
             <p>
                 TSP is distributed as a standalone Windows
-                application.
+                application through the Guardian Development
+                software distribution platform.
             </p>
 
             <ol>
                 <li>
-                    Download the latest stable release from
-                    the Guardian Development website.
+                    Create or sign into your Guardian Development
+                    account.
+                </li>
+
+                <li>
+                    Obtain a valid TSP license or have a company
+                    administrator assign you an available seat.
+                </li>
+
+                <li>
+                    Download the latest available TSP release.
                 </li>
 
                 <li>
@@ -200,7 +290,7 @@
                 </li>
 
                 <li>
-                    Place the extracted application in a
+                    Place the extracted application in a writable
                     folder of your choice.
                 </li>
 
@@ -209,7 +299,7 @@
                 </li>
 
                 <li>
-                    Complete Discord authentication.
+                    Complete Guardian account authorization.
                 </li>
             </ol>
 
@@ -230,51 +320,100 @@
 
             </div>
 
-            <a href="{{ url_for('tsp_download') }}"
-               class="button primary">
-                Download latest release
-            </a>
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('tsp_download') }}"
+                   class="button primary">
+                    Download latest release
+                </a>
+
+                <a href="{{ url_for('accounts.dashboard') }}"
+                   class="button secondary">
+                    Manage my account
+                </a>
+
+            </div>
 
         </section>
 
 
+        <!-- Authentication -->
+
         <section id="authentication">
 
-            <h2>Discord authentication</h2>
+            <h2>Guardian authentication</h2>
 
             <p>
-                TSP uses Discord authentication to verify
-                application access and subscription eligibility.
+                TSP uses the Guardian Development authentication
+                and licensing platform to securely verify
+                application access.
+            </p>
+
+            <p>
+                Your Guardian account is shared across supported
+                Guardian Development applications and provides
+                centralized access to software licenses,
+                subscriptions and account management.
             </p>
 
             <h3>First-time login</h3>
 
             <ol>
                 <li>Launch TSP.</li>
-                <li>Select the Discord login option.</li>
-                <li>Sign into your Discord account.</li>
-                <li>Authorize the application in your browser.</li>
-                <li>Return to TSP.</li>
+
+                <li>Select the Guardian sign-in option.</li>
+
+                <li>
+                    Allow the application to open your
+                    web browser.
+                </li>
+
+                <li>
+                    Sign into your Guardian Development account.
+                </li>
+
+                <li>
+                    Review the application authorization request.
+                </li>
+
+                <li>
+                    Review any required legal agreements.
+                </li>
+
+                <li>
+                    Approve the authorization request.
+                </li>
+
+                <li>
+                    Return to TSP and allow authentication
+                    to complete.
+                </li>
             </ol>
 
             <p>
-                TSP verifies your Discord server membership
-                and assigned access roles before allowing
-                you to use the application.
+                Guardian verifies your account, applicable legal
+                acceptance requirements and software entitlement
+                before granting application access.
             </p>
 
             <h3>Saved login sessions</h3>
 
             <p>
-                Your authentication credentials are securely
-                stored using Windows Credential Manager.
-                TSP attempts to restore your previous session
-                automatically when launched.
+                TSP securely stores application session credentials
+                using Windows Credential Manager and attempts
+                to restore your previous session automatically
+                when launched.
             </p>
 
             <p>
-                If your saved session cannot be restored,
-                you may need to authorize the application again.
+                You do not normally need to sign into your
+                Guardian account every time you open TSP.
+            </p>
+
+            <p>
+                If your saved session expires, becomes invalid
+                or requires additional authorization, you may
+                need to complete browser authentication again.
             </p>
 
             <div class="tsp-docs-notice">
@@ -282,15 +421,385 @@
                 <strong>Access verification</strong>
 
                 <p>
-                    Saving your login does not permanently grant
-                    application access. Discord membership and
-                    authorized roles are verified on startup.
+                    A saved login session does not permanently
+                    grant application access.
+                </p>
+
+                <p>
+                    Guardian periodically verifies your account,
+                    software license and authorization status
+                    while the application is running.
                 </p>
 
             </div>
 
         </section>
 
+
+        <!-- Legal Agreements -->
+
+        <section id="legal">
+
+            <h2>Legal agreements</h2>
+
+            <p>
+                Guardian Development requires customers to
+                accept applicable legal agreements before
+                accessing supported software and services.
+            </p>
+
+            <p>
+                These agreements include:
+            </p>
+
+            <ul>
+                <li>
+                    <a href="{{ url_for('terms_of_service') }}">
+                        Terms of Service
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url_for('privacy_policy') }}">
+                        Privacy Policy
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url_for('cancel_policy') }}">
+                        Cancellation Policy
+                    </a>
+                </li>
+            </ul>
+
+            <h3>Accepting legal agreements</h3>
+
+            <p>
+                If acceptance is required, Guardian will present
+                the applicable documents during account access
+                or application authorization.
+            </p>
+
+            <p>
+                When the application authorization page displays
+                an Authorize and Agree option, approving the
+                request also records acceptance of the
+                displayed legal agreements.
+            </p>
+
+            <h3>Updated legal documents</h3>
+
+            <p>
+                Guardian Development may publish updated versions
+                of its legal agreements. You may be required
+                to review and accept these documents before
+                continuing to use TSP.
+            </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Centralized acceptance</strong>
+
+                <p>
+                    Legal acceptance is associated with your
+                    Guardian account. You do not normally need
+                    to accept the same document versions
+                    separately for every Guardian application.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Licensing -->
+
+        <section id="licensing">
+
+            <h2>Licensing and subscriptions</h2>
+
+            <p>
+                TSP requires a valid software license issued
+                through Guardian Development.
+            </p>
+
+            <p>
+                Software licenses are associated with Guardian
+                accounts or registered companies rather than
+                individual Discord accounts or access roles.
+            </p>
+
+            <div class="panel">
+
+                <table class="tsp-docs-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>License type</th>
+                            <th>Description</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Subscription</td>
+                            <td>
+                                Software access provided through
+                                an active subscription.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Tester</td>
+                            <td>
+                                Access issued to approved
+                                software testers.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Developer</td>
+                            <td>
+                                Administrative access issued
+                                for development and testing.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Complimentary</td>
+                            <td>
+                                Software access manually issued
+                                by Guardian Development.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Company</td>
+                            <td>
+                                Software access managed by an
+                                organization through assigned
+                                license seats.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <h3>License verification</h3>
+
+            <p>
+                TSP verifies your software entitlement when
+                starting the application and periodically
+                during use.
+            </p>
+
+            <p>
+                Application access may be restricted if your
+                license expires, is suspended, is revoked,
+                or is otherwise no longer valid.
+            </p>
+
+            <h3>Subscription management</h3>
+
+            <p>
+                You can manage your subscriptions, payment
+                information and available software through
+                your Guardian account.
+            </p>
+
+            <h3>Cancellation</h3>
+
+            <p>
+                Cancelling a TSP subscription terminates
+                the associated software access in accordance
+                with the Guardian Development Cancellation Policy.
+            </p>
+
+            <p>
+                To obtain access again after cancellation,
+                you will generally need to purchase a new
+                subscription.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('accounts.dashboard') }}"
+                   class="button primary">
+                    Manage licenses
+                </a>
+
+                <a href="{{ url_for('subscription_guide') }}"
+                   class="button secondary">
+                    Subscription guide
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- Company Licenses -->
+
+        <section id="company-licenses">
+
+            <h2>Company licenses</h2>
+
+            <p>
+                Guardian Development supports company accounts
+                that allow organizations to manage software
+                access for multiple employees.
+            </p>
+
+            <p>
+                Company licenses provide a defined number
+                of seats that can be assigned to eligible
+                company members.
+            </p>
+
+            <h3>Accessing TSP through a company</h3>
+
+            <ol>
+                <li>
+                    Sign into your Guardian account.
+                </li>
+
+                <li>
+                    Confirm that your account belongs to
+                    the correct company.
+                </li>
+
+                <li>
+                    Verify that the company owns a valid
+                    TSP license.
+                </li>
+
+                <li>
+                    Have an authorized company administrator
+                    assign you an available license seat.
+                </li>
+
+                <li>
+                    Launch TSP and complete authorization.
+                </li>
+            </ol>
+
+            <div class="tsp-docs-notice warning">
+
+                <strong>Company owners also require seats</strong>
+
+                <p>
+                    Owning or administering a company does
+                    not automatically grant access to
+                    company-owned software.
+                </p>
+
+                <p>
+                    Company owners and administrators must
+                    also have an assigned license seat
+                    before using licensed applications.
+                </p>
+
+            </div>
+
+            <h3>Managing seats</h3>
+
+            <p>
+                Authorized company administrators can manage
+                employee license assignments through their
+                Guardian account.
+            </p>
+
+            <p>
+                Seat assignments are limited by the number
+                of seats available under the applicable
+                company license.
+            </p>
+
+        </section>
+
+
+        <!-- Blender Integration -->
+
+        <section id="blender">
+
+            <div class="eyebrow">Project Management</div>
+
+            <h2>Blender integration</h2>
+
+            <p>
+                TSP uses Blender to process model geometry
+                and prepare supported meshes for the
+                painting workspace.
+            </p>
+
+            <p>
+                Blender is required for importing supported
+                Blender project files into TSP.
+            </p>
+
+            <h3>Blender installation</h3>
+
+            <p>
+                TSP can detect compatible Blender installations
+                and allows you to select the Blender installation
+                used for model processing.
+            </p>
+
+            <p>
+                If Blender is not detected automatically,
+                verify that Blender is installed and configure
+                the appropriate executable through the
+                available application settings.
+            </p>
+
+            <h3>Preparing your model</h3>
+
+            <ul>
+                <li>Ensure the model opens correctly in Blender.</li>
+
+                <li>
+                    Verify that the intended painting meshes
+                    have valid UV coordinates.
+                </li>
+
+                <li>
+                    Use appropriate materials and shader
+                    configurations for your modification.
+                </li>
+
+                <li>
+                    Use recognizable mesh and material names
+                    to simplify painting selection.
+                </li>
+
+                <li>
+                    Save your Blender project before importing
+                    it into TSP.
+                </li>
+            </ul>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Model preparation</strong>
+
+                <p>
+                    Texture quality depends on the underlying
+                    geometry, UV layout, material configuration
+                    and selected texture resolution.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Creating Projects -->
 
         <section id="new-project">
 
@@ -303,10 +812,15 @@
 
             <ol>
                 <li>Create a new project from the File menu.</li>
+
                 <li>Enter a project name.</li>
+
                 <li>Select your Blender model file.</li>
-                <li>Select the appropriate GIANTS shader.</li>
+
+                <li>Select the appropriate supported GIANTS shader.</li>
+
                 <li>Configure your texture resolution.</li>
+
                 <li>Import the model into the painting workspace.</li>
             </ol>
 
@@ -322,31 +836,33 @@
                 <table class="tsp-docs-table">
 
                     <thead>
+
                         <tr>
                             <th>Resolution</th>
                             <th>Recommended use</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
 
                         <tr>
-                            <td>512 x 512</td>
+                            <td>512 &times; 512</td>
                             <td>Small components and basic masks</td>
                         </tr>
 
                         <tr>
-                            <td>1024 x 1024</td>
+                            <td>1024 &times; 1024</td>
                             <td>General-purpose texture painting</td>
                         </tr>
 
                         <tr>
-                            <td>2048 x 2048</td>
+                            <td>2048 &times; 2048</td>
                             <td>Larger and more detailed models</td>
                         </tr>
 
                         <tr>
-                            <td>4096 x 4096</td>
+                            <td>4096 &times; 4096</td>
                             <td>High-detail texture requirements</td>
                         </tr>
 
@@ -357,23 +873,155 @@
             </div>
 
             <p>
-                For most projects, 1024 x 1024 is a
-                reasonable starting point.
+                For most projects, 1024 &times; 1024 is
+                a reasonable starting point.
+            </p>
+
+            <h3>Shader selection</h3>
+
+            <p>
+                Select the supported shader configuration
+                appropriate for your modification.
+            </p>
+
+            <p>
+                Shader selection affects how texture data
+                is interpreted, previewed and exported.
+                Always verify the resulting texture configuration
+                against the materials used in GIANTS Editor.
             </p>
 
         </section>
 
 
+        <!-- Reimporting -->
+
+        <section id="reimporting">
+
+            <h2>Updating imported models</h2>
+
+            <p>
+                During development, you may need to modify
+                your original Blender model after beginning
+                texture painting in TSP.
+            </p>
+
+            <p>
+                Use the available model re-import options
+                to update imported geometry where supported
+                by your installed version of TSP.
+            </p>
+
+            <h3>Recommended workflow</h3>
+
+            <ol>
+                <li>Save your current TSP project.</li>
+
+                <li>Create a backup of the project.</li>
+
+                <li>Make the required changes in Blender.</li>
+
+                <li>Save the updated Blender file.</li>
+
+                <li>
+                    Use the available re-import options
+                    in TSP.
+                </li>
+
+                <li>
+                    Verify imported meshes, materials
+                    and existing painting data.
+                </li>
+            </ol>
+
+            <div class="tsp-docs-notice warning">
+
+                <strong>Geometry and UV changes</strong>
+
+                <p>
+                    Changes to mesh names, material assignments,
+                    topology or UV coordinates may affect
+                    existing painting data.
+                </p>
+
+                <p>
+                    Always keep a backup before re-importing
+                    modified geometry.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Saving Projects -->
+
+        <section id="saving">
+
+            <h2>Saving and opening projects</h2>
+
+            <p>
+                TSP uses the <code>.yota</code> project format
+                to preserve painting work and project
+                configuration.
+            </p>
+
+            <p>
+                Project files allow you to return to previous
+                work without recreating your painting setup.
+            </p>
+
+            <h3>Saving a project</h3>
+
+            <p>
+                Use the available save options in the
+                File menu or press <code>Ctrl + S</code>
+                to save your current project.
+            </p>
+
+            <h3>Opening a project</h3>
+
+            <p>
+                Use the Open option in the File menu
+                or press <code>Ctrl + O</code> to open
+                an existing TSP project.
+            </p>
+
+            <h3>Project backups</h3>
+
+            <p>
+                Maintain separate backups of important
+                project files, particularly before changing
+                geometry, materials or texture configurations.
+            </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Recommended practice</strong>
+
+                <p>
+                    Keep your original Blender models,
+                    TSP project files and exported textures
+                    organized in separate project directories.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Mesh Selection -->
+
         <section id="mesh-selection">
 
-            <div class="eyebrow">Using TSP</div>
+            <div class="eyebrow">Painting Tools</div>
 
-            <h2>Mesh selection</h2>
+            <h2>Mesh and material selection</h2>
 
             <p>
                 The mesh panel allows you to control which
-                components of your model are displayed and
-                which components receive paint.
+                components of your model are displayed
+                and which components receive paint.
             </p>
 
             <h3>Show</h3>
@@ -390,14 +1038,45 @@
                 included as a painting target.
             </p>
 
+            <h3>Multiple paint targets</h3>
+
             <p>
-                Use mesh visibility and paint selection
-                together to isolate components and prevent
-                unintended painting on other surfaces.
+                Multiple meshes can be enabled for painting,
+                allowing you to work across several components
+                without repeatedly changing your selection.
             </p>
+
+            <h3>Material restrictions</h3>
+
+            <p>
+                Material-based painting restrictions allow
+                you to control which supported material
+                surfaces receive paint.
+            </p>
+
+            <p>
+                Use these restrictions to isolate specific
+                surfaces and prevent unintended painting
+                on neighboring components.
+            </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Painting tip</strong>
+
+                <p>
+                    Combine mesh visibility, paint selection
+                    and material restrictions when working
+                    on complex models with closely positioned
+                    components.
+                </p>
+
+            </div>
 
         </section>
 
+
+        <!-- Dirt and Wear -->
 
         <section id="painting">
 
@@ -405,26 +1084,42 @@
 
             <p>
                 TSP provides independent dirt and wear
-                painting channels.
+                painting channels that can be edited
+                separately.
             </p>
 
             <h3>Dirt</h3>
 
             <p>
                 The dirt channel determines where dirt
-                accumulates on the model as it becomes dirty
-                in Farming Simulator.
+                accumulates on the model as it becomes
+                dirty in Farming Simulator.
+            </p>
+
+            <p>
+                Dirt patterns can be customized to represent
+                realistic accumulation around tires, lower
+                body panels, working components and other
+                exposed surfaces.
             </p>
 
             <h3>Wear</h3>
 
             <p>
-                The wear channel determines where surfaces
-                exhibit wear as the equipment is used.
+                The wear channel determines where supported
+                surfaces exhibit wear as equipment is used.
             </p>
 
             <p>
-                Both channels can be painted independently,
+                Common wear locations include working edges,
+                steps, handles, attachment points and other
+                surfaces exposed to repeated contact.
+            </p>
+
+            <h3>Independent painting channels</h3>
+
+            <p>
+                Dirt and wear can be painted independently,
                 allowing different accumulation patterns
                 and levels of detail.
             </p>
@@ -434,15 +1129,17 @@
                 <strong>Painting tip</strong>
 
                 <p>
-                    Use lower brush strengths and build up
-                    multiple layers to create gradual,
-                    natural-looking texture transitions.
+                    Use lower brush strengths and gradually
+                    build up paint to create natural-looking
+                    texture transitions.
                 </p>
 
             </div>
 
         </section>
 
+
+        <!-- Brushes -->
 
         <section id="brushes">
 
@@ -458,10 +1155,12 @@
                 <table class="tsp-docs-table">
 
                     <thead>
+
                         <tr>
                             <th>Setting</th>
                             <th>Description</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -511,24 +1210,145 @@
 
             </div>
 
-            <h3>Symmetry</h3>
+            <h3>Brush size adjustment</h3>
 
             <p>
-                Symmetry painting helps create consistent
-                texture patterns across corresponding sides
-                of a model.
+                Use <code>Shift + Mouse Wheel</code>
+                to adjust the brush radius while working
+                in the painting viewport.
+            </p>
+
+            <h3>Brush selection</h3>
+
+            <p>
+                Different brush patterns can be used
+                to create smooth transitions, irregular
+                dirt accumulation and detailed surface wear.
+            </p>
+
+            <p>
+                Experiment with brush strength, hardness
+                and scale to achieve the desired appearance.
             </p>
 
         </section>
 
 
-        <section id="viewport">
+        <!-- Symmetry -->
 
-            <h2>Viewport controls</h2>
+        <section id="symmetry">
+
+            <h2>Symmetry painting</h2>
 
             <p>
-                The viewport allows you to rotate, pan and
-                zoom around your model while painting.
+                Symmetry painting helps create consistent
+                texture patterns across corresponding
+                sides of a model.
+            </p>
+
+            <p>
+                Enable the available symmetry controls
+                when painting components that require
+                similar dirt or wear patterns on opposing
+                sides.
+            </p>
+
+            <h3>Recommended uses</h3>
+
+            <ul>
+                <li>Vehicle body panels.</li>
+                <li>Wheel assemblies.</li>
+                <li>Equipment frames.</li>
+                <li>Matching structural components.</li>
+                <li>Symmetrical working surfaces.</li>
+            </ul>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Symmetry accuracy</strong>
+
+                <p>
+                    Symmetry results depend on the geometry,
+                    orientation and alignment of the model.
+                    Inspect both sides after painting.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Surface Restrictions -->
+
+        <section id="surface-restrictions">
+
+            <h2>Surface restrictions</h2>
+
+            <p>
+                Complex models may contain overlapping
+                components, internal surfaces and closely
+                positioned meshes.
+            </p>
+
+            <p>
+                Use the available painting restrictions,
+                mesh visibility and material selection
+                controls to limit painting to the
+                intended surfaces.
+            </p>
+
+            <h3>Isolating a component</h3>
+
+            <ol>
+                <li>
+                    Identify the mesh you intend to paint.
+                </li>
+
+                <li>
+                    Disable unnecessary paint targets.
+                </li>
+
+                <li>
+                    Hide obstructing meshes if necessary.
+                </li>
+
+                <li>
+                    Select the appropriate material
+                    restrictions.
+                </li>
+
+                <li>
+                    Position the viewport to clearly
+                    inspect the target surface.
+                </li>
+            </ol>
+
+            <p>
+                Always inspect neighboring surfaces after
+                painting complex or overlapping geometry.
+            </p>
+
+        </section>
+
+
+        <!-- Viewport -->
+
+        <section id="viewport">
+
+            <div class="eyebrow">Viewport</div>
+
+            <h2>Viewport navigation</h2>
+
+            <p>
+                The interactive 3D viewport allows you
+                to inspect, rotate, pan and zoom around
+                your model while painting.
+            </p>
+
+            <p>
+                TSP provides navigation controls intended
+                to support a familiar model inspection
+                and painting workflow for Blender users.
             </p>
 
             <div class="panel">
@@ -536,10 +1356,12 @@
                 <table class="tsp-docs-table">
 
                     <thead>
+
                         <tr>
-                            <th>Default control</th>
+                            <th>Control</th>
                             <th>Action</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -550,22 +1372,12 @@
                         </tr>
 
                         <tr>
-                            <td>Right mouse button</td>
-                            <td>Orbit model</td>
-                        </tr>
-
-                        <tr>
-                            <td>Middle mouse button</td>
-                            <td>Pan viewport</td>
-                        </tr>
-
-                        <tr>
                             <td>Mouse wheel</td>
-                            <td>Zoom</td>
+                            <td>Zoom viewport</td>
                         </tr>
 
                         <tr>
-                            <td>Shift + mouse wheel</td>
+                            <td>Shift + Mouse Wheel</td>
                             <td>Adjust brush radius</td>
                         </tr>
 
@@ -575,14 +1387,36 @@
 
             </div>
 
+            <h3>Model inspection</h3>
+
             <p>
-                Refer to the application's keyboard shortcut
-                reference and preferences for available
-                controls and customization options.
+                Rotate and reposition the viewport as needed
+                to inspect individual components and evaluate
+                painting coverage.
             </p>
+
+            <p>
+                Use available fixed-view controls to inspect
+                the model from consistent viewing angles.
+            </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Navigation controls</strong>
+
+                <p>
+                    Viewport navigation bindings may vary
+                    between application versions. Refer to
+                    the controls and shortcut reference
+                    available in your installed TSP release.
+                </p>
+
+            </div>
 
         </section>
 
+
+        <!-- Texture Previews -->
 
         <section id="previews">
 
@@ -594,10 +1428,27 @@
                 and loading them into GIANTS Editor.
             </p>
 
+            <h3>Material preview</h3>
+
             <p>
-                Use material previews to evaluate the overall
-                appearance of your model, or individual mask
-                previews to inspect painting data directly.
+                Material previews allow you to evaluate
+                the overall appearance of your model
+                with the available texture and shader
+                configurations.
+            </p>
+
+            <h3>Mask previews</h3>
+
+            <p>
+                Individual mask previews allow you to
+                inspect painting data directly and identify
+                areas that require additional adjustment.
+            </p>
+
+            <p>
+                Switch between available preview modes
+                throughout the painting process to
+                evaluate texture coverage and transitions.
             </p>
 
             <div class="tsp-docs-notice">
@@ -616,44 +1467,83 @@
         </section>
 
 
-        <section id="saving">
+        <!-- Keyboard Shortcuts -->
 
-            <h2>Saving projects</h2>
+        <section id="shortcuts">
 
-            <p>
-                TSP uses the <code>.yota</code> project format
-                to preserve your painting work and project
-                configuration.
-            </p>
+            <h2>Keyboard shortcuts</h2>
 
             <p>
-                Save your project regularly using the
-                available save options in the File menu.
+                Keyboard shortcuts provide faster access
+                to frequently used project and painting
+                operations.
             </p>
 
-            <h3>Project files</h3>
+            <div class="panel">
 
-            <p>
-                Project files allow you to return to previous
-                work without recreating your painting setup.
-            </p>
+                <table class="tsp-docs-table">
 
-            <div class="tsp-docs-notice">
+                    <thead>
 
-                <strong>Recommended practice</strong>
+                        <tr>
+                            <th>Shortcut</th>
+                            <th>Action</th>
+                        </tr>
 
-                <p>
-                    Keep backups of your project files and
-                    original Blender models, particularly
-                    before making significant changes.
-                </p>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>Ctrl + S</code></td>
+                            <td>Save project</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>Ctrl + O</code></td>
+                            <td>Open project</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>Ctrl + Z</code></td>
+                            <td>Undo</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>Ctrl + Shift + Z</code></td>
+                            <td>Redo</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>Shift + Mouse Wheel</code></td>
+                            <td>Adjust brush radius</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>Mouse Wheel</code></td>
+                            <td>Zoom viewport</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
 
             </div>
+
+            <p>
+                Additional shortcuts and navigation controls
+                may be available depending on your installed
+                application version.
+            </p>
 
         </section>
 
 
+        <!-- Exporting -->
+
         <section id="exporting">
+
+            <div class="eyebrow">Exporting</div>
 
             <h2>Exporting textures</h2>
 
@@ -664,11 +1554,19 @@
             </p>
 
             <ol>
+                <li>Save your current project.</li>
+
                 <li>Open the texture export options.</li>
+
                 <li>Select your output directory.</li>
+
                 <li>Choose DDS or PNG as the output format.</li>
+
                 <li>Configure the desired export scope.</li>
+
                 <li>Generate the texture maps.</li>
+
+                <li>Review the exported files.</li>
             </ol>
 
             <h3>Supported formats</h3>
@@ -701,18 +1599,147 @@
 
             </div>
 
+            <h3>Texture Workshop</h3>
+
             <p>
-                After exporting, assign the generated textures
-                to the appropriate materials in GIANTS Editor
-                and verify their appearance in-game.
+                Guardian Development also provides Texture
+                Workshop, a separate texture utility application
+                designed to simplify texture conversion
+                workflows.
             </p>
+
+            <p>
+                Texture Workshop can be useful when working
+                with exported PNG textures that require
+                conversion to DDS.
+            </p>
+
+            <a href="/products/texture-workshop"
+               class="button secondary">
+                Explore Texture Workshop
+            </a>
 
         </section>
 
 
-        <section id="updates">
+        <!-- GIANTS Editor -->
+
+        <section id="giants-editor">
+
+            <h2>GIANTS Editor integration</h2>
+
+            <p>
+                Exported textures can be incorporated into
+                supported Farming Simulator modifications
+                using GIANTS Editor.
+            </p>
+
+            <h3>Applying exported textures</h3>
+
+            <ol>
+                <li>
+                    Export the required texture maps from TSP.
+                </li>
+
+                <li>
+                    Place the exported textures in the
+                    appropriate modification directory.
+                </li>
+
+                <li>
+                    Open your model in GIANTS Editor.
+                </li>
+
+                <li>
+                    Assign the textures to the appropriate
+                    supported materials.
+                </li>
+
+                <li>
+                    Verify shader and texture configuration.
+                </li>
+
+                <li>
+                    Test the modification in Farming Simulator.
+                </li>
+            </ol>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Final verification</strong>
+
+                <p>
+                    Always verify exported textures in the
+                    intended game environment before
+                    distributing your modification.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Account Management -->
+
+        <section id="account">
 
             <div class="eyebrow">Application Management</div>
+
+            <h2>Account management</h2>
+
+            <p>
+                Your Guardian Development account provides
+                centralized access to software and
+                subscription management.
+            </p>
+
+            <h3>My Software</h3>
+
+            <p>
+                The My Software section of your Guardian
+                account provides access to software
+                associated with your available licenses.
+            </p>
+
+            <h3>Billing</h3>
+
+            <p>
+                Use the available billing controls to
+                manage subscriptions, payment information
+                and billing records.
+            </p>
+
+            <h3>Company management</h3>
+
+            <p>
+                Authorized company administrators can
+                manage company members, software licenses
+                and license seat assignments.
+            </p>
+
+            <h3>Signing out</h3>
+
+            <p>
+                Use the available account controls in
+                TSP to sign out when switching Guardian
+                accounts or resolving authentication issues.
+            </p>
+
+            <div class="tsp-actions">
+
+                <a href="{{ url_for('accounts.dashboard') }}"
+                   class="button primary">
+                    Open my account
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- Software Updates -->
+
+        <section id="updates">
 
             <h2>Software updates</h2>
 
@@ -723,8 +1750,9 @@
             </p>
 
             <p>
-                Updates are checked following successful
-                Discord authentication.
+                Update availability is checked as part
+                of the application startup and authorization
+                process.
             </p>
 
             <h3>Optional updates</h3>
@@ -737,7 +1765,7 @@
             <p>
                 Automatic optional update notifications
                 can be enabled or disabled through the
-                application settings.
+                available application settings.
             </p>
 
             <h3>Mandatory updates</h3>
@@ -753,10 +1781,14 @@
                 <strong>Mandatory update enforcement</strong>
 
                 <p>
-                    Mandatory updates must be installed before
-                    TSP can be used. Disabling automatic update
-                    notifications does not disable mandatory
-                    update verification.
+                    Mandatory updates must be installed
+                    before TSP can be used.
+                </p>
+
+                <p>
+                    Disabling automatic update notifications
+                    does not disable mandatory update
+                    verification.
                 </p>
 
             </div>
@@ -764,10 +1796,18 @@
             <h3>Installing an update</h3>
 
             <ol>
+                <li>Save any open project.</li>
+
                 <li>Accept the available update.</li>
+
                 <li>Allow the download to complete.</li>
+
                 <li>Wait for package verification.</li>
-                <li>Allow TSP to install the update and restart.</li>
+
+                <li>
+                    Allow TSP to install the update
+                    and restart.
+                </li>
             </ol>
 
             <p>
@@ -777,6 +1817,8 @@
 
         </section>
 
+
+        <!-- Update Security -->
 
         <section id="security">
 
@@ -794,17 +1836,43 @@
             </p>
 
             <p>
-                Access to the integrated update service
-                requires an authorized Discord account.
+                Access to protected software releases is
+                managed through Guardian Development
+                authentication and licensing.
             </p>
+
+            <h3>Official distribution</h3>
 
             <p>
                 Always obtain TSP through official Guardian
                 Development distribution channels.
             </p>
 
+            <p>
+                Modified or unofficial application packages
+                may contain unauthorized changes and
+                may not be compatible with Guardian
+                authentication, licensing or software updates.
+            </p>
+
+            <div class="tsp-docs-notice">
+
+                <strong>Package verification</strong>
+
+                <p>
+                    If an update package fails verification,
+                    do not attempt to bypass the verification
+                    process. Download the latest official
+                    release or contact Guardian Development
+                    support.
+                </p>
+
+            </div>
+
         </section>
 
+
+        <!-- Troubleshooting -->
 
         <section id="troubleshooting">
 
@@ -812,108 +1880,345 @@
 
             <div class="tsp-docs-faq">
 
+
                 <details>
-                    <summary>Discord login is not working</summary>
+
+                    <summary>
+                        Guardian authentication is not working
+                    </summary>
 
                     <p>
-                        Verify that you are using the correct
-                        Discord account, belong to the required
-                        server and have an authorized access role.
+                        Verify that you are signing into the
+                        correct Guardian Development account
+                        and that your internet connection
+                        is working.
+                    </p>
+
+                    <p>
+                        Complete the browser authorization
+                        request and return to TSP.
                     </p>
 
                     <p>
                         If your saved session cannot be restored,
-                        complete browser authorization again.
+                        sign out and complete authorization again.
                     </p>
+
                 </details>
 
+
                 <details>
-                    <summary>My Blender model will not import</summary>
+
+                    <summary>
+                        TSP says I do not have a valid license
+                    </summary>
 
                     <p>
-                        Verify that Blender is installed and
-                        that your model opens correctly in Blender.
-                        Check your selected Blender executable
-                        and review the application activity log.
+                        Sign into your Guardian account
+                        and verify that you have an active
+                        TSP license.
                     </p>
+
+                    <p>
+                        Confirm that you are using the same
+                        Guardian account in TSP that owns
+                        the software license.
+                    </p>
+
+                    <p>
+                        If your access is provided by a
+                        company, verify your assigned
+                        license seat.
+                    </p>
+
                 </details>
 
+
                 <details>
-                    <summary>My brush is not painting</summary>
+
+                    <summary>
+                        My company owns a license but I cannot use TSP
+                    </summary>
 
                     <p>
-                        Ensure the intended mesh is visible and
-                        enabled as a paint target. Check your
-                        selected painting channel, brush radius
-                        and brush strength.
+                        Company-owned licenses require
+                        individual seat assignments.
                     </p>
+
+                    <p>
+                        Ask an authorized company administrator
+                        to assign you an available seat.
+                    </p>
+
+                    <p>
+                        Company owners must also have
+                        assigned seats before using
+                        licensed software.
+                    </p>
+
                 </details>
 
+
                 <details>
-                    <summary>TSP is running slowly</summary>
+
+                    <summary>
+                        TSP requires legal acceptance
+                    </summary>
 
                     <p>
-                        Reduce texture resolution, hide unnecessary
-                        meshes and limit the number of simultaneous
-                        paint targets.
+                        Guardian requires acceptance of
+                        applicable legal documents before
+                        allowing software access.
                     </p>
 
                     <p>
-                        Ensure your graphics drivers are current.
+                        Complete browser authorization
+                        and review the displayed agreements.
                     </p>
+
+                    <p>
+                        You can also sign into your Guardian
+                        account to review outstanding legal
+                        acceptance requirements.
+                    </p>
+
+                    <p>
+                        If necessary, sign out of TSP and
+                        authorize the application again.
+                    </p>
+
                 </details>
 
+
                 <details>
-                    <summary>Textures look different in-game</summary>
+
+                    <summary>
+                        My subscription has expired or been cancelled
+                    </summary>
 
                     <p>
-                        Verify your selected shader, exported
-                        texture configuration and material
-                        assignments in GIANTS Editor.
+                        TSP requires a valid software
+                        entitlement.
+                    </p>
+
+                    <p>
+                        Sign into your Guardian account
+                        to review your subscription and
+                        billing status.
+                    </p>
+
+                    <p>
+                        Cancelled subscriptions generally
+                        require a new purchase to restore
+                        software access.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        My saved login session is not working
+                    </summary>
+
+                    <p>
+                        Saved application sessions may become
+                        invalid due to expiration, account
+                        changes or authorization requirements.
+                    </p>
+
+                    <p>
+                        Sign out and complete Guardian
+                        browser authorization again.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        My Blender model will not import
+                    </summary>
+
+                    <p>
+                        Verify that Blender is installed
+                        and that your model opens correctly
+                        in Blender.
+                    </p>
+
+                    <p>
+                        Check your selected Blender executable,
+                        model geometry and material configuration.
+                    </p>
+
+                    <p>
+                        Review available application activity
+                        logs for additional information.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        My brush is not painting
+                    </summary>
+
+                    <p>
+                        Ensure the intended mesh is visible
+                        and enabled as a paint target.
+                    </p>
+
+                    <p>
+                        Check your selected painting channel,
+                        brush radius, brush strength and
+                        material restrictions.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        Paint is appearing on unintended surfaces
+                    </summary>
+
+                    <p>
+                        Review your enabled mesh paint targets
+                        and material restrictions.
+                    </p>
+
+                    <p>
+                        Hide unnecessary components and
+                        isolate the intended painting surface
+                        before continuing.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        TSP is running slowly
+                    </summary>
+
+                    <p>
+                        Reduce texture resolution, hide
+                        unnecessary meshes and limit the
+                        number of simultaneous paint targets.
+                    </p>
+
+                    <p>
+                        Ensure your graphics drivers are
+                        current and close unnecessary
+                        applications.
+                    </p>
+
+                    <p>
+                        Large models and high-resolution
+                        textures may require additional
+                        system and graphics memory.
+                    </p>
+
+                </details>
+
+
+                <details>
+
+                    <summary>
+                        Textures look different in-game
+                    </summary>
+
+                    <p>
+                        Verify your selected shader,
+                        exported texture configuration
+                        and material assignments in
+                        GIANTS Editor.
                     </p>
 
                     <p>
                         TSP previews are an approximation
                         of supported game shader behavior.
                     </p>
+
                 </details>
 
+
                 <details>
-                    <summary>An update will not install</summary>
+
+                    <summary>
+                        An update will not install
+                    </summary>
 
                     <p>
-                        Verify your internet connection and
-                        ensure TSP is installed in a writable
-                        folder.
+                        Verify your internet connection
+                        and ensure TSP is installed in
+                        a writable folder.
                     </p>
 
                     <p>
-                        If the issue persists, download the
-                        latest release directly from the
-                        Guardian Development website.
+                        If the issue persists, download
+                        the latest release directly from
+                        the Guardian Development website.
                     </p>
+
                 </details>
 
+
                 <details>
-                    <summary>TSP cannot verify update requirements</summary>
+
+                    <summary>
+                        TSP cannot verify update requirements
+                    </summary>
 
                     <p>
-                        Ensure your internet connection is
-                        working and that Guardian Development
-                        services are accessible.
+                        Ensure your internet connection
+                        is working and that Guardian
+                        Development services are accessible.
                     </p>
 
                     <p>
                         Retry the verification process.
-                        TSP requires successful update
-                        verification before allowing access.
+                        Mandatory update verification
+                        must complete successfully before
+                        application access is permitted.
                     </p>
+
                 </details>
+
+
+                <details>
+
+                    <summary>
+                        TSP is using an outdated Discord login
+                    </summary>
+
+                    <p>
+                        Older versions of TSP used Discord
+                        authentication.
+                    </p>
+
+                    <p>
+                        Download and install the latest
+                        official TSP release to use
+                        Guardian Development authentication
+                        and licensing.
+                    </p>
+
+                </details>
+
 
             </div>
 
         </section>
 
+
+        <!-- Support -->
 
         <section id="support">
 
@@ -937,13 +2242,32 @@
                 <li>Your installed TSP version.</li>
                 <li>Your Windows version.</li>
                 <li>Your Blender version.</li>
+                <li>Your graphics hardware.</li>
+                <li>Your Guardian username, if relevant.</li>
                 <li>A description of the issue.</li>
                 <li>Steps to reproduce the issue.</li>
                 <li>Relevant screenshots.</li>
                 <li>Relevant application log information.</li>
             </ul>
 
+            <div class="tsp-docs-notice">
+
+                <strong>Account security</strong>
+
+                <p>
+                    Never include your password, authentication
+                    tokens, session credentials or payment
+                    information when submitting support requests.
+                </p>
+
+            </div>
+
             <div class="tsp-actions">
+
+                <a href="{{ url_for('support') }}"
+                   class="button primary">
+                    Contact support
+                </a>
 
                 <a href="/products/tsp"
                    class="button secondary">
@@ -951,7 +2275,7 @@
                 </a>
 
                 <a href="{{ url_for('tsp_download') }}"
-                   class="button primary">
+                   class="button secondary">
                     Download latest version
                 </a>
 
@@ -967,7 +2291,7 @@
 
         </footer>
 
-    </main>
+    </div>
 
 </section>
 
