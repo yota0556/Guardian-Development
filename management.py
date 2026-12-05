@@ -439,6 +439,53 @@ def edit_product(slug=None):
 
     return render_template('admin_product.html', p=p)
 
+@admin.post('/products/<slug>/delete')
+@login_required
+def delete_product(slug):
+    from sqlalchemy import select, exists
+    from sqlalchemy.exc import SQLAlchemyError
+    from product_media import media_keys, cleanup
+
+    if request.form.get('confirm_slug', '').strip() != slug:
+        flash('Deletion cancelled: enter the exact product slug.', 'error')
+        return redirect(url_for('admin.edit_product', slug=slug))
+
+    try:
+        p = db.session.execute(
+            select(Product).where(Product.slug == slug).with_for_update()
+        ).scalar_one_or_none()
+        if p is None:
+            abort(404)
+
+        # Include all registered foreign-key references, even historical records.
+        blockers = []
+        for table in db.metadata.tables.values():
+            for fk in table.foreign_keys:
+                if fk.target_fullname == 'product.slug':
+                    if db.session.execute(select(exists().where(fk.parent == slug))).scalar():
+                        blockers.append(table.name)
+        if blockers:
+            db.session.rollback()
+            flash('Product cannot be deleted because it has related records: '
+                  + ', '.join(sorted(set(blockers)))
+                  + '. Uncheck Public listing and save to hide it instead.', 'error')
+            return redirect(url_for('admin.edit_product', slug=slug))
+
+        keys = {key for key in media_keys(p.data or {})
+                if key.startswith(f'product-media/{slug}/')}
+        db.session.delete(p)
+        audit(f'Deleted product {slug}')
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Product deletion failed: %s', slug)
+        flash('Product could not be deleted. No product media was removed.', 'error')
+        return redirect(url_for('admin.edit_product', slug=slug))
+
+    cleanup(keys)
+    flash(f'Product {slug} deleted.', 'success')
+    return redirect(url_for('admin.dashboard'))
+
 @admin.route('/releases/new', methods=['GET', 'POST'])
 @login_required
 def new_release():

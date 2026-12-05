@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}Texture Surface Painter{% endblock %}
@@ -17,26 +16,25 @@
 
         <h1>Texture Surface Painter</h1>
 
-        <h2>Less repetitive work. More time creating.</h2>
+        <h2>Import. Paint. Export.</h2>
 
         <p>
-            Texture Surface Painter (TSP) is a dedicated 3D
-            texture painting application built for the
-            Farming Simulator modding community.
+            Texture Surface Painter (TSP) is a dedicated 3D texturing
+            application for Farming Simulator modders. Create custom dirt,
+            wear and normal maps in one purpose-built workspace.
         </p>
 
         <p>
-            Paint dirt and wear directly onto your models,
-            preview your materials in real time and export
-            game-compatible textures from a single,
-            purpose-built workspace.
+            Import supported I3D models directly, paint the components you
+            want to weather and export new textures with automatic material
+            assignments. No Blender or Substance Painter knowledge is needed
+            for the native I3D texturing workflow.
         </p>
 
         <p>
-            Designed around the needs of mod creators,
-            TSP gives you precise control over your textures
-            without the complexity of general-purpose
-            texture painting software.
+            Work on an existing mod or bring in a Blender model. Spend less
+            time preparing texture masks and more time making your equipment
+            look the way you want.
         </p>
 
         <div class="tsp-actions">
@@ -105,55 +103,114 @@
 {% include '_product_media.html' %}
 
 
-<!-- Product Features -->
+<!-- Native I3D Workflow -->
 
-<section class="wrap section">
+<section class="wrap section" id="workflow">
 
-    <div class="eyebrow">
-        Features
-    </div>
+    <div class="eyebrow">Workflow</div>
 
-    <h2>Built for mod creators.</h2>
+    <h2>From an existing I3D to new textures.</h2>
 
     <p class="muted">
-        Spend less time creating texture masks and more time
-        bringing your models to life.
+        Give an existing model a fresh set of dirt and wear maps without
+        rebuilding its geometry or learning another texturing application.
+    </p>
+
+    <div class="tsp-feature-grid">
+
+        <article class="panel">
+            <div class="eyebrow">Step 01</div>
+            <h3>Import your model</h3>
+            <p>
+                Open a supported I3D with its associated shapes file, or
+                import a Blender project. Select the components you want
+                to work on using the searchable mesh picker.
+            </p>
+        </article>
+
+        <article class="panel">
+            <div class="eyebrow">Step 02</div>
+            <h3>Paint your textures</h3>
+            <p>
+                Apply dirt and wear directly to the model, refine the
+                result with detailed brushes and preview your masks
+                before exporting.
+            </p>
+        </article>
+
+        <article class="panel">
+            <div class="eyebrow">Step 03</div>
+            <h3>Export and open in GE</h3>
+            <p>
+                Choose your output folders and texture formats. TSP
+                creates the maps and assigns compatible material references,
+                ready for you to inspect in GIANTS Editor.
+            </p>
+        </article>
+
+    </div>
+
+    <p class="muted">
+        Native I3D import and texture-only updates do not require Blender.
+        Blender-based model import and geometry export still require a
+        compatible Blender installation; geometry export also requires a
+        supported I3D exporter.
+    </p>
+
+</section>
+
+
+<!-- Product Features -->
+
+<section class="wrap section" id="features">
+
+    <div class="eyebrow">Features</div>
+
+    <h2>Built around the Farming Simulator workflow.</h2>
+
+    <p class="muted">
+        Everything you need to create and export dirt and wear masks,
+        with optional normal maps and controls designed for mod creators.
     </p>
 
     <div class="tsp-feature-grid">
 
         <article class="panel">
 
+            <h3>Native I3D Importing</h3>
+
+            <p>
+                Open supported GIANTS I3D and associated shapes files directly in TSP without launching Blender. Search the mesh list and import individual components or the entire supported model.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Direct I3D Texture Updates</h3>
+
+            <p>
+                Export an updated I3D with new texture references for selected meshes while retaining the original scene geometry, hierarchy, skinning and animations. No Blender geometry export is needed for this workflow.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
             <h3>Interactive 3D Painting</h3>
 
             <p>
-                Paint dirt and wear directly onto your
-                3D model using customizable brushes,
-                without constantly switching between applications.
+                Paint dirt and wear independently on your model. Create mud streaks, dust, scratches, scuffs and weathering using continuous strokes, individual stamps and procedural generators.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Independent Texture Channels</h3>
+            <h3>High-Resolution Brush Alphas</h3>
 
             <p>
-                Control dirt and wear independently
-                to create realistic accumulation patterns,
-                surface damage and detailed texture masks.
-            </p>
-
-        </article>
-
-        <article class="panel">
-
-            <h3>Real-Time Previews</h3>
-
-            <p>
-                Inspect your textures and material
-                appearance throughout the painting process
-                using integrated preview modes.
+                Choose detailed built-in brushes or import your own image-based alphas. Adjust hardness, flow, spacing, rotation, stroke direction, stretch, scatter and variation to control the result.
             </p>
 
         </article>
@@ -163,22 +220,7 @@
             <h3>Mesh and Material Controls</h3>
 
             <p>
-                Isolate individual components and control
-                which surfaces receive paint using dedicated
-                mesh visibility, painting selection and
-                material restrictions.
-            </p>
-
-        </article>
-
-        <article class="panel">
-
-            <h3>Customizable Brushes</h3>
-
-            <p>
-                Fine-tune brush radius, hardness, strength,
-                flow and spacing to achieve the desired
-                texture appearance.
+                Select one or more meshes, highlight them in the viewport, isolate components and restrict painting to specific materials. Reset dirt or wear on selected meshes without clearing unrelated work.
             </p>
 
         </article>
@@ -188,9 +230,67 @@
             <h3>Symmetrical Painting</h3>
 
             <p>
-                Create consistent dirt and wear patterns
-                across corresponding sides of your model
-                using integrated symmetry controls.
+                Apply consistent weathering across corresponding sides of your model using integrated symmetry controls, then refine individual areas manually.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Normal Map Generation</h3>
+
+            <p>
+                Create surface relief with eight presets, including smooth painted panels, painted steel, cast metal, brushed steel, rough steel, rubber, molded plastic and flat normals. Adjust strength, detail size and smoothing, or use an existing normal map.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Automatic Material Assignment</h3>
+
+            <p>
+                Assign generated gloss and normal maps to compatible materials during I3D export. TSP detects supported wear UV layouts and can configure compatible shader variations such as vmaskUV2.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Flexible Texture Exports</h3>
+
+            <p>
+                Export DDS or PNG masks at resolutions up to 8192 × 8192, independently of the working texture resolution. Choose BC1/DXT1, BC3/DXT5 or uncompressed gloss maps, and BC1, BC5 or uncompressed normals.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Organized Export Destinations</h3>
+
+            <p>
+                Choose separate I3D, gloss-map and normal-map destinations. TSP uses mesh-based _vmask and _normal filenames, calculates texture references and can remember export destinations for each project.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Real-Time Previews</h3>
+
+            <p>
+                Inspect material appearance, individual mask channels and full-resolution texture detail. Preview generated normal maps with standard or grazing-angle lighting and the selected DDS compression.
+            </p>
+
+        </article>
+
+        <article class="panel">
+
+            <h3>Precise Model Navigation</h3>
+
+            <p>
+                Rotate, pan and zoom with Blender-style camera navigation, adjustable viewport rendering quality and improved close-range clipping behavior.
             </p>
 
         </article>
@@ -200,71 +300,27 @@
             <h3>Blender Integration</h3>
 
             <p>
-                Import models directly from Blender project
-                files using a compatible Blender installation,
-                keeping TSP connected to your existing
-                model creation workflow.
+                Import selected meshes from .blend files and export selected geometry to I3D through a compatible Blender installation with a supported official or community I3D exporter.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Project Management</h3>
+            <h3>Project Saving and Recovery</h3>
 
             <p>
-                Save painting progress and project
-                configuration using dedicated .yota
-                project files, allowing you to return
-                to your work at any time.
+                Create empty projects, import meshes as needed and save your progress in .yota project files. Configurable autosave and crash recovery keep recovery snapshots separate from manual saves.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Texture Exports</h3>
+            <h3>Undo, Redo and Safe Exports</h3>
 
             <p>
-                Export DDS and PNG texture maps for
-                use in GIANTS Editor and your existing
-                Farming Simulator mod creation workflow.
-            </p>
-
-        </article>
-
-        <article class="panel">
-
-            <h3>GIANTS Shader Support</h3>
-
-            <p>
-                Configure your painting workflow around
-                supported GIANTS shaders and their
-                associated texture requirements.
-            </p>
-
-        </article>
-
-        <article class="panel">
-
-            <h3>Undo and Redo</h3>
-
-            <p>
-                Experiment with different painting techniques
-                and refine your textures using integrated
-                undo and redo controls.
-            </p>
-
-        </article>
-
-        <article class="panel">
-
-            <h3>Interactive Model Navigation</h3>
-
-            <p>
-                Rotate, pan and zoom around your model
-                to inspect individual components and
-                precisely position your painting workspace.
+                Refine your work with memory-efficient undo and redo. I3D exports use protected file replacement, rollback safeguards and automatic cleanup of temporary staging files.
             </p>
 
         </article>
@@ -274,48 +330,89 @@
             <h3>Guardian Account Integration</h3>
 
             <p>
-                Sign in securely using your Guardian
-                Development account with automatic saved
-                session restoration and integrated
-                software license verification.
+                Sign in with your Guardian Development account using saved-session restoration and integrated license verification. Manage personal licenses or assigned company seats through your account.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Personal and Company Access</h3>
+            <h3>Integrated Software Updates</h3>
 
             <p>
-                Use TSP through a personal software license
-                or an assigned company license seat,
-                managed directly through your Guardian account.
+                Receive improvements through the application. Official update packages are cryptographically signed and verified before installation.
             </p>
 
         </article>
 
         <article class="panel">
 
-            <h3>Integrated Updates</h3>
+            <h3>Refreshed Workspace</h3>
 
             <p>
-                Receive new features, improvements and
-                bug fixes directly through the application
-                without manually downloading every release.
+                Work in a redesigned Guardian-style interface with rounded panels, improved dialogs, searchable mesh selection, configurable keybindings and detailed export diagnostics.
             </p>
 
         </article>
 
+    </div>
+
+</section>
+
+
+<!-- Compatibility -->
+
+<section class="wrap section" id="compatibility">
+
+    <div class="eyebrow">Compatibility</div>
+
+    <h2>Designed for your existing modding tools.</h2>
+
+    <div class="tsp-feature-grid">
+
         <article class="panel">
-
-            <h3>Verified Software Releases</h3>
-
+            <h3>Native I3D projects</h3>
             <p>
-                Official update packages are cryptographically
-                signed and verified before installation
-                to protect the integrity of your application.
+                Intended for supported Farming Simulator models with existing
+                usable UV layouts. Keep the original I3D, shapes file and
+                referenced assets available. Direct exports retain the full
+                original scene and update selected material assignments.
             </p>
+            <p class="muted">
+                Existing dirt and wear masks are not imported as editable
+                paint, and automatic UV unwrapping is not currently included.
+                Unsupported shapes or ambiguous shader layouts may require
+                additional verification.
+            </p>
+        </article>
 
+        <article class="panel">
+            <h3>Blender projects</h3>
+            <p>
+                TSP works with compatible local Blender installations to
+                import meshes and export selected geometry through supported
+                I3D exporters. Automatic discovery checks whether the
+                selected installation can read the source project.
+            </p>
+            <p class="muted">
+                Compatibility depends on the Blender version, source file
+                and installed exporter. TSP does not convert arbitrary newer
+                .blend files into older Blender formats.
+            </p>
+        </article>
+
+        <article class="panel">
+            <h3>Windows and GIANTS Editor</h3>
+            <p>
+                TSP is a Windows x64 desktop application. Configure a
+                compatible GIANTS shader, create your maps and inspect
+                the exported results in GIANTS Editor and Farming Simulator.
+            </p>
+            <p class="muted">
+                Appearance depends on shader variation, UV layout, lighting
+                and texture compression. Generated normal maps add procedural
+                surface detail rather than baking geometry.
+            </p>
         </article>
 
     </div>
@@ -364,6 +461,14 @@
             This is a required software update.
         </p>
 
+        {% endif %}
+
+        {% if release.version == '0.7.16' %}
+        <p>
+            Version 0.7.16 introduces native I3D importing, an overhauled
+            brush engine, direct I3D texture updates, configurable normal
+            maps and automatic project recovery.
+        </p>
         {% endif %}
 
         <h4>Release notes</h4>
@@ -481,9 +586,9 @@
             <h3>Create</h3>
 
             <p>
-                Import your Blender model and begin creating
-                custom dirt and wear textures using
-                the interactive painting workspace.
+                Create a project, choose File &gt; Import and select a
+                supported I3D or Blender model. Choose your meshes, paint
+                dirt and wear, then export your new maps.
             </p>
 
         </article>
@@ -608,7 +713,7 @@
                 Explore installation instructions,
                 Guardian authentication, licensing,
                 painting controls, project management,
-                texture exporting and software updates.
+                model importing, texture exporting and software updates.
             </p>
 
             <div class="tsp-actions">
@@ -689,11 +794,11 @@
             Texture Surface Painter
         </div>
 
-        <h2>More creating. Less repetitive work.</h2>
+        <h2>Bring your models to life.</h2>
 
         <p>
-            A dedicated texture painting workspace built
-            for the Farming Simulator modding community.
+            Import your model, paint the details and export your new maps.
+            A dedicated Farming Simulator texturing workflow, all in TSP.
         </p>
 
         <div class="tsp-actions">

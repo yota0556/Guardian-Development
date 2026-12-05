@@ -197,4 +197,19 @@
 </form><aside class="panel gp-preview"><div class="eyebrow">LIVE STOREFRONT PREVIEW</div><img id="gp-icon" style="width:96px;height:96px;object-fit:contain" hidden alt=""><p class="status" id="gp-category"></p><h2 id="gp-name"></h2><p id="gp-tagline"></p><p class="muted" id="gp-description"></p><p id="gp-access"></p><p class="muted" id="gp-url"></p></aside></div></div>
 <style>.gp-editor{max-width:1200px;margin:0 auto}.gp-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.gp-layout .admin-form{max-width:none;width:100%;box-sizing:border-box}.gp-preview{position:sticky;top:100px;overflow-wrap:anywhere}.gp-shot{margin:10px 0}.gp-layout h2{margin-top:24px}@media(max-width:850px){.gp-layout{grid-template-columns:1fr}.gp-preview{position:static}}</style><script defer src="{{ url_for('static',filename='js/product_editor.js') }}"></script>
 
+{% if p %}
+<div class="gp-editor" style="margin-top:24px">
+    <form method="post" action="{{ url_for('admin.delete_product', slug=p.slug) }}" class="panel admin-form" style="max-width:none;box-sizing:border-box">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2>Delete product</h2>
+        <p>Permanently delete this product and its uploaded product media. Products with related releases, licenses, billing or application records cannot be deleted.</p>
+        <p class="muted">To hide a product without deleting it, uncheck Public listing above and save. Hiding does not revoke existing access.</p>
+        <label>Type <strong>{{ p.slug }}</strong> to confirm deletion
+            <input type="text" name="confirm_slug" required autocomplete="off" maxlength="80">
+        </label>
+        <button type="submit" class="admin-btn admin-btn-danger">Delete product permanently</button>
+    </form>
+</div>
+{% endif %}
+
 {% endblock %}

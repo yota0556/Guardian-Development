@@ -14,14 +14,14 @@
     <h1>Texture Surface Painter</h1>
 
     <p class="muted">
-        Documentation for TSP 0.7.15
-        &middot; Updated November 30, 2026
+        Documentation for TSP 0.7.16
+        &middot; Updated December 5, 2026
     </p>
 
     <p>
         Official documentation for Texture Surface Painter (TSP).
         Learn how to install, configure and use TSP to create
-        custom dirt and wear textures for Farming Simulator.
+        custom dirt, wear and normal maps for Farming Simulator.
     </p>
 
     <div class="tsp-actions">
@@ -57,6 +57,7 @@
             <div class="eyebrow">Documentation</div>
 
             <a href="#overview">Overview</a>
+            <a href="#quick-start">Quick start: I3D</a>
 
             <div class="tsp-docs-nav-label">Getting Started</div>
 
@@ -70,9 +71,11 @@
             <div class="tsp-docs-nav-label">Project Management</div>
 
             <a href="#blender">Blender integration</a>
+            <a href="#native-i3d">Native I3D importing</a>
             <a href="#new-project">Creating a project</a>
             <a href="#reimporting">Updating imported models</a>
             <a href="#saving">Saving and opening projects</a>
+            <a href="#autosave">Autosave and crash recovery</a>
 
             <div class="tsp-docs-nav-label">Painting Tools</div>
 
@@ -91,6 +94,8 @@
             <div class="tsp-docs-nav-label">Exporting</div>
 
             <a href="#exporting">Exporting textures</a>
+            <a href="#i3d-export">Exporting I3D models</a>
+            <a href="#normal-maps">Normal map generation</a>
             <a href="#giants-editor">GIANTS Editor integration</a>
 
             <div class="tsp-docs-nav-label">Application Management</div>
@@ -114,52 +119,38 @@
         <!-- Overview -->
 
         <section id="overview">
+<div class="eyebrow">Introduction</div>
+<h2>Overview</h2>
+<p>Texture Surface Painter (TSP) is a dedicated Windows desktop application developed by Guardian Development for Farming Simulator mod creators. Import a supported GIANTS I3D or Blender model, paint custom dirt and wear masks directly on its surfaces, and export game-ready textures.</p>
+<p>Native I3D importing and texture updates do not require Blender. Blender-based workflows remain available for creators who need to export selected model geometry. TSP also generates optional tangent-space normal maps at export.</p>
+<h3>Key features</h3>
+<ul>
+<li>Native I3D and binary shapes importing, plus Blender project importing.</li>
+<li>Searchable, selective mesh importing and multi-mesh painting.</li>
+<li>Independent dirt and wear channels, procedural generators, symmetry and undo/redo.</li>
+<li>High-resolution brush alphas, custom image brushes and advanced stroke controls.</li>
+<li>Material previews, mask inspection and configurable viewport quality.</li>
+<li>Automatic gloss and normal map assignments, compatible shader variations and selected Blender geometry export.</li>
+<li>Independent texture destinations and export resolutions up to 8192 &times; 8192.</li>
+<li>Reusable .yota projects, autosave recovery and saved project defaults.</li>
+<li>Guardian account authentication, licensing and signed software updates.</li>
+</ul>
+</section>
 
-            <div class="eyebrow">Introduction</div>
-
-            <h2>Overview</h2>
-
-            <p>
-                Texture Surface Painter is a standalone desktop
-                application developed by Guardian Development
-                to simplify the creation of custom dirt and wear
-                textures for Farming Simulator modifications.
-            </p>
-
-            <p>
-                TSP provides an interactive 3D painting workspace
-                designed specifically for mod creators who need
-                greater control over the appearance of dirt,
-                wear and surface textures.
-            </p>
-
-            <p>
-                Rather than relying exclusively on automatically
-                generated texture masks, TSP allows creators to
-                manually control where dirt and wear appear
-                across individual components of a model.
-            </p>
-
-            <h3>Key features</h3>
-
-            <ul>
-                <li>Interactive 3D texture painting.</li>
-                <li>Independent dirt and wear painting channels.</li>
-                <li>Real-time texture and material previews.</li>
-                <li>Customizable brushes and painting controls.</li>
-                <li>Individual mesh visibility and paint selection.</li>
-                <li>Material-based painting restrictions.</li>
-                <li>Symmetrical painting.</li>
-                <li>Undo and redo support.</li>
-                <li>Blender model integration.</li>
-                <li>DDS and PNG texture exports.</li>
-                <li>Reusable project files.</li>
-                <li>Persistent Guardian account authentication.</li>
-                <li>Personal and company software licensing.</li>
-                <li>Integrated software updates.</li>
-            </ul>
-
-        </section>
+<section id="quick-start">
+<h2>Quick start: existing I3D model</h2>
+<ol>
+<li>Open <strong>Project &gt; Shader settings</strong> and choose the supported shader XML for your model, such as the FS25 <code>vehicleShader.xml</code>.</li>
+<li>Choose <strong>File &gt; New project</strong>, enter a name and choose your working resolution.</li>
+<li>Choose <strong>File &gt; Import &gt; GIANTS model (.i3d)</strong> and select the model. Keep its external shapes file accessible.</li>
+<li>Choose the meshes you want to work on and click <strong>Import selected</strong>.</li>
+<li>Enable <strong>Show</strong> and <strong>Paint</strong> on the intended meshes. Choose Dirt or Wear, a brush and the Paint tool. Paint directly in the viewport.</li>
+<li>Save your project with Ctrl + S. Highlight the meshes to export and click <strong>Export I3D</strong>.</li>
+<li>Choose the I3D output path, gloss and normal destinations, resolution and formats. Review the confirmation and any UV warnings.</li>
+<li>Open the resulting model in GIANTS Editor and inspect the assigned maps. Verify the result in Farming Simulator before distributing the mod.</li>
+</ol>
+<div class="tsp-docs-notice"><strong>No Blender required for this workflow</strong><p>Native I3D updates retain the entire source model. The selected meshes determine which material references are updated, not which geometry remains in the resulting I3D.</p></div>
+</section>
 
 
         <!-- System Requirements -->
@@ -190,12 +181,8 @@
                         </tr>
 
                         <tr>
-                            <th>Blender</th>
-                            <td>
-                                Compatible Blender installation
-                                for model importing
-                            </td>
-                        </tr>
+<th>Blender</th><td>Not required for native I3D import or texture-only I3D updates. A compatible Blender installation is required for .blend imports; Blender geometry export also needs a supported I3D exporter.</td>
+</tr>
 
                         <tr>
                             <th>Internet</th>
@@ -727,231 +714,71 @@
         <!-- Blender Integration -->
 
         <section id="blender">
+<div class="eyebrow">Project Management</div>
+<h2>Blender integration</h2>
+<p>TSP uses a compatible Blender installation to process <code>.blend</code> models in the background. Blender 4.2 or newer is the intended baseline for Blender-based imports. You do not need to open Blender while using TSP, but your source model must open successfully in the selected installation.</p>
+<h3>Preparing a Blender model</h3>
+<ul><li>Save the original model with recognizable mesh and material names.</li><li>Ensure intended surfaces have suitable, non-overlapping wear UVs. TSP prefers a dedicated <code>TSP_VMask</code> layer where present.</li><li>Keep the source Blender file available and consistent with the imported geometry.</li><li>Use appropriate GIANTS materials and shader configurations for your modification.</li></ul>
+<h3>Blender exporter preferences</h3>
+<p>Open <strong>Edit &gt; Preferences &gt; I3D exporter</strong>. Automatic mode checks the project's Blender installation first, then other discovered installations. TSP verifies that an installation can read the source model and register a supported official or community exporter. For manual configuration choose a Blender executable and, if necessary, a trusted compatible exporter ZIP or installed <code>__init__.py</code>.</p>
+<div class="tsp-docs-notice warning"><strong>Blender version compatibility</strong><p>Newer .blend files are not necessarily readable in older Blender releases. TSP checks source readability before exporting but does not provide a universal Blender downgrade converter. Use a compatible Blender/exporter combination; native I3D projects bypass this dependency entirely.</p></div>
+</section>
 
-            <div class="eyebrow">Project Management</div>
-
-            <h2>Blender integration</h2>
-
-            <p>
-                TSP uses Blender to process model geometry
-                and prepare supported meshes for the
-                painting workspace.
-            </p>
-
-            <p>
-                Blender is required for importing supported
-                Blender project files into TSP.
-            </p>
-
-            <h3>Blender installation</h3>
-
-            <p>
-                TSP can detect compatible Blender installations
-                and allows you to select the Blender installation
-                used for model processing.
-            </p>
-
-            <p>
-                If Blender is not detected automatically,
-                verify that Blender is installed and configure
-                the appropriate executable through the
-                available application settings.
-            </p>
-
-            <h3>Preparing your model</h3>
-
-            <ul>
-                <li>Ensure the model opens correctly in Blender.</li>
-
-                <li>
-                    Verify that the intended painting meshes
-                    have valid UV coordinates.
-                </li>
-
-                <li>
-                    Use appropriate materials and shader
-                    configurations for your modification.
-                </li>
-
-                <li>
-                    Use recognizable mesh and material names
-                    to simplify painting selection.
-                </li>
-
-                <li>
-                    Save your Blender project before importing
-                    it into TSP.
-                </li>
-            </ul>
-
-            <div class="tsp-docs-notice">
-
-                <strong>Model preparation</strong>
-
-                <p>
-                    Texture quality depends on the underlying
-                    geometry, UV layout, material configuration
-                    and selected texture resolution.
-                </p>
-
-            </div>
-
-        </section>
+<section id="native-i3d">
+<h2>Native I3D importing</h2>
+<p>Guardian's native importer reads supported I3D XML, inline geometry and external binary shapes directly. It does not need Blender or a Blender I3D importer add-on.</p>
+<ol><li>Open or create a TSP project.</li><li>Select <strong>File &gt; Import &gt; GIANTS model (.i3d)</strong>.</li><li>Choose the I3D file. If it references an external shapes file, keep that file in its referenced location.</li><li>Review the searchable mesh list. Use Select all, Clear all or individual checkboxes, then Import selected.</li><li>Enable the intended Show and Paint checkboxes.</li></ol>
+<h3>UVs, materials and supported geometry</h3>
+<p>TSP identifies material subsets and uses the wear UV appropriate for recognized vehicle shader variations. The regular vehicle shader normally uses UV slot 0; <code>vmaskUV2</code> uses the second layer (slot 1). The native importer retains the original UVs and uses the stored mesh geometry for painting.</p>
+<p>Unsupported shapes, missing UVs and meshes whose materials require conflicting wear UV layers may be skipped. Review <strong>View &gt; Activity log</strong> for details. Skinned or merge-group meshes are shown using stored static geometry; their animated pose is not reconstructed in TSP. Original geometry and animation data are retained during native I3D texture updates.</p>
+<div class="tsp-docs-notice"><strong>Current limitations</strong><p>The importer supports recognized binary layouts (version 10 has been tested on a real FS25 model). Not every shape layout is supported. Imported masks start clean; editing existing gloss-map contents and automatic UV unwrapping are not included in 0.7.16. Keep the original I3D and shapes file accessible for export.</p></div>
+</section>
 
 
         <!-- Creating Projects -->
 
         <section id="new-project">
-
-            <h2>Creating a project</h2>
-
-            <p>
-                Projects contain your model configuration,
-                painting data and texture settings.
-            </p>
-
-            <ol>
-                <li>Create a new project from the File menu.</li>
-
-                <li>Enter a project name.</li>
-
-                <li>Select your Blender model file.</li>
-
-                <li>Select the appropriate supported GIANTS shader.</li>
-
-                <li>Configure your texture resolution.</li>
-
-                <li>Import the model into the painting workspace.</li>
-            </ol>
-
-            <h3>Texture resolution</h3>
-
-            <p>
-                Higher resolutions provide additional texture
-                detail but require more system and graphics memory.
-            </p>
-
-            <div class="panel">
-
-                <table class="tsp-docs-table">
-
-                    <thead>
-
-                        <tr>
-                            <th>Resolution</th>
-                            <th>Recommended use</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        <tr>
-                            <td>512 &times; 512</td>
-                            <td>Small components and basic masks</td>
-                        </tr>
-
-                        <tr>
-                            <td>1024 &times; 1024</td>
-                            <td>General-purpose texture painting</td>
-                        </tr>
-
-                        <tr>
-                            <td>2048 &times; 2048</td>
-                            <td>Larger and more detailed models</td>
-                        </tr>
-
-                        <tr>
-                            <td>4096 &times; 4096</td>
-                            <td>High-detail texture requirements</td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            <p>
-                For most projects, 1024 &times; 1024 is
-                a reasonable starting point.
-            </p>
-
-            <h3>Shader selection</h3>
-
-            <p>
-                Select the supported shader configuration
-                appropriate for your modification.
-            </p>
-
-            <p>
-                Shader selection affects how texture data
-                is interpreted, previewed and exported.
-                Always verify the resulting texture configuration
-                against the materials used in GIANTS Editor.
-            </p>
-
-        </section>
+<h2>Creating a project</h2>
+<p>Projects can be created, saved and reopened without a model. Add geometry afterward using File &gt; Import.</p>
+<ol><li>Choose <strong>File &gt; New project</strong> (Ctrl + N).</li><li>Enter a project name and select a supported GIANTS shader XML (required).</li><li>Choose a working resolution, default export format and initial mesh visibility.</li><li>Click Create project.</li><li>Use <strong>File &gt; Import &gt; Blender model (.blend)</strong> or <strong>GIANTS model (.i3d)</strong>, then select the desired meshes.</li></ol>
+<h3>Working texture resolution</h3>
+<p>Each imported mesh uses a working texture at the chosen resolution. Higher values increase memory use and painting detail.</p>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Resolution</th><th>Recommended use</th></tr></thead>
+<tbody>
+<tr><td>512 &times; 512</td><td>Small components or basic masks</td></tr>
+<tr><td>1024 &times; 1024</td><td>Complex models or lower-memory systems</td></tr>
+<tr><td>2048 &times; 2048</td><td>Default; detailed general-purpose painting</td></tr>
+<tr><td>4096 &times; 4096</td><td>Fine detail on larger surfaces; higher memory requirements</td></tr>
+</tbody>
+</table>
+</div>
+<p>Export resolution is independent of working resolution. Exporting at 8192 &times; 8192 resamples existing paint; it does not add detail that was never painted.</p>
+<h3>Project defaults</h3><p>Use <strong>Save as Default</strong> to remember shader, resolution, export format and initial visibility for new projects. <strong>Reset Defaults</strong> restores application defaults. If initial visibility is All hidden, enable Show on the imported meshes to see them.</p>
+<h3>Shader settings</h3><p>Open <strong>Project &gt; Shader settings</strong> at any time to inspect the active shader or set the default for future projects when no project is open. Change shader selects a supported XML; Reload shader rereads it. The shader affects preview and export interpretation without directly editing painted mask pixels. Verify its compatibility with the actual model materials.</p>
+</section>
 
 
         <!-- Reimporting -->
 
         <section id="reimporting">
-
-            <h2>Updating imported models</h2>
-
-            <p>
-                During development, you may need to modify
-                your original Blender model after beginning
-                texture painting in TSP.
-            </p>
-
-            <p>
-                Use the available model re-import options
-                to update imported geometry where supported
-                by your installed version of TSP.
-            </p>
-
-            <h3>Recommended workflow</h3>
-
-            <ol>
-                <li>Save your current TSP project.</li>
-
-                <li>Create a backup of the project.</li>
-
-                <li>Make the required changes in Blender.</li>
-
-                <li>Save the updated Blender file.</li>
-
-                <li>
-                    Use the available re-import options
-                    in TSP.
-                </li>
-
-                <li>
-                    Verify imported meshes, materials
-                    and existing painting data.
-                </li>
-            </ol>
-
-            <div class="tsp-docs-notice warning">
-
-                <strong>Geometry and UV changes</strong>
-
-                <p>
-                    Changes to mesh names, material assignments,
-                    topology or UV coordinates may affect
-                    existing painting data.
-                </p>
-
-                <p>
-                    Always keep a backup before re-importing
-                    modified geometry.
-                </p>
-
-            </div>
-
-        </section>
+<h2>Updating imported models</h2>
+<p>Use the same <strong>File &gt; Import</strong> commands to add meshes or refresh existing geometry. Select the original source model or a compatible revised Blender file.</p>
+<ol><li>Save and back up your .yota project.</li><li>Choose the correct model format from File &gt; Import and select the source.</li><li>Review the mesh status labels and check the meshes to import or refresh. Search, Select all, Select visible and Clear all help manage long lists.</li><li>Confirm the import. Review the updated model and painted masks.</li></ol>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Mesh status</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>New mesh</td><td>Added with a clean painting mask.</td></tr>
+<tr><td>Unchanged</td><td>Existing paint retained.</td></tr>
+<tr><td>Changed — preserve paint</td><td>Compatible UV layout; paint retained.</td></tr>
+<tr><td>Changed — RESET PAINT</td><td>Incompatible UV layout; confirmation required before resetting paint.</td></tr>
+<tr><td>Unchecked or missing</td><td>Existing project mesh is retained, subject to source compatibility checks.</td></tr>
+</tbody>
+</table>
+</div><div class="tsp-docs-notice warning"><strong>Important</strong><p>Refreshing geometry clears undo history. Projects currently use one source model for geometry export. A revised Blender source must contain compatible copies of any retained meshes. To work on an unrelated model or change source format, create a separate project.</p></div>
+</section>
 
 
         <!-- Saving Projects -->
@@ -1001,13 +828,22 @@
 
                 <p>
                     Keep your original Blender models,
-                    TSP project files and exported textures
+                    original I3D and shapes files, TSP project files and exported textures
                     organized in separate project directories.
                 </p>
 
             </div>
 
         </section>
+
+<section id="autosave">
+<h2>Autosave and crash recovery</h2>
+<p>Autosave is enabled by default and creates separate recovery snapshots every five minutes when project content has changed. It can protect a project that has not been manually saved yet. It waits until painting, loading and modal operations finish.</p>
+<p>Open <strong>Edit &gt; Preferences &gt; Autosave</strong> to enable or disable recovery snapshots and choose a 1, 3, 5, 10 or 15 minute interval. Recovery files are stored under <code>%LOCALAPPDATA%\TSP\recovery</code>.</p>
+<h3>Recovering work</h3>
+<ol><li>Restart TSP after an unexpected close and accept the recovery prompt, or choose <strong>File &gt; Recover autosaved project</strong>.</li><li>Select the recovery .yota file.</li><li>Inspect your work, then save the recovered project to the intended location.</li></ol>
+<div class="tsp-docs-notice"><strong>Recovery is not a replacement for saving</strong><p>Recovery snapshots never overwrite the manual project. A successful manual save or explicit discard clears the associated recovery copies. A failed autosave retains the previous recovery snapshot where possible. Large projects may briefly pause while snapshots are written. Keep separate backups of important work.</p></div>
+</section>
 
 
         <!-- Mesh Selection -->
@@ -1073,7 +909,12 @@
 
             </div>
 
-        </section>
+        
+
+<h3>Highlighted selection</h3><p>Click a mesh row to select it. Ctrl + Click toggles additional rows; Shift + Click selects a range. Use the Select tool in the viewport, or Alt + paint-button click, to pick a mesh. Highlight selection in the viewport toolbar controls the visual tint. Clear selection or click an empty area in Select mode to remove the highlight.</p>
+<p>Highlighted selection is independent of the Paint checkboxes: selecting a mesh does not automatically make it paintable. Highlighted rows determine the reset and I3D export scope.</p>
+
+</section>
 
 
         <!-- Dirt and Wear -->
@@ -1136,102 +977,43 @@
 
             </div>
 
-        </section>
+        
+
+<h3>Paint, erase and generated masks</h3><p>Choose Dirt or Wear and select the Paint or Erase tool. Erase removes manually painted data from the active channel. Procedural generators provide a separate generated contribution that can be cleared independently. Use the surface intensity and contrast controls to adjust the appearance and exported mask values.</p>
+<h3>Reset and undo</h3><p>Reset Dirt or Reset Wear clears the selected channel's manual and generated data on highlighted meshes, or visible Paint targets if nothing is highlighted. Confirm the operation; undo is available. Select one mesh for selected-mesh procedural generation and mask inspection.</p>
+
+</section>
 
 
         <!-- Brushes -->
 
         <section id="brushes">
-
-            <h2>Brush controls</h2>
-
-            <p>
-                Brush settings allow you to customize
-                the appearance and behavior of paint strokes.
-            </p>
-
-            <div class="panel">
-
-                <table class="tsp-docs-table">
-
-                    <thead>
-
-                        <tr>
-                            <th>Setting</th>
-                            <th>Description</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        <tr>
-                            <td>Radius</td>
-                            <td>Controls the size of the brush.</td>
-                        </tr>
-
-                        <tr>
-                            <td>Hardness</td>
-                            <td>Controls brush edge softness.</td>
-                        </tr>
-
-                        <tr>
-                            <td>Strength</td>
-                            <td>Controls painting intensity.</td>
-                        </tr>
-
-                        <tr>
-                            <td>Flow</td>
-                            <td>
-                                Controls how quickly paint
-                                accumulates.
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Spacing</td>
-                            <td>
-                                Controls the distance between
-                                brush applications.
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Scale</td>
-                            <td>
-                                Controls the scale of the
-                                procedural brush pattern.
-                            </td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            <h3>Brush size adjustment</h3>
-
-            <p>
-                Use <code>Shift + Mouse Wheel</code>
-                to adjust the brush radius while working
-                in the painting viewport.
-            </p>
-
-            <h3>Brush selection</h3>
-
-            <p>
-                Different brush patterns can be used
-                to create smooth transitions, irregular
-                dirt accumulation and detailed surface wear.
-            </p>
-
-            <p>
-                Experiment with brush strength, hardness
-                and scale to achieve the desired appearance.
-            </p>
-
-        </section>
+<h2>Brush controls</h2>
+<p>The brush library uses high-resolution grayscale alpha textures for organic dirt, mud smears, streaks, splashes, abrasion, grease and other weathering effects. Choose a thumbnail from the library and adjust the stroke controls on the right.</p>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Setting</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Radius (pixels)</td><td>Brush size on screen; Shift + wheel adjusts it with default bindings.</td></tr>
+<tr><td>Hardness</td><td>Controls edge softness.</td></tr>
+<tr><td>Strength</td><td>Paint intensity.</td></tr>
+<tr><td>Flow</td><td>Rate of accumulation.</td></tr>
+<tr><td>Spacing</td><td>Distance between brush applications.</td></tr>
+<tr><td>Texture scale</td><td>Scale of the brush pattern.</td></tr>
+<tr><td>Orientation</td><td>Fixed angle, Follow stroke or Random rotation.</td></tr>
+<tr><td>Rotation (degrees)</td><td>Base pattern angle.</td></tr>
+<tr><td>Brush width (%)</td><td>Narrow the brush for directional streaks.</td></tr>
+<tr><td>Surface detail (%)</td><td>Independent fine surface texture within the brush.</td></tr>
+<tr><td>Scatter (%)</td><td>Variation in stamp position.</td></tr>
+<tr><td>Size variation (%)</td><td>Variation in individual brush impression size.</td></tr>
+<tr><td>Strength variation (%)</td><td>Variation in individual impression strength.</td></tr>
+<tr><td>Stroke mode</td><td>Continuous for painting along a path; Stamp for individual impressions.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Custom brush alphas</h3><p>Click <strong>Custom alpha</strong> in the brush library and choose a PNG, JPEG, TIFF, WebP, BMP or TGA image. White areas apply the strongest paint, black areas prevent painting and gray controls partial coverage. Transparent images use their alpha channel when available. Imported alphas are session-local. Substance .sbsar files are not directly supported; export an image alpha first.</p>
+<h3>Natural weathering</h3><p>Use Follow stroke and a narrow brush width for mud trails and scratches. For dust and layered dirt, begin with lower strength and gradually build coverage. Stamp mode is useful for distinct splashes or footprints.</p>
+</section>
 
 
         <!-- Symmetry -->
@@ -1413,7 +1195,23 @@
 
             </div>
 
-        </section>
+        
+
+<h3>Camera controls and close-up painting</h3><p>Default Blender-style controls include middle-button orbit, Shift + middle-button pan, Ctrl + middle-button or wheel zoom, and Shift + wheel brush sizing. Custom bindings may change these. The Navigation menu offers fixed views, framing and World origin, Model center and Selected mesh pivot modes.</p>
+<p>Panning moves the world-space orbit center. Perspective zoom uses adaptive clipping and a visible-surface stop; orthographic zoom changes magnification without pushing the camera through the model. These are zoom protections, not a complete collision system for orbiting or panning.</p>
+<h3>Viewport quality</h3>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Mode</th><th>Internal preview render scale</th></tr></thead>
+<tbody>
+<tr><td>Performance</td><td>0.75&times;</td></tr>
+<tr><td>Balanced</td><td>1&times;</td></tr>
+<tr><td>High (default)</td><td>1.5&times;</td></tr>
+<tr><td>Ultra</td><td>2&times;</td></tr>
+</tbody>
+</table>
+</div><p>Higher settings improve the preview, subject to GPU limits. They do not increase the actual working mask resolution or export resolution. Reduce preview quality if painting feels slow.</p>
+</section>
 
 
         <!-- Texture Previews -->
@@ -1464,7 +1262,12 @@
 
             </div>
 
-        </section>
+        
+
+<h3>Available views</h3><p>Choose Material — dirt + wear, Dirt mask, Wear mask, Material — dirt only, Material — wear only, Material — clean or Material — unamplified detail from the View selector. Auto-isolate active channel switches to the corresponding preview when changing painting channels.</p>
+<h3>Inspect mask</h3><p>Select a single mesh and click <strong>Inspect mask</strong> in the viewport toolbar. Choose Dirt or Wear and use the zoom control to inspect the actual mask, including 1:1 pixel magnification. This is useful for distinguishing UV or resolution problems from the material preview.</p>
+
+</section>
 
 
         <!-- Keyboard Shortcuts -->
@@ -1536,147 +1339,131 @@
                 application version.
             </p>
 
-        </section>
+        
+
+<h3>Custom keybindings</h3><p>Open <strong>Edit &gt; Preferences &gt; Keybindings</strong> to configure keyboard shortcuts and mouse controls. Click a shortcut field and press the desired key combination; empty fields disable shortcuts. Conflicting bindings must be resolved before saving. <strong>Help &gt; Keyboard Shortcuts</strong> displays the active bindings.</p>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Additional default shortcut</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>Ctrl + N</td><td>New project</td></tr>
+<tr><td>Ctrl + Shift + S</td><td>Save project as</td></tr>
+<tr><td>Ctrl + E</td><td>Export maps</td></tr>
+<tr><td>Ctrl + L</td><td>Activity log</td></tr>
+<tr><td>Home</td><td>Frame all</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 
 
         <!-- Exporting -->
 
         <section id="exporting">
+<div class="eyebrow">Exporting</div>
+<h2>Exporting textures</h2>
+<p>Use <strong>File &gt; Export maps</strong> (Ctrl + E) when you want the textures only, without changing an I3D file.</p>
+<ol><li>Save the project and open Export maps.</li><li>Choose an existing output directory, format and export resolution (512 through 8192).</li><li>Choose Current paint targets, Painted visible meshes or All painted meshes. Only modified masks within the chosen scope are exported.</li><li>Review shader compensation and confirm the export. Confirm replacement if files already exist.</li></ol>
+<h3>Gloss map formats</h3>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Format</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>DDS (BC1 / DXT1)</td><td>Default compact RGB export.</td></tr>
+<tr><td>DDS (BC3 / DXT5)</td><td>Alternative compressed DDS.</td></tr>
+<tr><td>DDS (uncompressed)</td><td>Lossless mask values for inspection or troubleshooting.</td></tr>
+<tr><td>PNG</td><td>Intermediate editing or inspection.</td></tr>
+</tbody>
+</table>
+</div>
+<p>DDS exports include mipmaps. Standard vehicle gloss masks pack wear into red, neutral AO into green and dirt into blue. Other shader profiles must be supported by TSP. The shader compensation option is intended for the unamplified preview; normal full-strength material preview uses uncompensated masks.</p>
+<h3>Texture Workshop</h3><p>Use Guardian's Texture Workshop for additional texture conversion workflows.</p><a href="/products/texture-workshop" class="button secondary">Explore Texture Workshop</a>
+</section>
 
-            <div class="eyebrow">Exporting</div>
+<section id="i3d-export">
+<h2>Exporting I3D models</h2>
+<p>Click <strong>Export I3D</strong> or choose <strong>File &gt; Export selected I3D model</strong>. TSP chooses the export workflow according to the source model.</p>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Source</th><th>What is exported</th><th>Blender required?</th></tr></thead>
+<tbody>
+<tr><td>Native I3D</td><td>Entire original model; selected material references updated.</td><td>No</td></tr>
+<tr><td>Blender (.blend)</td><td>Selected mesh geometry, with necessary supported dependencies and automatically assigned maps.</td><td>Yes, with compatible I3D exporter</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Selection and material assignment</h3>
+<p>Highlighted mesh rows take priority. If none are highlighted, visible checked Paint targets are used. No selection or paint targets means no export. Modified gloss masks are assigned automatically to paint-enabled material slots. Unmodified gloss maps and disabled slots retain their existing references. Optional normals may also be assigned to unpainted selected meshes.</p>
+<h3>Export settings and destinations</h3>
+<ol><li>Choose the destination I3D filename.</li><li>Choose the gloss map directory and, if needed, a separate normal map directory. Use gloss map folder for normals can keep both together.</li><li>Choose the output resolution and gloss map format. BC1/DXT1 is the default.</li><li>Choose whether to set recognized assigned vehicle materials to full dirt/wear preview in GE. Disable this option to preserve their original shader values.</li><li>Choose the optional normal map settings and click Export. Review overwrite confirmations and UV diagnostics.</li></ol>
+<p>Remember destinations for this project stores the paths with your project settings. Output files use recognizable mesh-based names such as <code>body_vmask.dds</code> and <code>body_normal.dds</code>. TSP calculates texture references relative to the I3D where possible. Existing external texture dependencies are not necessarily copied; keep the referenced assets available.</p>
+<h3>UV verification and safe replacement</h3>
+<p>For supported Blender exports, TSP checks the exported UV layout and can select a compatible <code>vmaskUV2</code> variation when a verified second UV layer is needed. Native I3D updates preserve the original shader variation and geometry. If UV routing cannot be verified, the warning dialog offers OK to proceed or Close (also Escape or X) to cancel.</p>
+<p>Existing I3D and shapes files are backed up before replacement. Temporary DDS rollback backups and staging folders are removed after successful publication; failed exports attempt to restore original textures. Cleanup problems are reported in the Activity log.</p>
+<div class="tsp-docs-notice warning"><strong>Native export scope</strong><p>The entire source I3D, including unselected meshes, remains in the output. Use the Blender-based geometry export workflow when you specifically need a model containing selected geometry only. Keep original source files accessible; if their geometry or material assignments change, re-import before exporting.</p></div>
+</section>
 
-            <h2>Exporting textures</h2>
-
-            <p>
-                Once your painting work is complete,
-                export the generated texture maps for
-                use in your modification.
-            </p>
-
-            <ol>
-                <li>Save your current project.</li>
-
-                <li>Open the texture export options.</li>
-
-                <li>Select your output directory.</li>
-
-                <li>Choose DDS or PNG as the output format.</li>
-
-                <li>Configure the desired export scope.</li>
-
-                <li>Generate the texture maps.</li>
-
-                <li>Review the exported files.</li>
-            </ol>
-
-            <h3>Supported formats</h3>
-
-            <div class="panel">
-
-                <table class="tsp-docs-table">
-
-                    <tbody>
-
-                        <tr>
-                            <th>DDS</th>
-                            <td>
-                                Texture format commonly used
-                                for game-ready assets.
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <th>PNG</th>
-                            <td>
-                                Useful for inspection, editing
-                                and intermediate workflows.
-                            </td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-            <h3>Texture Workshop</h3>
-
-            <p>
-                Guardian Development also provides Texture
-                Workshop, a separate texture utility application
-                designed to simplify texture conversion
-                workflows.
-            </p>
-
-            <p>
-                Texture Workshop can be useful when working
-                with exported PNG textures that require
-                conversion to DDS.
-            </p>
-
-            <a href="/products/texture-workshop"
-               class="button secondary">
-                Explore Texture Workshop
-            </a>
-
-        </section>
+<section id="normal-maps">
+<h2>Normal map generation</h2>
+<p>The I3D export dialog includes optional tangent-space normal maps. These simulate surface relief through lighting without adding geometry. They are separate from dirt and wear masks.</p>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Normal map mode</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>Keep existing normals (default)</td><td>Preserves original normal texture references.</td></tr>
+<tr><td>Import normal map</td><td>Assign an existing DDS or RGB normal image. DDS files retain original encoding; other images can be encoded with the selected format. Optional green-channel inversion applies to non-DDS imports.</td></tr>
+<tr><td>Generate fine surface normal</td><td>Creates a material-inspired surface normal during export.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Surface presets</h3>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Preset</th><th>Recommended use</th></tr></thead>
+<tbody>
+<tr><td>Painted steel (default)</td><td>Subtle painted machinery surfaces.</td></tr>
+<tr><td>Smooth painted panel</td><td>Roofs, hoods and doors needing very low relief.</td></tr>
+<tr><td>Cast metal</td><td>Irregular casting pits.</td></tr>
+<tr><td>Brushed steel</td><td>Directional fine grooves.</td></tr>
+<tr><td>Rough steel</td><td>Coarser surface relief.</td></tr>
+<tr><td>Rubber</td><td>Fine rubber grain.</td></tr>
+<tr><td>Molded plastic</td><td>Subtle plastic texture.</td></tr>
+<tr><td>Flat / neutral</td><td>No additional relief.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Generated normal controls</h3>
+<div class="panel">
+<table class="tsp-docs-table">
+<thead><tr><th>Setting</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Normal map format</td><td>BC1/DXT1 (default), BC5/ATI2 or uncompressed DDS.</td></tr>
+<tr><td>Generated normal resolution</td><td>256, 512, 1024 (default), 2048 or 4096.</td></tr>
+<tr><td>Surface detail size</td><td>0.25&times; to 4&times;; larger values create larger features in UV space. Default 1&times;.</td></tr>
+<tr><td>Generated normal strength</td><td>0–4; default 0.7. Lower values reduce surface relief.</td></tr>
+<tr><td>Surface smoothing</td><td>0–100%; default 50%. Reduces fine relief before compression.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Click <strong>Preview generated normal</strong> to examine an encoded texture crop and illuminated surface sample. Switch to Grazing-angle lighting to reveal subtle bumps and compression artifacts.</p>
+<h3>Choosing a normal format</h3>
+<p>BC1 stores RGB normals and typically appears purple. BC5 stores two directional channels and may appear yellow in raw texture viewers; compatible shaders reconstruct the third channel. Uncompressed DDS preserves the most detail. Verify your chosen encoding in GIANTS Editor, Farming Simulator and the appropriate game validation tools.</p>
+<div class="tsp-docs-notice"><strong>Smooth panel starting point</strong><p>Try Smooth painted panel, 2048 resolution, strength 0.5–0.7, detail size 1&times; and 50% smoothing. If BC1 produces visible blocks, compare BC5 or uncompressed. Use Flat / neutral when no added relief is needed.</p></div><div class="tsp-docs-notice"><strong>UV compatibility</strong><p>A normal map must match the material’s normal UV layout, commonly the first UV. Generated grain is independent of painted dirt/wear and does not bake geometry or raised mud. One preset/source is used across the current export; material-specific presets require separate exports.</p></div>
+</section>
 
 
         <!-- GIANTS Editor -->
 
         <section id="giants-editor">
-
-            <h2>GIANTS Editor integration</h2>
-
-            <p>
-                Exported textures can be incorporated into
-                supported Farming Simulator modifications
-                using GIANTS Editor.
-            </p>
-
-            <h3>Applying exported textures</h3>
-
-            <ol>
-                <li>
-                    Export the required texture maps from TSP.
-                </li>
-
-                <li>
-                    Place the exported textures in the
-                    appropriate modification directory.
-                </li>
-
-                <li>
-                    Open your model in GIANTS Editor.
-                </li>
-
-                <li>
-                    Assign the textures to the appropriate
-                    supported materials.
-                </li>
-
-                <li>
-                    Verify shader and texture configuration.
-                </li>
-
-                <li>
-                    Test the modification in Farming Simulator.
-                </li>
-            </ol>
-
-            <div class="tsp-docs-notice">
-
-                <strong>Final verification</strong>
-
-                <p>
-                    Always verify exported textures in the
-                    intended game environment before
-                    distributing your modification.
-                </p>
-
-            </div>
-
-        </section>
+<h2>GIANTS Editor integration</h2>
+<h3>Automatic assignment</h3>
+<p>Full I3D export automatically assigns new gloss and optional normal maps to supported paint-enabled materials. Open the resulting I3D in GIANTS Editor and verify each selected mesh. Shared materials are separated when necessary to protect unrelated meshes.</p>
+<h3>Applying maps to an existing external I3D</h3>
+<p>When you want to assign textures to a separately prepared I3D, use <strong>File &gt; Assign to existing I3D</strong>. Choose the existing model and confirm its explicit mesh/material assignments. This is separate from automatic full I3D export. Alternatively, use Export maps and assign the textures manually in GIANTS Editor.</p>
+<h3>Verify the result</h3>
+<ol><li>Check the referenced DDS files and correct material slots (Glossmap and Normalmap).</li><li>Confirm the vehicle shader variation reads the painted UV layer. For second-UV wear masks this may be <code>vmaskUV2</code>.</li><li>Review dirt and scratch shader values; they control the strength of the displayed effect.</li><li>Inspect normal-map relief and compression on smooth surfaces and at different angles.</li><li>Test the mod in Farming Simulator and use the appropriate validation tools before distribution.</li></ol>
+<div class="tsp-docs-notice"><strong>Preview limitations</strong><p>TSP approximates GIANTS shader behavior. Its viewport is not a complete rendering of the game shader, and final appearance can differ.</p></div>
+</section>
 
 
         <!-- Account Management -->
@@ -2108,7 +1895,7 @@
                     </summary>
 
                     <p>
-                        Reduce texture resolution, hide
+                        Reduce viewport quality or choose a lower working resolution for a new project, hide
                         unnecessary meshes and limit the
                         number of simultaneous paint targets.
                     </p>
@@ -2213,7 +2000,16 @@
                 </details>
 
 
-            </div>
+            
+<details><summary>My I3D model will not import or some meshes are missing</summary><p>Check that the I3D and its referenced external shapes file are accessible. Review View &gt; Activity log for unsupported geometry, missing UVs or incompatible material subsets. Some binary shape layouts and animated previews are not supported.</p></details>
+<details><summary>My meshes imported but nothing is visible</summary><p>New projects default to All hidden. Enable Show for the meshes you want to see and Paint for the surfaces you want to paint. Use Home to frame the model.</p></details>
+<details><summary>TSP cannot find an I3D exporter or Blender cannot read the project</summary><p>For .blend projects, configure Edit &gt; Preferences &gt; I3D exporter. The selected Blender must read the actual .blend and have a compatible official or community exporter. Newer files may not open in older Blender versions. Native I3D imports and texture-only updates do not require Blender.</p></details>
+<details><summary>Blender crashes while exporting I3D</summary><p>Use Copy all or Save log in the diagnostic window. Try manual export in the same Blender version to distinguish an exporter problem from background execution. Verify add-on compatibility and source readability. Alternatively export manually and use Assign to existing I3D.</p></details>
+<details><summary>My dirt or wear appears in the wrong place in GIANTS Editor</summary><p>Check the gloss-map UV layer and shader variation. A map painted on the second UV requires compatible second-layer routing, such as vmaskUV2. Review the UV diagnostics; do not proceed blindly if the layout is incompatible. If placement is correct but intensity differs, check shader values and compensation.</p></details>
+<details><summary>My normal map is yellow or looks blocky</summary><p>Yellow raw BC5 previews are normal for two-channel maps. For smooth body panels choose Smooth painted panel or Flat / neutral, lower strength or increase smoothing. Compare the encoded preview with BC5 or uncompressed if BC1 artifacts are visible. Confirm the result in GE.</p></details>
+<details><summary>Why are there .tsp-maps folders or .dds.tsp-backup files?</summary><p>These are export staging and rollback files. Successful I3D exports remove newly created temporary texture backups and staging folders. If cleanup fails, consult the Activity log. Older backups and I3D/shapes backups are not automatically removed; verify the successful export before manually deleting recovery files.</p></details>
+<details><summary>TSP closed unexpectedly. Can I recover my painting?</summary><p>Accept the recovery prompt on restart or choose File &gt; Recover autosaved project. Recovery snapshots are separate from manual saves and may not include the most recent unsaved changes.</p></details>
+</div>
 
         </section>
 
@@ -2241,7 +2037,7 @@
             <ul>
                 <li>Your installed TSP version.</li>
                 <li>Your Windows version.</li>
-                <li>Your Blender version.</li>
+                <li>Your model source format and Blender/exporter version, if applicable.</li>
                 <li>Your graphics hardware.</li>
                 <li>Your Guardian username, if relevant.</li>
                 <li>A description of the issue.</li>
