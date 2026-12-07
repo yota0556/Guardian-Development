@@ -232,12 +232,10 @@ Authorize Application | Guardian Development
 
                         <p>
 
-                            This application is currently
-                            authorized on
-                            {{ existing_device_name }}.
-
-                            Sign out of that device before
-                            authorizing another one.
+                            {{ active_session_count }} of {{ active_session_limit }}
+                            allowed application sessions are in use.
+                            {% if existing_device_name %}An active device is {{ existing_device_name }}.{% endif %}
+                            Sign out of another device before authorizing this one.
 
                         </p>
 

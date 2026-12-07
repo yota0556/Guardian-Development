@@ -380,5 +380,13 @@ def migrate_license_audit_command():
 
     print("License audit migration complete.")
 
+@app.cli.command("migrate-application-sessions")
+def migrate_application_sessions_command():
+    """Replace the single-device index without deleting existing sessions."""
+    from application_session_policy import migrate_session_index
+    migrate_session_index(db.engine)
+    print('Application session migration complete.')
+
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.getenv('PORT', '8080')))

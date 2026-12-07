@@ -38,6 +38,7 @@ from application_legal import (
 
 from customer_admin import account_available
 from application_entitlement import application_entitled, entitlement_message
+from application_session_policy import session_limit, partition_sessions
 
 from application_licensing import (
     ApplicationDevice,
@@ -217,6 +218,21 @@ def application_product_name(product_slug):
         or product.slug
 
     )
+
+
+def application_session_capacity(user, authorization, lock=False):
+    product = db.session.get(Product, authorization.product)
+    limit = session_limit(product.data if product else None)
+    query = ApplicationSession.query.filter_by(
+        customer_id=user.id, product=authorization.product, revoked=False
+    ).populate_existing()
+    if lock:
+        query = query.with_for_update()
+    expired, same, other = partition_sessions(
+        query.all(), authorization.device_fingerprint,
+        lambda device_id: db.session.get(ApplicationDevice, device_id)
+    )
+    return limit, expired, same, other
 
 
 # =========================================================
@@ -516,6 +532,8 @@ def application_authorize():
     device_conflict = False
 
     existing_device_name = None
+    active_session_limit = 1
+    active_session_count = 0
 
 
     # -----------------------------------------------------
@@ -608,47 +626,16 @@ def application_authorize():
 
 
     # -----------------------------------------------------
-    # Check existing application session
+    # Check available application session capacity
     # -----------------------------------------------------
 
     if authorization:
-
-        existing_session = (
-
-            ApplicationSession.query.filter_by(
-
-                customer_id=user.id,
-
-                product=authorization.product,
-
-                revoked=False
-
-            ).first()
-
-        )
-
-        if existing_session and existing_session.active:
-
-            existing_device = db.session.get(
-
-                ApplicationDevice,
-
-                existing_session.device_id
-
-            )
-
-            if (
-
-                existing_device
-
-                and existing_device.fingerprint
-                    != authorization.device_fingerprint
-
-            ):
-
-                device_conflict = True
-
-                existing_device_name = existing_device.name
+        active_session_limit, expired, same, other = application_session_capacity(user, authorization)
+        active_session_count = len(same) + len(other)
+        device_conflict = len(other) >= active_session_limit
+        if device_conflict and other:
+            existing_device = db.session.get(ApplicationDevice, other[0].device_id)
+            existing_device_name = existing_device.name if existing_device else None
 
 
     # -----------------------------------------------------
@@ -677,11 +664,8 @@ def application_authorize():
 
                 error = (
 
-                    'This application is already authorized '
-
-                    'on another device. Sign out of that '
-
-                    'device before continuing.'
+                    'The application session limit has been reached. '
+                    'Sign out of another device before continuing.'
 
                 )
 
@@ -765,6 +749,8 @@ def application_authorize():
         device_conflict=device_conflict,
 
         existing_device_name=existing_device_name,
+        active_session_limit=active_session_limit,
+        active_session_count=active_session_count,
 
         legal=(
             application_legal_context(user)
@@ -1146,69 +1132,23 @@ def application_device_poll():
         )
 
     # -----------------------------------------------------
-    # Enforce single-device session policy
+    # Enforce the configured product limit under the customer lock.
     # -----------------------------------------------------
-
-    existing_session = (
-
-        ApplicationSession.query.filter_by(
-
-            customer_id=user.id,
-
-            product=authorization.product,
-
-            revoked=False
-
-        ).with_for_update().first()
-
-    )
-
-    if existing_session:
-
-        existing_device = db.session.get(
-
-            ApplicationDevice,
-
-            existing_session.device_id
-
+    limit, expired, same, other = application_session_capacity(user, authorization, lock=True)
+    if len(other) >= limit:
+        authorization.status = 'denied'
+        db.session.commit()
+        return application_error(
+            'device_limit_reached',
+            f'This application allows {limit} active device session(s). Sign out of another device.',
+            409
         )
-
-        if not existing_session.active:
-
-            existing_session.revoke('Session expired')
-
-        elif (
-
-            existing_device
-
-            and existing_device.fingerprint
-                == authorization.device_fingerprint
-
-        ):
-
-            existing_session.revoke(
-
-                'Replaced by new login on the same device'
-
-            )
-
-        else:
-
-            authorization.status = 'denied'
-
-            db.session.commit()
-
-            return application_error(
-
-                'device_limit_reached',
-
-                'This application is active on another device.',
-
-                409
-
-            )
-
-        db.session.flush()
+    # Never revoke another active device merely because this login succeeds.
+    for old_session in expired:
+        old_session.revoke('Session expired')
+    for old_session in same:
+        old_session.revoke('Replaced by new login on the same device')
+    db.session.flush()
 
 
     # -----------------------------------------------------

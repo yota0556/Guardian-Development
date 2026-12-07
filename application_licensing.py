@@ -324,15 +324,18 @@ class ApplicationSession(db.Model):
 
         db.Index(
 
-            'uq_guardian_active_application_session',
+            'uq_guardian_active_device_product_session',
 
             'customer_id',
 
             'product',
 
+            'device_id',
+
             unique=True,
 
-            postgresql_where=text('revoked = false')
+            postgresql_where=text('revoked = false'),
+            sqlite_where=text('revoked = false')
 
         ),
 
