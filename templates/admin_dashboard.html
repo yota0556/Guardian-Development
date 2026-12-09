@@ -116,7 +116,14 @@
 
         <div class="dashboard-product-art">
 
-            {% if p.slug == 'tsp' %}
+            {% if p.data.get('icon') %}
+
+                <img
+                    src="{{ url_for('admin.product_media', slug=p.slug, filename=p.data.icon.split('/')[-1]) }}"
+                    alt=""
+                >
+
+            {% elif p.slug == 'tsp' %}
 
                 <img
                     src="{{ url_for('static', filename='tsp.ico') }}"
@@ -140,7 +147,7 @@
             {% else %}
 
                 <span>
-                    {{ p.data.get('mark', p.slug[:2]|upper) }}
+                    {{ p.data.get('mark') or p.slug[:2]|upper }}
                 </span>
 
             {% endif %}
