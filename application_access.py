@@ -469,6 +469,9 @@ def build_access_response(context):
 
             'authorized': True,
 
+            'product_scope': {'enroute': 'personal', 'entrak': 'company'}.get(application_session.product),
+            'seat_assigned': application_session.product == 'entrak',
+
             'heartbeat_interval': heartbeat_interval(),
 
             'verification_interval': verification_interval(),
