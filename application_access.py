@@ -16,7 +16,7 @@ from management import (
     limiter
 )
 
-from accounts import Customer
+from accounts import Customer, Company
 
 from customer_admin import account_available
 
@@ -385,6 +385,7 @@ def build_access_response(context):
     device = context['device']
 
     timestamp = now()
+    company = db.session.get(Company, user.company_id) if user.company_id else None
 
     return {
 
@@ -442,7 +443,11 @@ def build_access_response(context):
 
             ),
 
-            'company_id': user.company_id
+            'company_id': user.company_id,
+
+            'company_name': company.name if company else None,
+
+            'company_role': user.role if company else None
 
         },
 
