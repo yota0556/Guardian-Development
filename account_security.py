@@ -367,6 +367,11 @@ def complete_login(user):
 
     session['customer_session'] = raw
 
+    from enroute_sso import continue_after_login
+    continuation = continue_after_login()
+    if continuation is not None:
+        return continuation
+
     return redirect(
         url_for('accounts.dashboard')
     )
