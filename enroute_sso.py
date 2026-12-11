@@ -9,11 +9,12 @@ import os
 import re
 from urllib.parse import urlencode
 from cryptography.fernet import Fernet, InvalidToken
-from flask import request, session, g, redirect, url_for, make_response
+from flask import request, session, g, redirect, url_for, make_response, render_template
 from management import db, api, csrf, limiter
 from accounts import accounts, Customer
 from customer_admin import account_available
 from application_auth import application_error, application_entitled, application_device_poll
+from application_entitlement import entitlement_message
 from application_licensing import ApplicationAuthorization, hash_application_token, now
 from application_legal import application_legal_context, application_legal_status
 from legal import LegalAcceptanceError
@@ -69,7 +70,13 @@ def enroute_sign_in():
         response=make_response(redirect(url_for('accounts.signin'),303));response.headers['Referrer-Policy']='no-referrer';return response
     session.pop(SESSION_KEY,None)
     user=g.customer
-    if not account_available(user) or not application_entitled(user,'enroute'):return return_to_enroute(claims['mode'],guardian_error='license_required')
+    if not account_available(user) or not application_entitled(user,'enroute'):
+        # Show the reason on Guardian itself; older EnRoute clients need no update.
+        target = return_to_enroute(claims['mode'],guardian_error='license_required').headers['Location']
+        response = make_response(render_template('guardian_logistics_denied.html', message=entitlement_message(user,'enroute'), return_url=target), 403)
+        response.headers['Cache-Control']='no-store'
+        response.headers['Referrer-Policy']='no-referrer'
+        return response
     # Do NOT accept policies silently. Legacy explicit approval remains available.
     try:context=application_legal_context(user)
     except LegalAcceptanceError:return return_to_enroute(claims['mode'],guardian_error='legal_required')
@@ -92,7 +99,7 @@ def enroute_complete():
     # Customer first, authorization second, matching the existing device lock order.
     user=Customer.query.filter_by(id=claims['subject']).populate_existing().with_for_update().first()
     if not account_available(user) or not application_entitled(user,'enroute'):
-        db.session.rollback();return application_error('license_required','An active entitlement is required.',403)
+        message=entitlement_message(user,'enroute');db.session.rollback();return application_error('license_required',message,403)
     try:legal_status=application_legal_status(user)
     except LegalAcceptanceError:
         db.session.rollback();return application_error('service_unavailable','Legal policy service unavailable.',503)

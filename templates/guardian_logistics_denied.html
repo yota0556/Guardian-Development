@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}EnRoute authorization | Guardian Development{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/application_auth.css') }}">
+<section class="wrap section ga-authorization-page">
+  <div class="ga-authorization-card">
+    <span class="ga-eyebrow">GUARDIAN DEVELOPMENT</span>
+    <h1>EnRoute access unavailable</h1>
+    <p class="ga-description" role="alert">{{ message }}</p>
+    <a class="ga-button" href="{{ return_url }}">Return to EnRoute</a>
+    <p class="ga-muted">Review your Guardian account or sign in using the correct account before trying again.</p>
+  </div>
+</section>
+{% endblock %}

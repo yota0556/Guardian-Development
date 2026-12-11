@@ -614,12 +614,8 @@ def application_authorize():
 
         if not application_entitled(user, authorization.product):
 
-            error = (
-
-                'Your Guardian account does not have an '
-
-                'active license for this application.'
-
+            error = entitlement_message(user, authorization.product) if authorization.product in ('enroute', 'entrak') else (
+                'Your Guardian account does not have an active license for this application.'
             )
 
             authorization = None
