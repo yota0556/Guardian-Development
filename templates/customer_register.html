@@ -411,11 +411,17 @@
         </span>
 
         <input name="username"
+               minlength="3"
                maxlength="80"
                autocomplete="username"
                placeholder="Choose a username"
                value="{{ request.form.get('username', '') }}"
+               aria-describedby="guardian-username-hint"
                required>
+
+        <span class="guardian-auth-hint" id="guardian-username-hint">
+            3–80 characters. Letters, numbers, underscores, periods and hyphens only (no spaces).
+        </span>
 
     </label>
 
@@ -461,7 +467,7 @@
 
         <span class="guardian-auth-hint">
 
-            Must contain at least 12 characters.
+            Must contain 12–256 characters.
 
         </span>
 

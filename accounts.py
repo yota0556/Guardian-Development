@@ -584,26 +584,32 @@ def register():
             'company', ''
         ).strip()
 
-        if (
-            not re.fullmatch(
-                r'[a-z0-9_.-]{3,80}',
-                username
-            )
-            or not re.fullmatch(
-                r'[^\s@]+@[^\s@]+\.[^\s@]+',
-                email
-            )
-            or len(email) > 254
-            or not 1 <= len(name) <= 150
-            or not 12 <= len(password) <= 256
-            or len(company_name) > 150
-        ):
+        # Report the actual invalid fields; a username or email error
+        # must never be presented as a password-length error.
+        errors = []
 
-            flash(
-                'Check your details. Password must '
-                'be 12–256 characters.'
+        if not re.fullmatch(r'[a-z0-9_.-]{3,80}', username):
+            errors.append(
+                'Username must be 3–80 characters and contain only '
+                'letters, numbers, underscores, periods or hyphens (no spaces).'
             )
 
+        if (not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)
+                or len(email) > 254):
+            errors.append('Enter a valid email address (up to 254 characters).')
+
+        if not 1 <= len(name) <= 150:
+            errors.append('Full name must be 1–150 characters.')
+
+        if not 12 <= len(password) <= 256:
+            errors.append('Password must be 12–256 characters.')
+
+        if len(company_name) > 150:
+            errors.append('Company name must be no more than 150 characters.')
+
+        if errors:
+            for error in errors:
+                flash(error)
             return render_registration(400)
 
         company = None
