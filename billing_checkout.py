@@ -1061,7 +1061,8 @@ def billing_start_checkout(price_id):
         abort(403)
 
     from logistics_signup import checkout_context, checkout_return, mark_checkout
-    app_signup = checkout_context(user, price, "enroute")
+    signup_product = price.product if price.product in ("enroute", "tsp") else "enroute"
+    app_signup = checkout_context(user, price, signup_product)
 
     try:
 
@@ -1123,7 +1124,7 @@ def billing_start_checkout(price_id):
                     )
 
                 if app_signup:
-                    mark_checkout("enroute", user, previous)
+                    mark_checkout(signup_product, user, previous)
                 db.session.commit()
 
                 return redirect(remote.url, code=303)
@@ -1139,7 +1140,7 @@ def billing_start_checkout(price_id):
                 )
 
                 if app_signup:
-                    return redirect(url_for('accounts.billing_success', session_id=previous.stripe_session_id, app_signup="enroute"), 303)
+                    return redirect(url_for('accounts.billing_success', session_id=previous.stripe_session_id, app_signup=signup_product), 303)
                 return redirect(
                     url_for('accounts.billing_store')
                 )
@@ -1184,7 +1185,7 @@ def billing_start_checkout(price_id):
         db.session.flush()
 
         if app_signup:
-            mark_checkout("enroute", user, checkout)
+            mark_checkout(signup_product, user, checkout)
 
         checkout_id = checkout.id
         checkout_key = checkout.idempotency_key
@@ -1228,12 +1229,12 @@ def billing_start_checkout(price_id):
                 PUBLIC_BASE_URL
                 + url_for('accounts.billing_success')
                 + '?session_id={CHECKOUT_SESSION_ID}'
-                + ("&app_signup=enroute" if app_signup else "")
+                + ("&app_signup=" + signup_product if app_signup else "")
             ),
 
             'cancel_url': (
                 PUBLIC_BASE_URL
-                + (checkout_return("enroute") if app_signup else url_for('accounts.billing_cancel'))
+                + (checkout_return(signup_product) if app_signup else url_for('accounts.billing_cancel'))
             ),
 
             'allow_promotion_codes': True,
@@ -1304,7 +1305,7 @@ def billing_start_checkout(price_id):
         )
 
     if app_signup:
-        return redirect(checkout_return("enroute"), 303)
+        return redirect(checkout_return(signup_product), 303)
 
     return redirect(
         url_for('accounts.billing_store')

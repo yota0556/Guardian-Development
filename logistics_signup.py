@@ -11,7 +11,9 @@ from application_entitlement import application_entitled, entitlement_message
 from licensing import License, now
 
 PRODUCTS = {"enroute": ("EnRoute", "https://enroute.guardiandevelopment.net"),
-            "entrak": ("EnTrak", "https://entrak.guardiandevelopment.net")}
+            "entrak": ("EnTrak", "https://entrak.guardiandevelopment.net"),
+            "tsp": ("TSP", "https://www.guardiandevelopment.net")}
+PERSONAL_PRODUCTS = {"enroute", "tsp"}
 CONTEXT = "logistics_checkout_context"
 LOGIN = "logistics_browser_login"
 TTL = 2 * 60 * 60
@@ -19,6 +21,10 @@ TTL = 2 * 60 * 60
 def app_url(product, event="resume"):
     if product not in PRODUCTS or event not in ("resume", "subscribed", "cancelled", "restart", "denied"):
         raise ValueError("Invalid application return")
+    if product == "tsp":
+        # Desktop client treats this as a navigation hint only. No token or
+        # entitlement is conveyed; the SDK must authorize with Guardian again.
+        return PRODUCTS[product][1] + "/account/subscribe/tsp?desktop_event=" + event
     return PRODUCTS[product][1] + "/account.html#guardian_" + event + "=1"
 
 def safe_response(response):
@@ -65,18 +71,22 @@ def legal_return(user):
 def purchase_scope(user, product):
     if not account_available(user):
         return False
-    if product == "enroute":
+    if product in PERSONAL_PRODUCTS:
         return not user.company_id
     return product == "entrak" and bool(user.company_id) and user.role == "owner"
 
 def existing_usable_or_restricted_grant(user, product):
     # A live (even suspended or billing-restricted) grant is not a reason to sell another license.
-    grants = License.query.filter_by(product=product, revoked=False)
-    if product == "enroute":
-        grants = grants.filter_by(customer_id=user.id, company_id=None)
-    else:
-        grants = grants.filter_by(company_id=user.company_id, customer_id=None)
-    return any(lic.expires is None or lic.expires > now() or lic.suspended for lic in grants.all())
+    products = (product, None) if product == "tsp" else (product,)
+    for slug in products:
+        grants = License.query.filter_by(product=slug, revoked=False)
+        if product in PERSONAL_PRODUCTS:
+            grants = grants.filter_by(customer_id=user.id, company_id=None)
+        else:
+            grants = grants.filter_by(company_id=user.company_id, customer_id=None)
+        if any(lic.expires is None or lic.expires > now() or lic.suspended for lic in grants.all()):
+            return True
+    return False
 
 def checkout_context(user, price, product):
     """Validate the opt-in marker in an existing CSRF-protected checkout POST."""
@@ -106,6 +116,8 @@ def continuation(product, user):
         return app_url(product, "subscribed"), True
     if ctx and ctx["code"]:
         return url_for("accounts.application_authorize", code=ctx["code"]), False
+    if product == "tsp":
+        return url_for("accounts.dashboard"), False
     return PRODUCTS[product][1], False
 
 @accounts.get("/subscribe/<product>")
@@ -120,10 +132,10 @@ def logistics_subscribe(product):
         session.pop(LOGIN, None)
         session.pop("enroute_sso_ticket", None)
         session["logistics_purchase_login"] = {"product": product, "at": int(time.time()),
-            "browser": old.get("browser", False), "code": old.get("code", "")}
+            "browser": old.get("browser", product == "tsp" and request.args.get("desktop") == "1"), "code": old.get("code", "")}
         return safe_response(redirect(url_for("accounts.signin"), 303))
     if not valid_context(product, user):
-        remember(product, user)
+        remember(product, user, browser=(product == "tsp" and request.args.get("desktop") == "1"))
     ctx = valid_context(product, user)
     entitled = application_entitled(user, product)
     allowed = purchase_scope(user, product)
@@ -139,13 +151,13 @@ def logistics_subscribe(product):
                 legal_needed = bool(personal or company_docs)
             except LegalAcceptanceError:
                 legal_needed = True
-        account = BillingAccount.query.filter_by(customer_id=user.id, company_id=None).first() if product == "enroute" else BillingAccount.query.filter_by(company_id=user.company_id, customer_id=None).first()
+        account = BillingAccount.query.filter_by(customer_id=user.id, company_id=None).first() if product in PERSONAL_PRODUCTS else BillingAccount.query.filter_by(company_id=user.company_id, customer_id=None).first()
         if account:
             pending_checkout = (BillingCheckout.query.join(BillingPrice, BillingPrice.id == BillingCheckout.billing_price_id)
                 .filter(BillingCheckout.billing_account_id == account.id, BillingPrice.product == product,
                         BillingCheckout.status.in_(("pending", "open", "awaiting_payment")))
                 .order_by(BillingCheckout.created.desc()).first())
-        if product == "enroute":
+        if product in PERSONAL_PRODUCTS:
             ready = bool(current_app.config.get("GUARDIAN_PAYMENT_PROCESSING_READY"))
             if ready and not existing_usable_or_restricted_grant(user, product):
                 plans = [p for p in customer_available_plans(user, account) if p.product == product]
@@ -161,10 +173,10 @@ def logistics_subscribe(product):
         name=PRODUCTS[product][0], entitled=entitled, allowed=allowed, plans=plans,
         ready=ready, legal_needed=legal_needed, pending_checkout=pending_checkout,
         message=None if entitled else entitlement_message(user, product),
-        resume_url=resume_url, cancel_url=app_url(product, "cancelled") if ctx["browser"] else PRODUCTS[product][1],
-        billing_endpoint="accounts.billing_store" if product == "enroute" else "accounts.company_billing_store",
-        checkout_endpoint="accounts.billing_start_checkout" if product == "enroute" else "accounts.company_billing_start_checkout",
-        success_endpoint="accounts.billing_success" if product == "enroute" else "accounts.company_billing_success")))
+        resume_url=resume_url, cancel_url=app_url(product, "cancelled") if ctx["browser"] else (url_for("accounts.dashboard") if product == "tsp" else PRODUCTS[product][1]),
+        billing_endpoint="accounts.billing_store" if product in PERSONAL_PRODUCTS else "accounts.company_billing_store",
+        checkout_endpoint="accounts.billing_start_checkout" if product in PERSONAL_PRODUCTS else "accounts.company_billing_start_checkout",
+        success_endpoint="accounts.billing_success" if product in PERSONAL_PRODUCTS else "accounts.company_billing_success")))
 
 def success_response(user, checkout, price):
     if not price or price.product not in PRODUCTS:

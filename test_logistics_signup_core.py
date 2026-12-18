@@ -24,7 +24,7 @@ def url_for(name, **kw): return '/'+name+'?'+('&'.join(str(k)+'='+str(v) for k,v
 def abort(code): raise HTTPError(code)
 flask=mod('flask',g=ns(customer=None),session={},request=ns(form={},args={},endpoint='accounts.billing_success'),redirect=redirect,url_for=url_for,render_template=lambda t,**kw:(t,kw),abort=abort,current_app=ns(config={'GUARDIAN_PAYMENT_PROCESSING_READY':True}),make_response=lambda r:Response(r))
 license_model=ns(query=Query()); account_model=ns(query=Query()); price_model=ns(); checkout_model=ns(); company=ns(); entitled=MagicMock(return_value=False)
-modules={'flask':flask,'accounts':mod('accounts',accounts=Blueprint(),Company=company,account_available=lambda u:bool(u and u.enabled)),'management':mod('management',db=ns(session=ns(get=lambda *a:company)),limiter=Limiter()),'billing':mod('billing',BillingAccount=account_model,BillingPrice=price_model,BillingCheckout=checkout_model),'billing_checkout':mod('billing_checkout',customer_available_plans=lambda *a:[ns(product='enroute'),ns(product='entrak')]),'company_billing':mod('company_billing',company_available_plans=lambda *a:[{'price':ns(product='entrak')},{'price':ns(product='enroute')}],company_payment_processing_ready=lambda:True),'application_entitlement':mod('application_entitlement',application_entitled=entitled,entitlement_message=lambda *a:'test denial'),'licensing':mod('licensing',License=license_model,now=lambda:datetime.datetime(2026,12,18)), 'legal_enforcement':mod('legal_enforcement',requirements=lambda u:([],[]),legal_acceptance_enabled=lambda:False,LegalAcceptanceError=ValueError)}
+modules={'flask':flask,'accounts':mod('accounts',accounts=Blueprint(),Company=company,account_available=lambda u:bool(u and u.enabled)),'management':mod('management',db=ns(session=ns(get=lambda *a:company)),limiter=Limiter()),'billing':mod('billing',BillingAccount=account_model,BillingPrice=price_model,BillingCheckout=checkout_model),'billing_checkout':mod('billing_checkout',customer_available_plans=lambda *a:[ns(product='enroute'),ns(product='entrak'),ns(product='tsp')]),'company_billing':mod('company_billing',company_available_plans=lambda *a:[{'price':ns(product='entrak')},{'price':ns(product='enroute')}],company_payment_processing_ready=lambda:True),'application_entitlement':mod('application_entitlement',application_entitled=entitled,entitlement_message=lambda *a:'test denial'),'licensing':mod('licensing',License=license_model,now=lambda:datetime.datetime(2026,12,18)), 'legal_enforcement':mod('legal_enforcement',requirements=lambda u:([],[]),legal_acceptance_enabled=lambda:False,LegalAcceptanceError=ValueError)}
 with patch.dict(sys.modules,modules):
  spec=importlib.util.spec_from_file_location('signup_under_test',ROOT/'logistics_signup.py'); m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class SignupTests(unittest.TestCase):
@@ -62,6 +62,36 @@ class SignupTests(unittest.TestCase):
         m.remember('entrak',self.owner,True);checkout=ns(id=1,status='completed',license_id=99,stripe_session_id='cs_1');m.mark_checkout('entrak',self.owner,checkout);r=m.success_response(self.owner,checkout,ns(product='entrak'));self.assertEqual(r.status_code,200);entitled.return_value=True;r=m.success_response(self.owner,checkout,ns(product='entrak'));self.assertEqual(r.status_code,303);self.assertEqual(r.data,m.app_url('entrak','subscribed'));self.assertIsNone(m.success_response(self.employee,checkout,ns(product='entrak')));self.assertIsNone(m.success_response(self.owner,ns(id=2),ns(product='entrak')))
     def test_desktop_sdk_return_code(self):
         m.remember('enroute',self.personal,False,'AAAA-BBBB');self.assertEqual(m.continuation('enroute',self.personal),('/accounts.application_authorize?code=AAAA-BBBB',False))
+    def test_tsp_scope_and_catalog(self):
+        self.assertTrue(m.purchase_scope(self.personal,'tsp'))
+        self.assertFalse(m.purchase_scope(self.owner,'tsp'))
+        self.assertFalse(m.purchase_scope(self.employee,'tsp'))
+        with patch.dict(sys.modules,modules):
+            flask.g.customer=self.personal;r=m.logistics_subscribe('tsp');self.assertEqual([p.product for p in r.data[1]['plans']],['tsp'])
+            flask.g.customer=self.owner;r=m.logistics_subscribe('tsp');self.assertFalse(r.data[1]['allowed']);self.assertEqual(r.data[1]['plans'],[])
+    def test_tsp_requires_bound_checkout_context_and_product(self):
+        m.remember('tsp',self.personal,True,'AAAA-BBBB');flask.request.form={'app_signup':'tsp'}
+        self.assertTrue(m.checkout_context(self.personal,ns(product='tsp'),'tsp'))
+        for user,price,product in [(self.personal,ns(product='enroute'),'enroute'),(self.owner,ns(product='tsp'),'tsp')]:
+            with self.assertRaises(HTTPError):m.checkout_context(user,price,product)
+        license_model.query=Query([ns(product=None,company_id=None,customer_id='p',revoked=False,suspended=True,expires=None)])
+        with self.assertRaises(HTTPError):m.checkout_context(self.personal,ns(product='tsp'),'tsp')
+    def test_tsp_payment_return_never_grants_license(self):
+        m.remember('tsp',self.personal,True,'AAAA-BBBB')
+        checkout=ns(id=17,status='awaiting_payment',license_id=None,stripe_session_id='cs_test')
+        m.mark_checkout('tsp',self.personal,checkout)
+        r=m.success_response(self.personal,checkout,ns(product='tsp'));self.assertFalse(r.data[1]['complete'])
+        entitled.return_value=True;r=m.success_response(self.personal,checkout,ns(product='tsp'));self.assertEqual(r.status_code,200)
+        checkout.status='completed';checkout.license_id=99;entitled.return_value=False
+        r=m.success_response(self.personal,checkout,ns(product='tsp'));self.assertEqual(r.status_code,200)
+        entitled.return_value=True;r=m.success_response(self.personal,checkout,ns(product='tsp'));self.assertEqual(r.status_code,303)
+        self.assertEqual(r.data,'https://www.guardiandevelopment.net/account/subscribe/tsp?desktop_event=subscribed')
+        self.assertIsNone(m.success_response(self.owner,checkout,ns(product='tsp')))
+    def test_tsp_desktop_context_from_direct_billing(self):
+        with patch.dict(sys.modules,modules):
+            flask.g.customer=self.personal;flask.request.args={'desktop':'1'};m.logistics_subscribe('tsp')
+            self.assertTrue(m.valid_context('tsp',self.personal)['browser'])
+            self.assertEqual(m.continuation('tsp',self.personal),(m.app_url('tsp','subscribed'),True))
     def test_templates_parse(self):
         env=Environment(loader=FileSystemLoader(ROOT/'templates'))
         for name in ('logistics_subscribe.html','logistics_checkout_status.html','application_authorize.html','customer_register.html','customer_login.html'):env.parse((ROOT/'templates'/name).read_text())

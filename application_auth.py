@@ -598,7 +598,7 @@ def application_authorize():
                 error = 'Authorization code not found.'
 
             elif authorization.expired:
-                if browser and authorization.product in ('enroute', 'entrak'):
+                if browser and authorization.product in ('enroute', 'entrak', 'tsp'):
                     from logistics_signup import app_url, safe_response
                     return safe_response(redirect(app_url(authorization.product, "restart"), 303))
 
@@ -626,11 +626,11 @@ def application_authorize():
     if authorization:
 
         if not application_entitled(user, authorization.product):
-            if authorization.product in ('enroute', 'entrak') and account_available(user):
+            if authorization.product in ('enroute', 'entrak', 'tsp') and account_available(user):
                 from logistics_signup import begin_signup
                 return begin_signup(authorization.product, user, browser=browser, code=display_user_code(code))
 
-            error = entitlement_message(user, authorization.product) if authorization.product in ('enroute', 'entrak') else (
+            error = entitlement_message(user, authorization.product) if authorization.product in ('enroute', 'entrak', 'tsp') else (
                 'Your Guardian account does not have an active license for this application.'
             )
 

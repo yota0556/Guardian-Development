@@ -8,10 +8,10 @@
 <h1>{% if entitled %}You're ready to go{% elif allowed %}Get started with {{ name }}{% else %}{{ name }} access{% endif %}</h1>
 <p class="ga-description">Signed in as <strong>{{ g.customer.name }}</strong> · {{ 'Company' if g.customer.company_id else 'Personal' }} account</p>
 {% for msg in get_flashed_messages() %}<p class="ga-notice ga-warning" role="alert">{{ msg }}</p>{% endfor %}
-{% if entitled %}<a class="ga-button" href="{{ resume_url }}">Continue to {{ name }}</a>
+{% if entitled %}<a class="ga-button" href="{{ resume_url }}">Continue to {{ name }}</a>{% if product == 'tsp' and allowed %}<a class="ga-secondary-button" href="{{ url_for(billing_endpoint) }}">Manage subscription and billing</a>{% elif product == 'tsp' and g.customer.company_id and g.customer.role == 'owner' %}<a class="ga-secondary-button" href="{{ url_for('accounts.company_billing_store') }}">Manage company billing</a>{% endif %}
 {% else %}<p class="ga-description">{{ message }}</p>
 {% if not allowed %}
-<p>{% if product == 'entrak' and g.customer.company_id %}Ask your company owner to purchase EnTrak or assign you a seat.{% elif product == 'entrak' %}Sign in with a company account or register a company account.{% else %}Sign in with your personal Guardian account to purchase EnRoute.{% endif %}</p>
+<p>{% if product == 'entrak' and g.customer.company_id %}Ask your company owner to purchase EnTrak or assign you a seat.{% elif product == 'entrak' %}Sign in with a company account or register a company account.{% elif product == 'tsp' %}Sign in with a personal Guardian account to subscribe here. If your company provides TSP, contact your company administrator for a license assignment.{% if g.customer.company_id and g.customer.role == 'owner' %} You can also review company plans and seats in company billing.{% endif %}{% else %}Sign in with your personal Guardian account to purchase EnRoute.{% endif %}</p>
 {% elif legal_needed %}<p>Review the current agreements before purchasing a subscription.</p><a class="ga-button" href="{{ url_for('accounts.legal_acceptance') }}">Review agreements</a>
 {% elif plans %}
 <p class="ga-description">Choose a subscription. Secure checkout is handled by Stripe. You will return to {{ name }} after payment and license activation.</p>
@@ -23,7 +23,7 @@
 {% elif not ready %}<p class="ga-notice ga-warning">Online checkout is not currently available. Contact Guardian support.</p>
 {% else %}<p>No new subscription is available for this account. Review existing billing, or contact support if you believe your access should be active.</p>{% endif %}
 {% if allowed and pending_checkout and pending_checkout.stripe_session_id %}<a class="ga-secondary-button" href="{{ url_for(success_endpoint, session_id=pending_checkout.stripe_session_id, app_signup=product) }}">Check payment status</a>{% endif %}
-{% if allowed %}<a class="ga-secondary-button" href="{{ url_for(billing_endpoint) }}">Manage billing</a>{% endif %}
+{% if allowed %}<a class="ga-secondary-button" href="{{ url_for(billing_endpoint) }}">Manage billing</a>{% elif product == 'tsp' and g.customer.company_id and g.customer.role == 'owner' %}<a class="ga-secondary-button" href="{{ url_for('accounts.company_billing_store') }}">Manage company billing</a>{% endif %}
 {% endif %}
 <a class="ga-secondary-button" href="{{ cancel_url }}">Return to {{ name }}</a>
 <a class="ga-secondary-button" href="{{ url_for('accounts.logistics_subscribe', product=product, switch=1) }}">Use another Guardian account</a>
