@@ -55,6 +55,8 @@ EXEMPT = {
     "two_factor_disable",
     "two_factor_recovery",
     "application_authorize",
+    "logistics_subscribe",
+    "enroute_sign_in",
 }
 
 
@@ -169,6 +171,10 @@ def register_legal_enforcement(accounts):
             )
 
             if not personal and not company:
+                from logistics_signup import legal_return
+                continuation = legal_return(user)
+                if continuation is not None:
+                    return continuation
                 return redirect(
                     url_for("accounts.dashboard")
                 )

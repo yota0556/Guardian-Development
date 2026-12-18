@@ -8,7 +8,8 @@ from flask import (
     g,
     url_for,
     current_app,
-    session
+    session,
+    redirect
 )
 
 from management import (
@@ -520,6 +521,7 @@ def application_authorize():
         raw_code = request.args.get('code', '')
 
     code = normalize_user_code(raw_code)
+    browser = (request.form if request.method == "POST" else request.args).get("browser") == "1"
 
     authorization = None
 
@@ -541,7 +543,15 @@ def application_authorize():
     # -----------------------------------------------------
 
     if not user:
-
+        if browser and valid_user_code(code):
+            from logistics_signup import PRODUCTS, LOGIN, safe_response
+            pending = ApplicationAuthorization.query.filter_by(user_code=code, status="pending").first()
+            if pending and not pending.expired and pending.product in PRODUCTS:
+                import time
+                session.pop("enroute_sso_ticket", None)
+                session.pop("logistics_purchase_login", None)
+                session[LOGIN] = {"code": code, "product": pending.product, "at": int(time.time())}
+                return safe_response(redirect(url_for("accounts.signin"), 303))
         return render_template(
 
             'application_authorize.html',
@@ -588,6 +598,9 @@ def application_authorize():
                 error = 'Authorization code not found.'
 
             elif authorization.expired:
+                if browser and authorization.product in ('enroute', 'entrak'):
+                    from logistics_signup import app_url, safe_response
+                    return safe_response(redirect(app_url(authorization.product, "restart"), 303))
 
                 error = 'This authorization code has expired.'
 
@@ -613,6 +626,9 @@ def application_authorize():
     if authorization:
 
         if not application_entitled(user, authorization.product):
+            if authorization.product in ('enroute', 'entrak') and account_available(user):
+                from logistics_signup import begin_signup
+                return begin_signup(authorization.product, user, browser=browser, code=display_user_code(code))
 
             error = entitlement_message(user, authorization.product) if authorization.product in ('enroute', 'entrak') else (
                 'Your Guardian account does not have an active license for this application.'
@@ -651,6 +667,9 @@ def application_authorize():
             db.session.commit()
 
             denied = True
+            if browser and authorization.product in ('enroute', 'entrak'):
+                from logistics_signup import app_url, safe_response
+                return safe_response(redirect(app_url(authorization.product, "denied"), 303))
 
             authorization = None
 
@@ -680,7 +699,9 @@ def application_authorize():
                     db.session.commit()
 
                     completed = True
-
+                    if browser and authorization.product in ('enroute', 'entrak'):
+                        from logistics_signup import app_url, safe_response
+                        return safe_response(redirect(app_url(authorization.product), 303))
                     authorization = None
 
                 except LegalAcceptanceError as exc:
@@ -727,6 +748,7 @@ def application_authorize():
         'application_authorize.html',
 
         requires_login=False,
+        browser=browser,
 
         code=display_user_code(code)
             if valid_user_code(code)

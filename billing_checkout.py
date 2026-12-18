@@ -1060,6 +1060,9 @@ def billing_start_checkout(price_id):
     if not can_purchase_price(user, price):
         abort(403)
 
+    from logistics_signup import checkout_context, checkout_return, mark_checkout
+    app_signup = checkout_context(user, price, "enroute")
+
     try:
 
         # Until verified webhook processing is installed,
@@ -1119,6 +1122,8 @@ def billing_start_checkout(price_id):
                         'The existing checkout is unavailable.'
                     )
 
+                if app_signup:
+                    mark_checkout("enroute", user, previous)
                 db.session.commit()
 
                 return redirect(remote.url, code=303)
@@ -1133,6 +1138,8 @@ def billing_start_checkout(price_id):
                     'Your previous checkout is awaiting confirmation.'
                 )
 
+                if app_signup:
+                    return redirect(url_for('accounts.billing_success', session_id=previous.stripe_session_id, app_signup="enroute"), 303)
                 return redirect(
                     url_for('accounts.billing_store')
                 )
@@ -1176,6 +1183,9 @@ def billing_start_checkout(price_id):
         db.session.add(checkout)
         db.session.flush()
 
+        if app_signup:
+            mark_checkout("enroute", user, checkout)
+
         checkout_id = checkout.id
         checkout_key = checkout.idempotency_key
 
@@ -1218,11 +1228,12 @@ def billing_start_checkout(price_id):
                 PUBLIC_BASE_URL
                 + url_for('accounts.billing_success')
                 + '?session_id={CHECKOUT_SESSION_ID}'
+                + ("&app_signup=enroute" if app_signup else "")
             ),
 
             'cancel_url': (
                 PUBLIC_BASE_URL
-                + url_for('accounts.billing_cancel')
+                + (checkout_return("enroute") if app_signup else url_for('accounts.billing_cancel'))
             ),
 
             'allow_promotion_codes': True,
@@ -1292,6 +1303,9 @@ def billing_start_checkout(price_id):
             'Please contact support if the issue continues.'
         )
 
+    if app_signup:
+        return redirect(checkout_return("enroute"), 303)
+
     return redirect(
         url_for('accounts.billing_store')
     )
@@ -1335,6 +1349,12 @@ def billing_success():
         )
         .first_or_404()
     )
+
+    from logistics_signup import success_response
+    price = db.session.get(BillingPrice, checkout.billing_price_id)
+    app_response = success_response(user, checkout, price)
+    if app_response is not None:
+        return app_response
 
     return render_template(
 

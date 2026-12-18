@@ -50,7 +50,10 @@ def continue_after_login():
     ticket=session.get(SESSION_KEY)
     if not ticket:return None
     try:decode(ticket,'request')
-    except ValueError:session.pop(SESSION_KEY,None);return None
+    except ValueError:
+        session.pop(SESSION_KEY,None)
+        from logistics_signup import app_url, safe_response
+        return safe_response(redirect(app_url('enroute', 'restart'),303))
     return redirect(url_for('accounts.enroute_sign_in'),303)
 
 @accounts.get('/enroute-sign-in')
@@ -66,11 +69,16 @@ def enroute_sign_in():
     if not auth or auth.expired or auth.status!='pending':
         session.pop(SESSION_KEY,None);return return_to_enroute(claims['mode'],guardian_error='expired')
     if not g.customer:
+        session.pop("logistics_browser_login", None)
+        session.pop("logistics_purchase_login", None)
         session[SESSION_KEY]=ticket
         response=make_response(redirect(url_for('accounts.signin'),303));response.headers['Referrer-Policy']='no-referrer';return response
     session.pop(SESSION_KEY,None)
     user=g.customer
     if not account_available(user) or not application_entitled(user,'enroute'):
+        if account_available(user):
+            from logistics_signup import begin_signup
+            return begin_signup('enroute', user, browser=True)
         # Show the reason on Guardian itself; older EnRoute clients need no update.
         target = return_to_enroute(claims['mode'],guardian_error='license_required').headers['Location']
         response = make_response(render_template('guardian_logistics_denied.html', message=entitlement_message(user,'enroute'), return_url=target), 403)

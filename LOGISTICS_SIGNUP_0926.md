@@ -1,0 +1,13 @@
+# EnRoute / EnTrak subscription onboarding
+
+Deploy this Guardian source before the corresponding application builds. Guardian offers product-specific subscriptions from `/account/subscribe/enroute` and `/account/subscribe/entrak`. Existing checkout handlers, CSRF, Stripe idempotency, subscription and duplicate checks, verified payment processing, legal acceptance, product entitlement and seat enforcement remain in force. The app flow redirects only to the two fixed first-party origins.
+
+EnRoute needs a personal account and an individually owned license to purchase via this flow. EnTrak requires a company owner for checkout; company members without seats see administrator guidance instead. Existing billing permissions for ordinary billing pages are unchanged. A new paid EnTrak Stripe license assigns the included seat to the single available company owner. Other seats remain unassigned until a company administrator assigns them. An unavailable/ambiguous owner requires manual correction; existing licenses are not modified automatically.
+
+Plans use Guardian's actual eligible active billing prices and Stripe's current per-seat quantity model, not a hard-coded base price. Ensure `enroute` has an active visible personal, non-seat subscription price and `entrak` has an active visible company, seat-based subscription price. For EnTrak, quantity means total seats, including the owner; choose minimum 1 if a one-seat purchase is desired. Existing Stripe price validation and promotion rules are unchanged.
+
+No new database migrations or environment variables are introduced. Keep the deployed database and keys. The included SQLite instance from the upload is deliberately excluded from this release. Confirm existing `STRIPE_BILLING_ENABLED`, `GUARDIAN_PAYMENT_PROCESSING_READY`, `GUARDIAN_COMPANY_PAYMENT_PROCESSING_READY`, Stripe secrets and verified webhook/worker configuration in staging before enabling live purchases. Do not enable payment processing without a verified webhook and reconciliation pipeline.
+
+Payment return waits for the original ownership-validated checkout to be marked completed and the normal license entitlement to pass. It refreshes for up to two minutes; after that manual refresh is available. The fresh application authorization may still require explicit approval or legal acceptance. No license is activated just from a Stripe return.
+
+Local tests: `python test_logistics_signup_core.py` and `python test_logistics_signup_owner.py` (mocked service/database boundary). App browser tests are `python test_signup0926_browser.py` with Playwright and Chromium. Full Flask integration and live Stripe tests require the deployed dependencies and staging environment.

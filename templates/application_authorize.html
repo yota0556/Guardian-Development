@@ -270,6 +270,7 @@ Authorize Application | Guardian Development
                            name="csrf_token"
                            value="{{ csrf_token() }}">
 
+                    {% if browser %}<input type="hidden" name="browser" value="1">{% endif %}
                     <input type="hidden"
                            name="code"
                            value="{{ code }}">

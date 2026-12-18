@@ -16,8 +16,10 @@
 
 <p class="guardian-auth-description">
 
-    Sign in to manage your account and access
-    your Guardian software.
+    {% set signup_product = (session.get('logistics_browser_login') or {}).get('product') or (session.get('logistics_purchase_login') or {}).get('product') %}
+    {% if signup_product == 'entrak' %}Sign in with your Guardian company account to continue to EnTrak.
+    {% elif signup_product == 'enroute' or session.get('enroute_sso_ticket') %}Sign in with your personal Guardian account to continue to EnRoute.
+    {% else %}Sign in to manage your account and access your Guardian software.{% endif %}
 
 </p>
 

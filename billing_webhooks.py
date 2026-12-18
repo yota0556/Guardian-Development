@@ -1082,6 +1082,17 @@ def update_license_access(context, allow_create=False):
 
         item.license_id = license.id
 
+        if account.company_id and price.product == 'entrak':
+            from accounts import account_available
+            owners = Customer.query.filter_by(company_id=account.company_id, role='owner').all()
+            if len(owners) == 1 and account_available(owners[0]):
+                db.session.add(Assignment(license_id=license.id, customer_id=owners[0].id))
+                record(license, actor='Stripe', action='Assigned included EnTrak owner seat',
+                       actor_type='stripe', actor_id=subscription.stripe_subscription_id,
+                       after={'assigned_customer': owners[0].id})
+            else:
+                current_app.logger.warning('EnTrak license %s requires manual owner seat assignment', license.id)
+
         created = True
 
 

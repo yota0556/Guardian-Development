@@ -33,6 +33,7 @@ import billing_promotions
 import application_licensing
 import application_auth
 import enroute_sso
+import logistics_signup
 import application_access
 import application_admin
 import application_customer

@@ -367,8 +367,9 @@ def complete_login(user):
 
     session['customer_session'] = raw
 
+    from logistics_signup import continue_browser_login, continue_purchase_login
     from enroute_sso import continue_after_login
-    continuation = continue_after_login()
+    continuation = continue_browser_login() or continue_after_login() or continue_purchase_login(user)
     if continuation is not None:
         return continuation
 

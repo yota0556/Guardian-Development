@@ -990,6 +990,8 @@ def dashboard():
 @accounts.post('/logout')
 def logout():
 
+    for key in ('logistics_checkout_context', 'logistics_browser_login', 'logistics_purchase_login', 'logistics_legal_return', 'enroute_sso_ticket'):
+        session.pop(key, None)
     raw = session.pop('customer_session', None)
 
     if raw:

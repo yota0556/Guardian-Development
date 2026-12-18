@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ name }} subscription status{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/application_auth.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/logistics_signup.css') }}">
+<section class="wrap section ga-authorization-page"><div class="ga-authorization-card logistics-card">
+<span class="ga-eyebrow">GUARDIAN DEVELOPMENT · {{ name }}</span>
+{% if complete and entitled %}<h1>Subscription active</h1><p>Your verified license is ready.</p><a class="ga-button" href="{{ resume_url }}">Continue to {{ name }}</a><p class="ga-muted">If an application authorization has expired, start sign-in again in the application.</p>
+{% elif complete %}<h1>Payment processed</h1><p>{{ message }}</p>
+{% elif terminal %}<h1>Checkout not completed</h1><p>No access has been granted from this checkout.</p>
+{% else %}<h1>Confirming your subscription</h1><p>Waiting for verified payment and license provisioning. This page will check automatically for up to two minutes.</p><div data-checkout-refresh="{{ checkout.id }}" data-status-url="{{ status_url }}"></div><a class="ga-button" href="{{ status_url }}">Refresh payment status</a>{% endif %}
+<a class="ga-secondary-button" href="{{ url_for('accounts.logistics_subscribe', product=product) }}">Back to {{ name }} subscription</a>
+<p class="ga-muted">Checkout reference #{{ checkout.id }}</p></div></section><script defer src="{{ url_for('static', filename='js/logistics_signup.js') }}"></script>
+{% endblock %}

@@ -197,7 +197,8 @@
 
     <!-- Account type selector -->
 
-    {% set company_selected = request.form.get('company', '')|trim %}
+    {% set signup_product = (session.get('logistics_browser_login') or {}).get('product') or (session.get('logistics_purchase_login') or {}).get('product') %}
+    {% set company_selected = (request.form.get('company', '')|trim) or (request.method == 'GET' and signup_product == 'entrak') %}
 
     <fieldset class="guardian-account-selector"
               id="guardian-account-selector"

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}{{ name }} subscription{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/application_auth.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/logistics_signup.css') }}">
+<section class="wrap section ga-authorization-page"><div class="ga-authorization-card logistics-card">
+<span class="ga-eyebrow">GUARDIAN DEVELOPMENT · {{ name }}</span>
+<h1>{% if entitled %}You're ready to go{% elif allowed %}Get started with {{ name }}{% else %}{{ name }} access{% endif %}</h1>
+<p class="ga-description">Signed in as <strong>{{ g.customer.name }}</strong> · {{ 'Company' if g.customer.company_id else 'Personal' }} account</p>
+{% for msg in get_flashed_messages() %}<p class="ga-notice ga-warning" role="alert">{{ msg }}</p>{% endfor %}
+{% if entitled %}<a class="ga-button" href="{{ resume_url }}">Continue to {{ name }}</a>
+{% else %}<p class="ga-description">{{ message }}</p>
+{% if not allowed %}
+<p>{% if product == 'entrak' and g.customer.company_id %}Ask your company owner to purchase EnTrak or assign you a seat.{% elif product == 'entrak' %}Sign in with a company account or register a company account.{% else %}Sign in with your personal Guardian account to purchase EnRoute.{% endif %}</p>
+{% elif legal_needed %}<p>Review the current agreements before purchasing a subscription.</p><a class="ga-button" href="{{ url_for('accounts.legal_acceptance') }}">Review agreements</a>
+{% elif plans %}
+<p class="ga-description">Choose a subscription. Secure checkout is handled by Stripe. You will return to {{ name }} after payment and license activation.</p>
+{% for plan in plans %}<form method="post" action="{{ url_for(checkout_endpoint, price_id=plan.id) }}" class="logistics-plan">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="app_signup" value="{{ product }}">
+<h2>{{ plan.name }}</h2><p class="logistics-price">{{ '%.2f'|format(plan.amount / 100) }} {{ plan.currency|upper }} <small>/ {% if plan.interval_count > 1 %}{{ plan.interval_count }} {% endif %}{{ plan.interval }}{% if plan.interval_count > 1 %}s{% endif %}{% if plan.seat_based %} per seat{% endif %}</small></p>
+{% if plan.seat_based %}<label for="seats-{{ plan.id }}">Total licensed users (including owner)</label><input id="seats-{{ plan.id }}" name="quantity" type="number" min="{{ plan.minimum_seats }}" max="{{ plan.maximum_seats }}" value="{{ pending_checkout.quantity if pending_checkout and pending_checkout.billing_price_id == plan.id else plan.minimum_seats }}" step="1" required data-unit="{{ plan.amount }}" data-currency="{{ plan.currency|upper }}"><p class="logistics-total" aria-live="polite"></p><p class="ga-muted">One seat is assigned to your company owner. Additional users require assigned seats.</p>{% endif %}
+<button class="ga-button" type="submit">{% if pending_checkout and pending_checkout.billing_price_id == plan.id %}Continue checkout{% else %}Subscribe to {{ name }}{% endif %}</button></form>{% endfor %}
+{% elif not ready %}<p class="ga-notice ga-warning">Online checkout is not currently available. Contact Guardian support.</p>
+{% else %}<p>No new subscription is available for this account. Review existing billing, or contact support if you believe your access should be active.</p>{% endif %}
+{% if allowed and pending_checkout and pending_checkout.stripe_session_id %}<a class="ga-secondary-button" href="{{ url_for(success_endpoint, session_id=pending_checkout.stripe_session_id, app_signup=product) }}">Check payment status</a>{% endif %}
+{% if allowed %}<a class="ga-secondary-button" href="{{ url_for(billing_endpoint) }}">Manage billing</a>{% endif %}
+{% endif %}
+<a class="ga-secondary-button" href="{{ cancel_url }}">Return to {{ name }}</a>
+<a class="ga-secondary-button" href="{{ url_for('accounts.logistics_subscribe', product=product, switch=1) }}">Use another Guardian account</a>
+<p class="ga-muted">No charge is made until you confirm checkout. Your license is activated only after Guardian verifies payment.</p>
+</div></section><script defer src="{{ url_for('static', filename='js/logistics_signup.js') }}"></script>
+{% endblock %}

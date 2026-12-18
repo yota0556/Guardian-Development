@@ -607,6 +607,9 @@ def company_billing_start_checkout(price_id):
             )
         )
 
+    from logistics_signup import checkout_context, checkout_return, mark_checkout
+    app_signup = checkout_context(user, price, "entrak")
+
     try:
 
         # Validate the requested seat quantity.
@@ -721,6 +724,8 @@ def company_billing_start_checkout(price_id):
                     )
 
 
+                if app_signup:
+                    mark_checkout("entrak", user, previous)
                 db.session.commit()
 
                 return redirect(
@@ -740,6 +745,8 @@ def company_billing_start_checkout(price_id):
                     'is awaiting payment confirmation.'
                 )
 
+                if app_signup:
+                    return redirect(url_for('accounts.company_billing_success', session_id=previous.stripe_session_id, app_signup="entrak"), 303)
                 return redirect(
 
                     url_for(
@@ -806,6 +813,9 @@ def company_billing_start_checkout(price_id):
         db.session.add(checkout)
         db.session.flush()
 
+
+        if app_signup:
+            mark_checkout("entrak", user, checkout)
 
         checkout_id = checkout.id
 
@@ -886,6 +896,7 @@ def company_billing_start_checkout(price_id):
                 )
 
                 + '?session_id={CHECKOUT_SESSION_ID}'
+                + ("&app_signup=entrak" if app_signup else "")
 
             ),
 
@@ -893,9 +904,9 @@ def company_billing_start_checkout(price_id):
 
                 PUBLIC_BASE_URL
 
-                + url_for(
+                + (checkout_return("entrak") if app_signup else url_for(
                     'accounts.company_billing_cancel'
-                )
+                ))
 
             ),
 
@@ -1004,6 +1015,9 @@ def company_billing_start_checkout(price_id):
         )
 
 
+    if app_signup:
+        return redirect(checkout_return("entrak"), 303)
+
     return redirect(
 
         url_for(
@@ -1093,6 +1107,11 @@ def company_billing_success():
         else price.product
 
     )
+
+    from logistics_signup import success_response
+    app_response = success_response(user, checkout, price)
+    if app_response is not None:
+        return app_response
 
     return render_template(
 
