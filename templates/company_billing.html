@@ -109,7 +109,7 @@ Company Billing | Guardian Development
                 COMPANY BILLING
             </span>
 
-            <h1>Billing &amp; subscriptions</h1>
+            <h1>{{ "Manage Subscription" if session.get("tsp_billing_scope") else "Billing & subscriptions" }}</h1>
 
             <p class="muted">
 

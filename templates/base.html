@@ -82,9 +82,15 @@
 
                 {% endfor %}
 
+                {% if session.get('tsp_billing_scope') and g.customer %}
+                <a href="{{ url_for('accounts.company_billing_store' if g.customer.company_id else 'accounts.billing_store') }}">
+                    Manage Subscription
+                </a>
+                {% else %}
                 <a href="{{ url_for('accounts.dashboard') }}">
                     My account
                 </a>
+                {% endif %}
 
             </nav>
 

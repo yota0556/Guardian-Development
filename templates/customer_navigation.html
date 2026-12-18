@@ -55,6 +55,7 @@
 </div>
 
 
+{% if not session.get("tsp_billing_scope") %}
 <!-- Account navigation -->
 
 <nav class="customer-navigation"
@@ -278,5 +279,8 @@
     {% endif %}
 
 </nav>
+{% else %}
+<p class="muted">TSP subscription management · secured by your active application session.</p>
+{% endif %}
 
 {% endif %}

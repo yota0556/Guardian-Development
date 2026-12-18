@@ -481,8 +481,17 @@ def load():
     g.customer = None
 
     raw = session.get('customer_session')
+    scoped = session.get('tsp_billing_scope')
+
+    # The exchange validates its own one-use ticket and existing cookie. An
+    # expired billing-only cookie must not prevent a fresh native handoff.
+    if request.endpoint == 'accounts.tsp_billing_exchange':
+        return
 
     if not raw:
+        if scoped:
+            session.pop('tsp_billing_scope', None)
+            abort(401, description='Return to TSP and reopen Manage Subscription.')
         return
 
     customer_session = db.session.get(
@@ -501,11 +510,18 @@ def load():
         )
 
         if account_available(user):
-
+            if scoped:
+                from tsp_billing_handoff import check_scope
+                restricted = check_scope(user, customer_session)
+                if restricted is not None:
+                    return restricted
             g.customer = user
             return
 
     session.pop('customer_session', None)
+    if scoped:
+        session.pop('tsp_billing_scope', None)
+        abort(401, description='Billing session expired. Return to TSP and reopen Manage Subscription.')
 
 
 @accounts.after_request
@@ -990,6 +1006,7 @@ def dashboard():
 @accounts.post('/logout')
 def logout():
 
+    scoped = session.pop('tsp_billing_scope', None)
     for key in ('logistics_checkout_context', 'logistics_browser_login', 'logistics_purchase_login', 'logistics_legal_return', 'enroute_sso_ticket'):
         session.pop(key, None)
     raw = session.pop('customer_session', None)
@@ -1002,6 +1019,9 @@ def logout():
 
         db.session.commit()
 
+    if scoped:
+        from logistics_signup import app_url, safe_response
+        return safe_response(redirect(app_url('tsp', 'cancelled'), 303))
     return redirect(url_for('accounts.signin'))
 
 
